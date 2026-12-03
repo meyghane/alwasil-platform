@@ -3,6 +3,10 @@ import Link from 'next/link';
 import LieuxPriereMap from '@/components/LieuxPriereMap';
 import { getPublicMosques } from '@/lib/public-places';
 
+// Mosque records change through Neon between deployments. Keep the page on the
+// server request path so it cannot remain frozen at the last build snapshot.
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   title: 'Lieux de prière en France | Al-Wasil',
   description: 'Mosquées et lieux de prière référencés en France, avec adresse et accès Google Maps.',
