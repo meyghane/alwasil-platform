@@ -5,7 +5,7 @@ import { articles } from '@/data/blog-articles';
 const BASE_URL = 'https://al-wasil.fr';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
- const routes = [
+ const routes: Array<{ url: string; priority: number; changeFrequency: NonNullable<MetadataRoute.Sitemap[number]['changeFrequency']>; lastModified?: string | Date }> = [
  { url: '/', priority: 1.0, changeFrequency: 'weekly' as const },
  { url: '/education', priority: 0.9, changeFrequency: 'weekly' as const },
  { url: '/convertis', priority: 0.7, changeFrequency: 'monthly' as const },
@@ -34,8 +34,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   changeFrequency: route.changeFrequency,
   priority: route.priority,
  };
- return 'lastModified' in route && (typeof route.lastModified === 'string' || route.lastModified instanceof Date)
-  ? { ...sitemapEntry, lastModified: route.lastModified }
-  : sitemapEntry;
+ return route.lastModified ? { ...sitemapEntry, lastModified: route.lastModified } : sitemapEntry;
  });
 }
