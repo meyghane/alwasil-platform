@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://al-wasil.fr';
-const SECRET = process.env.ADMIN_SESSION_SECRET || 'fallback_secret';
+const SECRET = process.env.ADMIN_SESSION_SECRET || '';
 
 // ── Token reset (valable 1h) ─────────────────────────────────
 async function createResetToken(email: string): Promise<string> {
@@ -31,6 +31,7 @@ async function verifyResetToken(token: string): Promise<string | null> {
 }
 
 export async function POST(req: NextRequest) {
+ if (SECRET.length < 32) return NextResponse.json({ error: 'Service temporairement indisponible.' }, { status: 503 });
  const step = req.nextUrl.searchParams.get('step') || 'request';
  const body = await req.json();
 

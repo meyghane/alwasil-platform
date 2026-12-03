@@ -7,7 +7,7 @@ import { isAdminLoggedIn } from '@/lib/admin-auth';
 import { getUserSession } from '@/lib/user-auth';
 import { Resend } from 'resend';
 
-const SECRET = process.env.ADMIN_SESSION_SECRET || 'fallback';
+const SECRET = process.env.ADMIN_SESSION_SECRET || '';
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://al-wasil.fr';
 
 async function assertAdmin() {
@@ -42,6 +42,7 @@ async function readInviteToken(token: string): Promise<Record<string, any> | nul
 
 export async function POST(req: NextRequest) {
  if (!(await assertAdmin())) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
+ if (SECRET.length < 32) return NextResponse.json({ error: 'Service temporairement indisponible.' }, { status: 503 });
 
  const { email, name, role, permissions } = await req.json();
  if (!email) return NextResponse.json({ error: 'Email requis' }, { status: 400 });
@@ -90,6 +91,7 @@ export async function POST(req: NextRequest) {
 
 // GET : vérifier/décoder un token d'invitation
 export async function GET(req: NextRequest) {
+ if (SECRET.length < 32) return NextResponse.json({ error: 'Service temporairement indisponible.' }, { status: 503 });
  const token = req.nextUrl.searchParams.get('token');
  if (!token) return NextResponse.json({ error: 'Token manquant' }, { status: 400 });
 
