@@ -34,10 +34,18 @@ function isUpcoming(iso: string, endDate?: string): boolean {
  return new Date(`${eventDay}T23:59:59`) >= new Date();
 }
 
+function searchText(value: string) {
+ return value.toLocaleLowerCase('fr-FR').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
 export default function EventsClient({ events }: EventsClientProps) {
  const [search, setSearch] = useState('');
+ const [format, setFormat] = useState('all');
  const [selectedDept, setSelectedDept] = useState('Tout');
  const [selectedCategory, setSelectedCategory] = useState<EventCategory | 'all'>('all');
+
+ const hasFilters = !!search.trim() || format !== 'all' || selectedDept !== 'Tout' || selectedCategory !== 'all';
+ const resetFilters = () => { setSearch(''); setSelectedDept('Tout'); setSelectedCategory('all'); setFormat('all'); };
 
  // Compteurs par département
  const deptCounts: Record<string, number> = {};
@@ -46,19 +54,17 @@ export default function EventsClient({ events }: EventsClientProps) {
  });
 
  const filtered = events.filter(ev => {
- const q = search.toLowerCase();
- const matchSearch = !q ||
- ev.title.toLowerCase().includes(q) ||
- ev.city.toLowerCase().includes(q) ||
- ev.organizer.toLowerCase().includes(q) ||
- ev.tags.some(t => t.toLowerCase().includes(q));
+ const words = searchText(search.trim()).split(/\s+/).filter(Boolean);
+ const searchable = searchText([ev.title, ev.city, ev.organizer, ...ev.tags].join(' '));
+ const matchSearch = words.every(word => searchable.includes(word));
+ const matchFormat = format === 'all' || ev.format === format || ev.format === 'hybride';
  const matchDept = selectedDept === 'Tout' || ev.department === selectedDept;
  const matchCat = selectedCategory === 'all' || ev.category === selectedCategory;
  // getEvents ne renvoie que les fiches Neon approuvées et les anciennes fiches
  // statiques explicitement vérifiées. Les nouvelles fiches validées doivent
  // donc rester visibles sans dépendre d'une liste blanche historique.
  const matchTime = isUpcoming(ev.date, ev.endDate);
- return matchSearch && matchDept && matchCat && matchTime;
+ return matchSearch && matchDept && matchCat && matchTime && matchFormat;
  });
 
  const sorted = [...filtered].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
@@ -97,6 +103,7 @@ export default function EventsClient({ events }: EventsClientProps) {
  <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#a8a29e' }} />
  <input
  type="text"
+ aria-label="Rechercher un événement par ville, organisateur ou mot-clé"
  placeholder="Ville, organisateur, mot-clé..."
  value={search}
  onChange={e => setSearch(e.target.value)}
@@ -113,6 +120,14 @@ export default function EventsClient({ events }: EventsClientProps) {
  </div>
 
  <DeptFilter value={selectedDept} onChange={setSelectedDept} counts={deptCounts} />
+ <label style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap' }}>
+ Format
+ <select value={format} onChange={e => setFormat(e.target.value)}>
+ <option value="all">Tous les formats</option>
+ <option value="presentiel">Sur place</option>
+ <option value="enligne">En ligne</option>
+ </select>
+ </label>
 
  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
  {CATEGORIES.map(cat => {
@@ -120,6 +135,7 @@ export default function EventsClient({ events }: EventsClientProps) {
  return (
  <button
  key={cat.key}
+ aria-pressed={isActive}
  onClick={() => setSelectedCategory(cat.key)}
  style={{
  padding: '0.4rem 0.8rem',
@@ -140,6 +156,10 @@ export default function EventsClient({ events }: EventsClientProps) {
  </div>
  </div>
 
+ <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '1rem' }}>
+ <p role="status" style={{ margin: 0 }}>{sorted.length} {sorted.length === 1 ? 'événement' : 'événements'}</p>
+ {hasFilters && <button type="button" onClick={resetFilters}>Effacer les filtres</button>}
+ </div>
  {/* Results - grille 3 colonnes */}
  {sorted.length === 0 ? (
  <div style={{ textAlign: 'center', padding: '5rem 0', color: '#a8a29e' }}>
