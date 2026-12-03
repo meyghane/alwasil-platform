@@ -9,6 +9,28 @@ function point(lat: number, lng: number) {
   return { left: `${Math.max(2, Math.min(98, ((lng - bounds.west) / (bounds.east - bounds.west)) * 100))}%`, top: `${Math.max(4, Math.min(96, ((bounds.north - lat) / (bounds.north - bounds.south)) * 100))}%` };
 }
 
+function VerifiedResources({ lieu }: { lieu: Mosquee }) {
+  // Seules les fiches enrichies avec des URL officielles ont ce bloc.
+  if (!lieu.courseUrl && !lieu.convertsUrl) return null;
+  const links = [
+    ['Site officiel', lieu.website], ['Programme et inscriptions', lieu.courseUrl],
+    ['Espace convertis', lieu.convertsUrl], ['Instagram', lieu.instagram],
+    ['Facebook', lieu.facebook], ['Telegram', lieu.telegram],
+  ].flatMap(([label, candidate]) => {
+    if (!label || !candidate) return [];
+    try {
+      const url = new URL(candidate);
+      return url.protocol === 'https:' && !url.username && !url.password ? [{ label, href: url.href }] : [];
+    } catch { return []; }
+  });
+  return <div style={{ marginTop: '0.85rem' }}>
+    {lieu.cours_description && <details style={{ marginBottom: '.75rem' }}><summary style={{ cursor: 'pointer', fontWeight: 700 }}>Cours et accompagnement</summary><p style={{ fontSize: '.86rem', lineHeight: 1.55, color: '#57534e' }}>{lieu.cours_description}</p></details>}
+    <ul aria-label="Ressources de la mosquée" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: '.6rem .8rem', fontSize: '.85rem' }}>
+      {links.map(({ label, href }) => <li key={label}><a href={href} target="_blank" rel="noopener noreferrer" style={{ color: '#6544b3', fontWeight: 700, textDecoration: 'underline' }}>{label}</a></li>)}
+    </ul>
+  </div>;
+}
+
 export default function LieuxPriereMap({ lieux }: { lieux: Mosquee[] }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [user, setUser] = useState<{ lat: number; lng: number } | null>(null);
@@ -24,6 +46,6 @@ export default function LieuxPriereMap({ lieux }: { lieux: Mosquee[] }) {
         <small style={{ position: 'absolute', right: 10, bottom: 8, background: 'rgba(255,255,255,.88)', padding: '.25rem .45rem', borderRadius: 5 }}>© OpenStreetMap</small>
       </div>
     </section>
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(250px,1fr))', gap: 14 }}>{lieux.map((lieu, index) => { const address = [lieu.adresse, lieu.ville].filter(Boolean).join(', '); const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || lieu.nom)}`; return <article key={lieu.id_osm || `${lieu.nom}-${index}`} data-item-id={lieu.id_osm} style={{ border: '1px solid #e7e5e4', borderTop: '4px solid #ECFF58', borderRadius: 18, overflow: 'hidden', background: 'white' }}><div style={{ height: 145, position: 'relative', overflow: 'hidden', background: '#dfe8ea' }}><img src="/images/brand/mosque-v2.png" alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 42%' }} /><span style={{ position: 'absolute', left: 12, bottom: 10, background: '#ECFF58', color: '#080808', borderRadius: 999, padding: '.28rem .55rem', fontSize: '.72rem', fontWeight: 800 }}>Lieu de prière</span></div><div style={{ padding: '1.1rem' }}><h2 style={{ fontSize: '1rem', margin: '0 0 .6rem' }}>{lieu.nom}</h2><p style={{ color: '#57534e', fontSize: '.86rem', lineHeight: 1.45, minHeight: 42 }}><MapPin size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />{address || 'Adresse à préciser'}</p><a href={maps} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: '#080808', fontWeight: 700, fontSize: '.85rem' }}>Itinéraire Google Maps <ArrowRight size={15} /></a></div></article>; })}</div>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(250px,1fr))', gap: 14 }}>{lieux.map((lieu, index) => { const address = [lieu.adresse, lieu.ville].filter(Boolean).join(', '); const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || lieu.nom)}`; return <article key={lieu.id_osm || `${lieu.nom}-${index}`} data-item-id={lieu.id_osm} id={lieu.courseUrl || lieu.convertsUrl ? `mosquee-${lieu.id_osm}` : undefined} style={{ border: '1px solid #e7e5e4', borderTop: '4px solid #ECFF58', borderRadius: 18, overflow: 'hidden', background: 'white' }}><div style={{ height: 145, position: 'relative', overflow: 'hidden', background: '#dfe8ea' }}><img src="/images/brand/mosque-v2.png" alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 42%' }} /><span style={{ position: 'absolute', left: 12, bottom: 10, background: '#ECFF58', color: '#080808', borderRadius: 999, padding: '.28rem .55rem', fontSize: '.72rem', fontWeight: 800 }}>Lieu de prière</span></div><div style={{ padding: '1.1rem' }}><h2 style={{ fontSize: '1rem', margin: '0 0 .6rem' }}>{lieu.nom}</h2><p style={{ color: '#57534e', fontSize: '.86rem', lineHeight: 1.45, minHeight: 42 }}><MapPin size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />{address || 'Adresse à préciser'}</p><a href={maps} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: '#080808', fontWeight: 700, fontSize: '.85rem' }}>Itinéraire Google Maps <ArrowRight size={15} /></a><VerifiedResources lieu={lieu} /></div></article>; })}</div>
   </>;
 }

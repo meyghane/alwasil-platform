@@ -25,6 +25,9 @@ export type Mosquee = {
  horaires: string;
  instagram: string;
  facebook: string;
+ telegram?: string;
+ courseUrl?: string;
+ convertsUrl?: string;
  // Colonnes cours (O-T)
  has_courses: boolean;
  cours_types: string[]; // ['coran','arabe','tajwid',...]

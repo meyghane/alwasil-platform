@@ -7,6 +7,7 @@ export async function getPublicMosques(): Promise<Mosquee[]> {
   return records.filter(raw=>raw.type==='mosquee').map(raw=>({
     id_osm:text(raw.id),nom:text(raw.name || raw.title),adresse:text(raw.address),ville:text(raw.city),code_postal:text(raw.postalCode),departement:text(raw.department),territoire:text(raw.territoire),
     latitude:Number(raw.latitude)||0,longitude:Number(raw.longitude)||0,website:text(raw.website),telephone:text(raw.phone),horaires:text(raw.horaires),instagram:text(raw.instagram),facebook:text(raw.facebook),
+    telegram:text(raw.telegram),courseUrl:text(raw.courseUrl),convertsUrl:text(raw.convertsUrl),
     has_courses:list(raw.courses).length>0,cours_types:list(raw.courses),cours_audience:list(raw.audience),cours_format:list(raw.format).join(', '),cours_description:text(raw.description),cours_verified:raw.verified===true,
   }));
 }
