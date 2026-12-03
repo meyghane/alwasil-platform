@@ -4,7 +4,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://al-wasil.fr';
 const SECRET = process.env.ADMIN_SESSION_SECRET || 'fallback_secret';
 
@@ -63,7 +62,8 @@ export async function POST(req: NextRequest) {
  const token = await createResetToken(email);
  const resetUrl = `${BASE_URL}/modo/reset-password?token=${encodeURIComponent(token)}`;
 
- await resend.emails.send({
+ const emailKey = process.env.RESEND_API_KEY?.trim();
+ if (emailKey) await new Resend(emailKey).emails.send({
  from: 'Al-Wasil <onboarding@resend.dev>',
  to: email,
  subject: '[Al-Wasil] Réinitialisation de ton mot de passe',
