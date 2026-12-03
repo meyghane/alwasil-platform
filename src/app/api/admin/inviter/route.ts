@@ -7,7 +7,6 @@ import { isAdminLoggedIn } from '@/lib/admin-auth';
 import { getUserSession } from '@/lib/user-auth';
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 const SECRET = process.env.ADMIN_SESSION_SECRET || 'fallback';
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://al-wasil.fr';
 
@@ -46,13 +45,15 @@ export async function POST(req: NextRequest) {
 
  const { email, name, role, permissions } = await req.json();
  if (!email) return NextResponse.json({ error: 'Email requis' }, { status: 400 });
+ const apiKey = process.env.RESEND_API_KEY?.trim();
+ if (!apiKey) return NextResponse.json({ error: 'Envoi des invitations non configuré.' }, { status: 503 });
 
  const token = await createInviteToken({ email, name, role: role || 'modo', permissions: permissions || ['all'] });
  const inviteUrl = `${BASE_URL}/modo/invitation?token=${encodeURIComponent(token)}`;
 
  // Envoyer l'email d'invitation
- await resend.emails.send({
- from: 'Al-Wasil <onboarding@resend.dev>',
+ const result = await new Resend(apiKey).emails.send({
+ from: process.env.RESEND_FROM_EMAIL || 'Al-Wasil <contact@al-wasil.fr>',
  to: email,
  subject: `[Al-Wasil] Tu as été invité(e) à rejoindre l'équipe de modération`,
  html: `
@@ -81,7 +82,8 @@ export async function POST(req: NextRequest) {
  </div>
  </div>
  `,
- }).catch(e => console.error('[invite] email error:', e));
+ }).catch(() => null);
+ if (!result || result.error) return NextResponse.json({ error: 'L’invitation n’a pas pu être envoyée.' }, { status: 502 });
 
  return NextResponse.json({ ok: true, inviteUrl });
 }
