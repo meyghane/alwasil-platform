@@ -3,6 +3,7 @@ import { items, partners } from '@/db/schema';
 import { assessHajjOfferReadiness } from '@/lib/hajj-offer-quality';
 import { and, eq } from 'drizzle-orm';
 import { withoutEmDashes } from '@/lib/typography';
+import { editorialExclusionReason } from '@/lib/editorial-exclusions';
 
 import type { Event } from '@/data/events';
 import type { Institut } from '@/data/institutes';
@@ -39,8 +40,11 @@ export async function getRaw<T>(category: Category, subType: string, strict = fa
   return rows
     .filter((r) => {
       const metadata = (r.metadata as Record<string, unknown> | null) || {};
+      const editorialExclusion = metadata.editorialExclusion as { excluded?: boolean } | undefined;
+      if (editorialExclusion?.excluded === true) return false;
       if (metadata.requiresEnrichment === true) return false;
       const raw = (metadata.raw && typeof metadata.raw === 'object' ? metadata.raw : {}) as Record<string, unknown>;
+      if (editorialExclusionReason({ category, title: raw.title || raw.name || r.title, city: raw.city || raw.ville || r.city, address: raw.address || raw.adresse })) return false;
       const storedType = metadata.subType;
       // La page Apprentissage présente aussi les mosquées, mais leur thème
       // dépend du type réel de la fiche, pas de la catégorie SQL historique.

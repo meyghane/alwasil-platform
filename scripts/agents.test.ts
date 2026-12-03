@@ -6,6 +6,7 @@ import { extractStructured } from '../src/lib/agents/extraction';
 import { runAgents, freshnessProposal, type AgentPorts } from '../src/lib/agents/pipeline';
 import { formatAgentReport } from '../src/lib/agents/report';
 import { publicAddress, adminActionAllowed } from '../src/lib/agents/security';
+import { editorialExclusionReason } from '../src/lib/editorial-exclusions';
 import type { Source, RecordData, RunReport } from '../src/lib/agents/contracts';
 
 const now = new Date('2026-09-22T12:00:00Z');
@@ -45,6 +46,13 @@ test('catégories sensibles ne sont jamais auto-publiées', () => {
 });
 test('piscine générique : aucune autorisation de burkini ne doit être déduite', () => {
   assert.equal(assessRecord({...record,category:'piscine'},{...source,category:'piscine'},false,now).decision,'deferred');
+});
+test('exclusion permanente Clichy : bloque les variantes d’import et conserve les autres communes', () => {
+  const reason = editorialExclusionReason({ category:'piscine', title:'Centre Aquatique de Clichy-la-Garenne', city:'Clichy-la-Garenne', address:'1 rue Martre' });
+  assert.match(reason || '', /Ne pas réimporter/);
+  assert.equal(editorialExclusionReason({ category:'pool', title:'Piscine municipale de Clichy', city:'Clichy-la-Garenne' }) !== null, true);
+  assert.equal(editorialExclusionReason({ category:'piscine', title:'Piscine municipale', city:'Noisy-le-Grand' }), null);
+  assert.equal(editorialExclusionReason({ category:'mosquee', title:'Mosquée de Clichy', city:'Clichy' }), null);
 });
 test('source absente, bloquée ou privée : publication bloquée', () => {
   assert.equal(assessRecord({...record,provenance:{...record.provenance,url:''}},source,false,now).decision,'blocked');

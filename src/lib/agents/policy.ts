@@ -1,9 +1,12 @@
 import { AUTO_CATEGORIES, type RecordData, type Source, type Assessment } from './contracts';
+import { editorialExclusionReason } from '@/lib/editorial-exclusions';
 const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const phone = (value: string) => value.replace(/\D/g, '').replace(/^0033/, '33').replace(/^0/, '33');
 
 export function assessRecord(record: RecordData, source: Source, duplicate = false, now = new Date()): Assessment {
   const blocked: string[] = [];
+  const exclusion = editorialExclusionReason({ category: record.category, title: record.title, city: record.city, address: record.address });
+  if (exclusion) blocked.push(exclusion);
   if (!source.enabled || source.trust === 'blocked') blocked.push('source désactivée ou problématique');
   if (!record.provenance.url || record.provenance.sourceId !== source.id || !record.provenance.contentHash) blocked.push('provenance absente');
   try { if (new URL(record.provenance.url).origin !== new URL(source.url).origin) blocked.push('source contradictoire'); } catch { blocked.push('URL invalide'); }

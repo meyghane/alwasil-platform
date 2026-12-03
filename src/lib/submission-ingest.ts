@@ -4,6 +4,7 @@ import { duplicateReasons, type Candidate, normalizeUrl } from '@/lib/data-quali
 import { inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { withoutEmDashes } from '@/lib/typography';
+import { editorialExclusionReason } from '@/lib/editorial-exclusions';
 
 type Category = typeof items.$inferInsert.category;
 const CATEGORY_MAP: Record<string, { category: Category; subType: string }> = {
@@ -47,6 +48,9 @@ export async function ingestManualSubmission(input: {
   const effectiveCategoryKey = isPrayerPlace ? 'mosquee' : input.categoryKey;
   const effectiveMapping = CATEGORY_MAP[effectiveCategoryKey];
   const city = first(raw, ['city', 'ville', 'location']) || null;
+  const address = first(raw, ['address', 'adresse', 'location']) || null;
+  const exclusion = editorialExclusionReason({ category: effectiveMapping.subType, title, city, address });
+  if (exclusion) throw new Error(exclusion);
   const department = first(raw, ['department', 'departement']) || null;
   const url = first(raw, ['website', 'url', 'registrationUrl', 'site_web', 'url_source']);
   if (url && !normalizeUrl(url)) throw new Error('URL invalide');

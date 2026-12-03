@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { createHash } from 'node:crypto';
 import type { Source, RecordData, Assessment, RunReport, AgentCategory } from './contracts';
 import { duplicateEvidence } from './policy';
+import { editorialExclusionReason } from '@/lib/editorial-exclusions';
 const client = () => neon(process.env.DATABASE_URL!);
 const categories: Record<string,string> = { mosquee: 'institute', institut: 'institute', evenement: 'event', association: 'solidarity', librairie: 'library', piscine: 'pool', hajj: 'hajj', cagnotte: 'solidarity', sante: 'health', justice: 'justice', emploi: 'job' };
 const subTypes: Record<string,string> = { evenement: 'event', hajj: 'package', justice: 'legal_resource', emploi: 'job_offer' };
@@ -44,6 +45,8 @@ export async function recordSourceCheck(id: string, errorCode: string | null) {
   await client()`UPDATE agent_sources SET last_checked_at=now(),run_count=run_count+1,error_count=error_count+CASE WHEN ${errorCode}::text IS NULL THEN 0 ELSE 1 END,last_error_code=${errorCode} WHERE id=${id}::uuid`;
 }
 export async function saveAgentRecord(record: RecordData, assessment: Assessment, sql = client()) {
+  const exclusion = editorialExclusionReason({ category: record.category, title: record.title, city: record.city, address: record.address });
+  if (exclusion) return { id: '', duplicate: false, published: false, blocked: exclusion };
   const existing = await sql`SELECT id,status,title,city,metadata FROM items WHERE category=${categories[record.category]}::category AND status IN ('pending','approved','expired')`;
   const duplicate = existing.find(row => {
     const prior = row.metadata?.agentRecord as RecordData | undefined;

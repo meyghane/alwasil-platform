@@ -18,6 +18,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as https from 'https';
 import * as http from 'http';
+import { editorialExclusionReason } from '../src/lib/editorial-exclusions';
 
 // ── Config ──────────────────────────────────────────────────────
 const ENV_FILE = path.join(process.cwd(), '.env.local');
@@ -119,11 +120,15 @@ async function main() {
   const raw: ImportRow[] = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
   console.log(`\n📂 Fichier  : ${filePath}`);
   console.log(`📊 Lignes   : ${raw.length}`);
+  const exclusionSubject = (row: ImportRow) => ({ category: row.categorie, title: row.name || row.title, city: row.ville || row.city, address: row.adresse || row.address });
+  const excludedRows = raw.filter(row => editorialExclusionReason(exclusionSubject(row)));
+  if (excludedRows.length) console.log(`🚫 Exclusions éditoriales non importées : ${excludedRows.map(row => String(row.name || row.title || 'fiche piscine')).join(', ')}`);
+  const importableRows = raw.filter(row => !editorialExclusionReason(exclusionSubject(row)));
   if (dryRun) console.log('🧪 Mode dry-run — aucune écriture réelle');
 
   // Enrichir chaque ligne
   const now = new Date().toISOString();
-  const rows = raw.map((row, i) => {
+  const rows = importableRows.map((row, i) => {
     const cat = (row.categorie || '').toLowerCase();
     const tab = row.sheetTab || CAT_TO_TAB[cat] || 'Soumissions';
     const { categorie, sheetTab: _st, ...rest } = row;

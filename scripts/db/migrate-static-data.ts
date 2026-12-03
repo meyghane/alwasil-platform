@@ -17,6 +17,7 @@ import {
   associations,
 } from '../../src/data/solidarity';
 import { hajjAgences, hajjPackages } from '../../src/data/hajj';
+import { editorialExclusionReason } from '../../src/lib/editorial-exclusions';
 
 type RawItem = Record<string, unknown>;
 
@@ -77,7 +78,13 @@ async function migrate() {
   for (const { data, category, subType } of sources) {
     if (!Array.isArray(data) || data.length === 0) continue;
 
-    const rows = data.map((raw) => {
+    const importableData = data.filter((raw) => !editorialExclusionReason({
+      category,
+      title: raw.title || raw.name,
+      city: raw.city || raw.ville || raw.location,
+      address: raw.address || raw.adresse,
+    }));
+    const rows = importableData.map((raw) => {
       const title = String(firstOf(raw, ['title', 'name']) ?? 'Sans titre');
       const description = String(firstOf(raw, ['description']) ?? '');
       const cityRaw = firstOf(raw, ['city', 'ville', 'location']);
@@ -107,9 +114,9 @@ async function migrate() {
       };
     });
 
-    await db.insert(items).values(rows);
+    if (rows.length) await db.insert(items).values(rows);
     total += rows.length;
-    console.log(`${category}/${subType}: ${rows.length} items migrés`);
+    console.log(`${category}/${subType}: ${rows.length} items migrés${rows.length !== data.length ? ` (${data.length - rows.length} exclus)` : ''}`);
   }
 
   console.log(`\nTOTAL: ${total} items migrés vers Postgres`);
