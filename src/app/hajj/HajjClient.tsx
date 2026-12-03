@@ -237,9 +237,6 @@ export default function HajjClient({ hajjPackages }: HajjClientProps) {
 
  {/* Footer */}
  <div style={{ padding: '0.875rem 1.25rem' }}>
- </div>
- )}
-
  <a href={publicQuotePath(pkg)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', backgroundColor: typeColor, color: 'white', padding: '0.6rem', borderRadius: '0.5rem', fontWeight: 700, fontSize: '0.88rem', textDecoration: 'none' }}>
  Contacter Al-Wasil pour être mis en relation <ExternalLink size={13} />
  </a>
