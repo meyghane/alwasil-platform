@@ -108,6 +108,19 @@ export async function POST(req: NextRequest) {
       await db.update(formSubmissions).set({ status: 'email_failed', errorCode: 'send_failed' }).where(eq(formSubmissions.id, submission.id));
       console.error('[contact] email delivery failed');
     });
+    if (notificationSent && apiKey && teamEmail && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)
+        && ![to, teamEmail].some(address => address.toLowerCase() === email.toLowerCase())) {
+      await deliverRecordedEmail(() => new Resend(apiKey).emails.send({
+        from,
+        to: [email],
+        replyTo: teamEmail,
+        subject: 'Al-Wasil a bien reçu votre demande',
+        text: 'Bonjour,\n\nMerci d’avoir contacté Al-Wasil. Votre demande a bien été reçue par notre équipe. Si vous avez un complément à nous transmettre, vous pouvez répondre directement à ce message.\n\nL’équipe Al-Wasil',
+      }), async () => {
+        await db.insert(automationErrors).values({ stage: 'contact_acknowledgement', code: 'send_failed' });
+        console.error('[contact] acknowledgement delivery failed');
+      });
+    }
     return NextResponse.json({ ok: true, notificationSent });
   } catch (error) {
     console.error('[contact] request failed:', error instanceof Error ? error.message : 'unknown');
