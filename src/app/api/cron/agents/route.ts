@@ -40,13 +40,14 @@ export async function GET(request: Request) {
           const listing = await fetch('https://al-wasil.fr/api/justice', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
           if (!listing.ok) return false;
           const resources = await listing.json() as Array<{ id?: string }>;
-          return Array.isArray(resources) && resources.some(resource => resource.id === itemId);
+          if (!Array.isArray(resources) || !resources.some(resource => resource.id === itemId)) return false;
         }
-        // The public item endpoint already verifies both approved status and
-        // membership in the category's public dataset. Category pages are
-        // client-rendered, so their HTML response is not a reliable visibility
-        // check and can falsely roll back a valid publication.
-        return true;
+        // The API check above proves that the item is publishable. Confirm the
+        // user-facing page also rendered its actual card before reporting success.
+        const page = await fetch(`https://al-wasil.fr${visibleItem.categoryPath}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+        if (!page.ok) return false;
+        const rendered = await page.text();
+        return rendered.includes(`data-item-id="${itemId}"`) || rendered.includes(`data-item-id='${itemId}'`);
       },
       rollback: rollbackInvisible, finish: saveAgentReport,
     }, now, id, cursor);
