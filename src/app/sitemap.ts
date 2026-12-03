@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
  { url: '/lieux-priere', priority: 0.8, changeFrequency: 'weekly' as const },
  { url: '/guide', priority: 0.7, changeFrequency: 'monthly' as const },
  { url: '/blog', priority: 0.7, changeFrequency: 'weekly' as const },
+ { url: '/blog/trouver-conference-evenement-musulman', priority: 0.65, changeFrequency: 'monthly' as const, lastModified: '2026-12-03' },
  { url: '/contact', priority: 0.5, changeFrequency: 'monthly' as const },
  { url: '/legal', priority: 0.3, changeFrequency: 'yearly' as const },
  { url: '/justice', priority: 0.8, changeFrequency: 'monthly' as const },
