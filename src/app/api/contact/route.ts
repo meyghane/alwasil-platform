@@ -8,7 +8,6 @@ import { validateContactFields } from '@/lib/contact-validation';
 import { getHajjPackages } from '@/lib/db-queries';
 import { deliverRecordedEmail } from '@/lib/email-delivery';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 const FORM_TYPES = new Set(['initiative', 'evenement', 'profil-emploi', 'offre-emploi', 'cagnotte', 'librairie', 'revendiquer-librairie', 'piscine', 'correction', 'question-juridique', 'hajj-devis', 'avis', 'mosquee', 'suggestion', 'annonceur', 'general']);
 const MAX_FIELDS = 40;
 
@@ -95,14 +94,21 @@ export async function POST(req: NextRequest) {
       await db.insert(leadEvents).values({ leadId, event: 'created', actor: 'public_form', payload: { submissionId: submission.id, page: clean(provenance.page, 240) } });
     }
 
-    const to = process.env.CONTACT_EMAIL || 'meyghvne@gmail.com';
+    const to = process.env.CONTACT_EMAIL?.trim() || 'meyghvne@gmail.com';
+    const teamEmail = process.env.VERCEL_ENV === 'production' ? process.env.CONTACT_TEAM_EMAIL?.trim() : undefined;
+    const bcc = teamEmail && teamEmail.toLowerCase() !== to.toLowerCase() ? [teamEmail] : undefined;
+    const apiKey = process.env.RESEND_API_KEY?.trim();
+    const from = process.env.RESEND_FROM_EMAIL || 'Al-Wasil <contact@al-wasil.fr>';
     const text = `Nouvelle soumission Al-Wasil - ${type}\n${JSON.stringify(normalized, null, 2)}\nPage: ${clean(provenance.page, 240) || 'non renseignée'}`;
-    await deliverRecordedEmail(() => resend.emails.send({ from: process.env.RESEND_FROM_EMAIL || 'Mégane - Al-Wasil <megane@al-wasil.fr>', to: [to], subject: `[Al-Wasil] Nouvelle soumission : ${type}${leadId ? ` - ${leadId}` : ''}`, text, replyTo: email || undefined }), async () => {
+    const notificationSent = await deliverRecordedEmail(async () => {
+      if (!apiKey) return { error: 'missing_email_configuration' };
+      return new Resend(apiKey).emails.send({ from, to: [to], ...(bcc ? { bcc } : {}), subject: `[Al-Wasil] Nouvelle soumission : ${type}${leadId ? ` - ${leadId}` : ''}`, text, replyTo: email || undefined });
+    }, async () => {
       await db.insert(automationErrors).values({ stage: 'contact_email', code: 'send_failed' });
       await db.update(formSubmissions).set({ status: 'email_failed', errorCode: 'send_failed' }).where(eq(formSubmissions.id, submission.id));
       console.error('[contact] email delivery failed');
     });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, notificationSent });
   } catch (error) {
     console.error('[contact] request failed:', error instanceof Error ? error.message : 'unknown');
     return NextResponse.json({ error: 'Impossible de traiter la demande pour le moment.' }, { status: 500 });
