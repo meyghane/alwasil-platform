@@ -6,14 +6,27 @@ import { items } from '@/db/schema';
 import { editorialExclusionReason } from '@/lib/editorial-exclusions';
 import { itemEventDate, normalizeEventDate } from '@/lib/event-dates';
 import { publicationIssues } from '@/lib/publication';
+import { point } from '@/lib/nearby';
 
-const categories = ['event', 'library'] as const;
+const categories = ['event', 'library', 'solidarity'] as const;
 type ListingCategory = typeof categories[number];
 
 const sections = {
   event: { path: '/events', label: 'Événements', singular: 'Événement' },
   library: { path: '/librairies', label: 'Librairies', singular: 'Librairie' },
+  solidarity: { path: '/solidarity', label: 'Solidarité', singular: 'Solidarité' },
 } as const;
+
+const solidarityTypes = {
+  cagnotte: 'Cagnotte',
+  association: 'Association',
+  initiative: 'Initiative solidaire',
+  visite_malade: 'Visite de malades',
+  voyage_humanitaire: 'Voyage humanitaire',
+} as const;
+type SolidarityType = keyof typeof solidarityTypes;
+const solidarityType = (value: string): value is SolidarityType =>
+  Object.prototype.hasOwnProperty.call(solidarityTypes, value);
 
 export const PUBLIC_LISTING_UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
@@ -28,6 +41,10 @@ const composeScope = () => and(eq(items.status, 'approved'), eq(items.isSpam, fa
 
 function plain(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 
 function httpsUrl(value: unknown): string | undefined {
@@ -65,6 +82,8 @@ export type PublicListingDetail = {
   categoryLabel: string;
   categorySingular: string;
   source: string;
+  actionLabel?: string;
+  destination?: string;
   website?: string;
   registration?: string;
   organizer: string;
@@ -74,24 +93,37 @@ export type PublicListingDetail = {
   timeEnd: string;
   price: string;
   location: string;
+  fundraiser?: { raised?: number; goal?: number; currency: 'EUR' | 'USD' | 'GBP' | 'CHF'; checkedAt: string };
   updatedAt: Date | null;
   lastVerifiedAt: Date | null;
 };
 
 function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>): PublicListingDetail | null {
-  if (row.category !== 'event' && row.category !== 'library') return null;
+  if (row.category !== 'event' && row.category !== 'library' && row.category !== 'solidarity') return null;
   const meta = row.metadata;
   if (meta?.requiresEnrichment === true || (meta?.editorialExclusion as { excluded?: unknown } | undefined)?.excluded === true) return null;
-  if (meta?.subType !== (row.category === 'event' ? 'event' : 'librairie')) return null;
-  const raw = meta.raw && typeof meta.raw === 'object' && !Array.isArray(meta.raw) ? meta.raw as Record<string, unknown> : {};
+  const sub = plain(meta?.subType);
+  const isSolidarity = row.category === 'solidarity';
+  if (isSolidarity ? !solidarityType(sub) : sub !== (row.category === 'event' ? 'event' : 'librairie')) return null;
+  const raw = record(meta?.raw);
   const title = plain(raw.title) || plain(raw.name) || plain(row.title);
   const city = plain(raw.city) || plain(raw.ville) || plain(row.city);
   const department = plain(raw.department) || plain(row.department);
   const description = plain(raw.description) || plain(row.description);
-  const address = plain(raw.address) || plain(raw.adresse);
-  const site = httpsUrl(raw.website);
-  const source = httpsUrl(row.sourceUrl) ?? site;
-  if (!title || title.length > 200 || description.length < 60 || !source || !city) return null;
+  const map = record(meta?.futureMap);
+  const address = isSolidarity
+    ? map.status === 'verified' && (map.precision === 'building' || map.precision === 'address') &&
+      point(map.latitude, map.longitude) ? plain(map.address) || plain(map.adresse) : ''
+    : plain(raw.address) || plain(raw.adresse);
+  const site = httpsUrl(raw.website) ?? (isSolidarity && sub === 'association' ? httpsUrl(raw.url) : undefined);
+  const publicSource = httpsUrl(row.sourceUrl) ?? site;
+  if (isSolidarity && sub === 'cagnotte') {
+    const status = plain(raw.campaignStatus).toLowerCase();
+    if (status ? status !== 'active' : raw.isActive !== true) return null;
+  }
+  const campaign = isSolidarity && sub === 'cagnotte' ? httpsUrl(raw.campaignUrl) ?? httpsUrl(raw.cagnotteUrl) : undefined;
+  const source = publicSource ?? (isSolidarity ? campaign : undefined);
+  if (!title || title.length > 200 || description.length < 60 || !source || (!city && !isSolidarity)) return null;
   if (editorialExclusionReason({ category: row.category, title, city, address })) return null;
   if (row.category === 'library' && !address && !(site && (raw.online === true || raw.type === 'en-ligne' || (Array.isArray(raw.format) && raw.format.some(s => s === 'en ligne' || s === 'vente en ligne'))))) return null;
 
@@ -100,16 +132,29 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
   if (row.category === 'event' && (!date || (endDate && endDate < date) || (endDate ?? date) < localDate() || publicationIssues(row).length)) return null;
   const slug = slugPart(city && !slugPart(title).includes(slugPart(city)) ? title + ' ' + city : title) || 'fiche';
   const section = sections[row.category];
+  const singular = isSolidarity && solidarityType(sub)
+    ? sub === 'initiative' && raw.type === 'maraude' ? 'Maraude' : solidarityTypes[sub]
+    : section.singular;
   const hours = plain(raw.horaires) || (Array.isArray(raw.hours) ? raw.hours.filter((value): value is string => typeof value === 'string').join('\n') : '');
   const price = raw.isFree === true ? 'Gratuit' : plain(raw.price);
+  const statsDate = isSolidarity && sub === 'cagnotte' ? normalizeEventDate(raw.campaignStatsCheckedAt) : null;
+  const amount = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+  const raised = amount(raw.raised), goal = amount(raw.goal);
+  const currency = raw.currency;
+  const fundraiser = statsDate && (raised !== undefined || goal !== undefined) &&
+    (currency === 'EUR' || currency === 'USD' || currency === 'GBP' || currency === 'CHF') ? { raised, goal, currency, checkedAt: statsDate } : undefined;
   return {
     id: row.id, category: row.category, title, city, department, description, address, hours, slug,
     path: '/fiches/' + row.id + '/' + slug,
-    categoryPath: section.path, categoryLabel: section.label, categorySingular: section.singular,
+    categoryPath: section.path, categoryLabel: section.label, categorySingular: singular,
     source, website: site, organizer: plain(raw.organizer) || plain(raw.organisateur),
-    registration: row.category === 'event' ? httpsUrl(raw.registrationUrl) ?? httpsUrl(raw.url) : undefined,
+    actionLabel: isSolidarity && sub === 'cagnotte' ? 'Voir la cagnotte sur le site externe' : undefined,
+    destination: isSolidarity ? plain(raw.destination) || plain(raw.campaignDestination) || undefined : undefined,
+    registration: row.category === 'event' ? httpsUrl(raw.registrationUrl) ?? httpsUrl(raw.url)
+      : isSolidarity ? campaign ?? (sub === 'cagnotte' ? source : raw.registrationVerified === true ? httpsUrl(raw.registrationUrl) : undefined) : undefined,
     date, endDate, timeStart: plain(raw.timeStart), timeEnd: plain(raw.timeEnd), price,
-    location: plain(raw.location) || plain(raw.venue) || plain(raw.lieu),
+    location: isSolidarity ? '' : plain(raw.location) || plain(raw.venue) || plain(raw.lieu),
+    fundraiser,
     updatedAt: row.updatedAt,
     lastVerifiedAt: row.lastVerifiedAt,
   };

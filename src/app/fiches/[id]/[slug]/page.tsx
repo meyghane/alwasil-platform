@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
-import { BookOpen, CalendarDays, MapPin } from 'lucide-react';
+import { BookOpen, CalendarDays, HeartHandshake, MapPin } from 'lucide-react';
 import styles from './listing.module.css';
 import { getPublicListingDetail } from '@/lib/public-listing-details';
 
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const listing = await getDetail(id);
   if (!listing) return { title: 'Fiche introuvable', robots: { index: false, follow: false } };
-  const title = listing.title.toLocaleLowerCase('fr').includes(listing.city.toLocaleLowerCase('fr')) ? listing.title : listing.title + ' à ' + listing.city;
+  const title = !listing.city || listing.title.toLocaleLowerCase('fr').includes(listing.city.toLocaleLowerCase('fr')) ? listing.title : listing.title + ' à ' + listing.city;
   const description = listing.description.replace(/\s+/g, ' ');
   const summary = description.length > 160 ? description.slice(0, 157).replace(/\s+\S*$/, '') + '…' : description;
   const url = origin + listing.path;
@@ -42,7 +42,10 @@ export default async function ListingPage({ params }: Props) {
       { '@type': 'ListItem', position: 3, name: listing.title, item: origin + listing.path },
     ],
   };
-  const VisualIcon = listing.category === 'event' ? CalendarDays : BookOpen;
+  const VisualIcon = listing.category === 'event' ? CalendarDays : listing.category === 'solidarity' ? HeartHandshake : BookOpen;
+  const fundraiser = listing.fundraiser;
+  const formatMoney = fundraiser ? new Intl.NumberFormat('fr-FR', { style: 'currency', currency: fundraiser.currency }) : undefined;
+  const hasPracticalDetails = Boolean(listing.date || listing.timeStart || listing.location || listing.address || listing.organizer || listing.hours || listing.price || listing.destination);
   const mapUrl = listing.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([listing.address, listing.city].join(', ')) : undefined;
   return <section className={styles.page}>
     <div className={styles.container}>
@@ -54,14 +57,15 @@ export default async function ListingPage({ params }: Props) {
         <header className={styles.banner} data-category={listing.category}>
           <span className={styles.illustration} aria-hidden="true"><VisualIcon size={34} strokeWidth={1.6} /></span>
           <div className={styles.headline}>
-        <p style={{ fontWeight: 700, color: '#543398', margin: 0 }}>{listing.categorySingular} · {listing.city}{listing.department && listing.department !== '00' ? ' (' + listing.department + ')' : ''}</p>
+        <p style={{ fontWeight: 700, color: '#543398', margin: 0 }}>{listing.categorySingular}{listing.city ? ' · ' + listing.city : ''}{listing.city && listing.department && listing.department !== '00' ? ' (' + listing.department + ')' : ''}</p>
         <h1>{listing.title}</h1>
           </div>
         </header>
         <div className={styles.content}>
         <p style={{ lineHeight: 1.7, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{listing.description}</p>
-        <h2 style={{ marginTop: '1.7rem' }}>Informations pratiques</h2>
+        {hasPracticalDetails && <><h2 style={{ marginTop: '1.7rem' }}>Informations pratiques</h2>
         <dl className={styles.details}>
+          {listing.destination && <div><dt><strong>Destination</strong></dt><dd style={{ margin: 0 }}>{listing.destination}</dd></div>}
           {listing.date && <div><dt><strong>Date</strong></dt><dd style={{ margin: 0 }}><time dateTime={listing.date}>{calendarDate(listing.date)}</time>{listing.endDate && listing.endDate !== listing.date ? <> au <time dateTime={listing.endDate}>{calendarDate(listing.endDate)}</time></> : null}</dd></div>}
           {listing.timeStart && <div><dt><strong>Horaire</strong></dt><dd style={{ margin: 0 }}>{listing.timeStart}{listing.timeEnd ? ' à ' + listing.timeEnd : ''}</dd></div>}
           {listing.location && <div><dt><strong>Lieu</strong></dt><dd style={{ margin: 0 }}>{listing.location}</dd></div>}
@@ -69,15 +73,20 @@ export default async function ListingPage({ params }: Props) {
           {listing.organizer && <div><dt><strong>Organisation</strong></dt><dd style={{ margin: 0 }}>{listing.organizer}</dd></div>}
           {listing.hours && <div><dt><strong>Horaires annoncés</strong></dt><dd style={{ margin: 0, whiteSpace: 'pre-line' }}>{listing.hours}</dd></div>}
           {listing.price && <div><dt><strong>Tarif annoncé</strong></dt><dd style={{ margin: 0 }}>{listing.price}</dd></div>}
-        </dl>
+        </dl></>}
+        {fundraiser && formatMoney && <section aria-label="Suivi de la collecte">
+          <h2>Suivi de la collecte</h2>
+          <p>{fundraiser.raised !== undefined && <>Collectés : <strong>{formatMoney.format(fundraiser.raised)}</strong>. </>}{fundraiser.goal !== undefined && <>Objectif : <strong>{formatMoney.format(fundraiser.goal)}</strong>.</>}</p>
+          <p className={styles.note}>Montants relevés le <time dateTime={fundraiser.checkedAt}>{calendarDate(fundraiser.checkedAt)}</time>. Consulte la collecte pour les chiffres actuels.</p>
+        </section>}
         <ul aria-label="Liens utiles" className={styles.actions}>
-          {listing.registration && <li><a className={styles.primary} href={listing.registration} rel="noreferrer">Inscriptions et disponibilités</a></li>}
+          {listing.registration && <li><a className={styles.primary} href={listing.registration} rel="noreferrer">{listing.actionLabel ?? 'Inscriptions et disponibilités'}</a></li>}
           {mapUrl && <li><a href={mapUrl} rel="noreferrer"><MapPin size={16} aria-hidden="true" /> Voir l’itinéraire</a></li>}
-          {listing.website && listing.website !== listing.source && listing.website !== listing.registration && <li><a href={listing.website} rel="noreferrer">Site de la librairie</a></li>}
+          {listing.website && listing.website !== listing.source && listing.website !== listing.registration && <li><a href={listing.website} rel="noreferrer">{listing.category === 'library' ? 'Site de la librairie' : 'Site de l’organisme'}</a></li>}
           {listing.source !== listing.registration && <li><a href={listing.source} rel="noreferrer">Consulter la source</a></li>}
         </ul>
         {listing.lastVerifiedAt && <p className={styles.note}>Informations vérifiées le <time dateTime={listing.lastVerifiedAt.toISOString()}>{dateFormat.format(listing.lastVerifiedAt)}</time>.</p>}
-        <p className={styles.note}>Vérifie les informations auprès {listing.category === 'event' ? 'de l’organisateur' : 'de la librairie'} avant de te déplacer. <Link href={'/contact?type=correction&page=' + encodeURIComponent(listing.categoryLabel) + '&element=' + encodeURIComponent(listing.title)}>Signaler une correction</Link>.</p>
+        <p className={styles.note}>{listing.category === 'solidarity' ? 'Vérifie les informations auprès de l’organisme avant de participer ou de faire un don.' : <>Vérifie les informations auprès {listing.category === 'event' ? 'de l’organisateur' : 'de la librairie'} avant de te déplacer.</>} <Link href={'/contact?type=correction&page=' + encodeURIComponent(listing.categoryLabel) + '&element=' + encodeURIComponent(listing.title)}>Signaler une correction</Link>.</p>
         <Link className={styles.back} href={listing.categoryPath}>Retour à la rubrique {listing.categoryLabel.toLocaleLowerCase('fr')}</Link>
         </div>
       </article>
