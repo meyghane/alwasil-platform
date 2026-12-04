@@ -166,8 +166,7 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
  const overlap = new Map<string, number>();
  return <section className={styles.section} aria-labelledby="nearby-map-title" id="autour-de-moi">
   <header className={styles.heading}>
-   <p className={styles.label}>Qu’est-ce qu’il y a autour de moi ?</p>
-   <h2 id="nearby-map-title">Les bonnes adresses,<br /><mark>juste à côté.</mark></h2>
+   <h2 id="nearby-map-title" style={{color:'#080808'}}>Qu’est-ce qu’il y a autour de moi ?<br /><mark>Les bonnes adresses, juste à côté.</mark></h2>
    <p>Choisis les catégories qui t’intéressent. Seules les adresses exactes déjà vérifiées apparaissent sur cette carte.</p>
    <p id="manual-map-help">Pas besoin d’activer ta position : fais glisser la carte à la souris ou utilise les flèches du clavier. Sur mobile, touche « Déplacer la carte », puis fais-la glisser. Les boutons + et − permettent de zoomer.</p>
   </header>
