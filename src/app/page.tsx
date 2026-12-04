@@ -1,3 +1,5 @@
+import HomeNearbyMap from '@/components/home/HomeNearbyMap';
+import { getHomeMapPins } from '@/lib/public-home-map';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
@@ -143,9 +145,10 @@ function buildUpcomingEvents(events: Event[]) {
 
 // ── Page ──────────────────────────────────────────────────────────
 export default async function Home() {
-  const [instituts, events] = await Promise.all([
+  const [instituts, events, nearbyPins] = await Promise.all([
     getInstituts(),
     getEvents(),
+    getHomeMapPins(),
   ]);
   const STATS = buildStats(events, instituts);
   const UPCOMING_EVENTS = buildUpcomingEvents(events);
@@ -188,6 +191,8 @@ export default async function Home() {
           )}
         </div>
       </section>
+
+      <HomeNearbyMap pins={nearbyPins} />
 
       <SolidarityPreview />
 
