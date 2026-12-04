@@ -8,13 +8,14 @@ import { itemEventDate, normalizeEventDate } from '@/lib/event-dates';
 import { publicationIssues } from '@/lib/publication';
 import { point } from '@/lib/nearby';
 
-const categories = ['event', 'library', 'solidarity'] as const;
+const categories = ['event', 'library', 'solidarity', 'institute'] as const;
 type ListingCategory = typeof categories[number];
 
 const sections = {
   event: { path: '/events', label: 'Événements', singular: 'Événement' },
   library: { path: '/librairies', label: 'Librairies', singular: 'Librairie' },
   solidarity: { path: '/solidarity', label: 'Solidarité', singular: 'Solidarité' },
+  institute: { path: '/education', label: 'Apprentissage', singular: 'Institut' },
 } as const;
 
 const solidarityTypes = {
@@ -57,6 +58,37 @@ function httpsUrl(value: unknown): string | undefined {
   } catch { return; }
 }
 
+const courseNames: Record<string, string> = {
+  coran: 'Coran', tajwid: 'Tajwid', arabe: 'Arabe', 'sciences-islamiques': 'Sciences islamiques',
+  fiqh: 'Fiqh', aqida: 'Aqida', sirah: 'Sîra', tafsir: 'Tafsir', hadith: 'Hadith',
+  enfants: 'Cours pour enfants', memorisation: 'Mémorisation du Coran',
+};
+const audienceNames: Record<string, string> = {
+  hommes: 'Hommes', femmes: 'Femmes', enfants: 'Enfants', adultes: 'Adultes',
+  adolescents: 'Adolescents', mixte: 'Mixte', convertis: 'Convertis', debutants: 'Débutants',
+};
+const formatNames: Record<string, string> = { presentiel: 'En présentiel', distanciel: 'À distance', hybride: 'Hybride', 'en-ligne': 'En ligne' };
+const listingValues = (value: unknown) => Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
+const approvedLabels = (value: unknown, labels: Record<string, string>) =>
+  [...new Set(listingValues(value).map(entry => labels[slugPart(plain(entry))]).filter((entry): entry is string => typeof entry === 'string'))].slice(0, 12);
+const host = (url: string) => new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+const isInstituteSource = (url: string) => {
+  const name = host(url);
+  return !new URL(url).port && !/\.(?:local|internal|onion)$/i.test(name) && /\.[a-z]{2,}$/.test(name) && !/(^|\.)(mosquee-proche\.com|mosquee\.autour-de-moi\.com|trouvetamosquee\.fr|mapcarta\.com|openstreetmap\.org|google\.[a-z.]+|wikipedia\.org|facebook\.com|instagram\.com|goo\.gl|bit\.ly)$/.test(name);
+};
+function socialProfile(value: unknown, network: 'instagram' | 'facebook'): string | undefined {
+  const checked = httpsUrl(value);
+  if (!checked) return;
+  const url = new URL(checked);
+  const domain = host(checked);
+  if (url.port || (network === 'instagram' ? domain !== 'instagram.com' : !['facebook.com','m.facebook.com'].includes(domain))) return;
+  if (network === 'facebook' && url.pathname === '/profile.php' && /^\d+$/.test(url.searchParams.get('id') ?? '')) {
+    return url.origin + '/profile.php?id=' + url.searchParams.get('id');
+  }
+  if (!/^\/[\w.-]{2,100}\/?$/.test(url.pathname) ||
+      /^\/(?:share|sharer|login|reels?|stories|accounts|redirect|explore|watch|help|groups)\/?$/i.test(url.pathname)) return;
+  return url.origin + url.pathname;
+}
 function slugPart(input: string): string {
   return input.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr')
     .replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
@@ -86,6 +118,7 @@ export type PublicListingDetail = {
   destination?: string;
   website?: string;
   registration?: string;
+  education?: { courses: string[]; audience: string[]; format: string[]; courseDetails: string[]; programme?: string; instagram?: string; facebook?: string };
   organizer: string;
   date?: string;
   endDate?: string;
@@ -99,33 +132,36 @@ export type PublicListingDetail = {
 };
 
 function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>): PublicListingDetail | null {
-  if (row.category !== 'event' && row.category !== 'library' && row.category !== 'solidarity') return null;
+  if (row.category !== 'event' && row.category !== 'library' && row.category !== 'solidarity' && row.category !== 'institute') return null;
   const meta = row.metadata;
   if (meta?.requiresEnrichment === true || (meta?.editorialExclusion as { excluded?: unknown } | undefined)?.excluded === true) return null;
   const sub = plain(meta?.subType);
   const isSolidarity = row.category === 'solidarity';
-  if (isSolidarity ? !solidarityType(sub) : sub !== (row.category === 'event' ? 'event' : 'librairie')) return null;
+  const isInstitute = row.category === 'institute';
   const raw = record(meta?.raw);
+  const isMosque = isInstitute && (sub === 'mosquee' || raw.type === 'mosquee');
+  if (isInstitute ? !isMosque && sub !== 'institut' : isSolidarity ? !solidarityType(sub) : sub !== (row.category === 'event' ? 'event' : 'librairie')) return null;
   const title = plain(raw.title) || plain(raw.name) || plain(row.title);
   const listedCity = plain(raw.city) || plain(raw.ville) || plain(row.city);
-  const scope = isSolidarity && /^(?:france(?: entière)?|national(?:e)?|international(?:e)?|en ligne)$/i.test(listedCity) ? listedCity : '';
+  const scope = (isSolidarity || isInstitute) && /^(?:france(?: entière)?|national(?:e)?|international(?:e)?|en ligne)$/i.test(listedCity) ? listedCity : '';
   const city = scope ? '' : listedCity;
   const department = plain(raw.department) || plain(row.department);
   const description = plain(raw.description) || plain(row.description);
   const map = record(meta?.futureMap);
-  const address = isSolidarity
+  const address = isSolidarity || isInstitute
     ? map.status === 'verified' && (map.precision === 'building' || map.precision === 'address') &&
       point(map.latitude, map.longitude) ? plain(map.address) || plain(map.adresse) : ''
     : plain(raw.address) || plain(raw.adresse);
   const site = httpsUrl(raw.website) ?? (isSolidarity && sub === 'association' ? httpsUrl(raw.url) : undefined);
-  const publicSource = httpsUrl(row.sourceUrl) ?? site;
+  const publicSource = isInstitute ? [httpsUrl(row.sourceUrl), site].find(url => url && isInstituteSource(url)) : httpsUrl(row.sourceUrl) ?? site;
   if (isSolidarity && sub === 'cagnotte') {
     const status = plain(raw.campaignStatus).toLowerCase();
     if (status ? status !== 'active' : raw.isActive !== true) return null;
   }
   const campaign = isSolidarity && sub === 'cagnotte' ? httpsUrl(raw.campaignUrl) ?? httpsUrl(raw.cagnotteUrl) : undefined;
   const source = publicSource ?? (isSolidarity ? campaign : undefined);
-  if (!title || title.length > 200 || description.length < 60 || !source || (!city && !isSolidarity)) return null;
+  if (!title || title.length > 200 || description.length < 60 || !source || (!city && !isSolidarity && !(isInstitute && (scope || raw.type === 'en-ligne')))) return null;
+  if (isInstitute && (raw.verified === false || (!row.lastVerifiedAt && raw.verified !== true))) return null;
   if (editorialExclusionReason({ category: row.category, title, city, address })) return null;
   if (row.category === 'library' && !address && !(site && (raw.online === true || raw.type === 'en-ligne' || (Array.isArray(raw.format) && raw.format.some(s => s === 'en ligne' || s === 'vente en ligne'))))) return null;
 
@@ -133,12 +169,29 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
   const endDate = row.category === 'event' ? normalizeEventDate(raw.endDate ?? row.dateEnd) ?? undefined : undefined;
   if (row.category === 'event' && (!date || (endDate && endDate < date) || (endDate ?? date) < localDate() || publicationIssues(row).length)) return null;
   const slug = slugPart(city && !slugPart(title).includes(slugPart(city)) ? title + ' ' + city : title) || 'fiche';
-  const section = sections[row.category];
+  const section = isMosque ? { path: '/lieux-priere', label: 'Lieux de prière', singular: 'Mosquée' } : sections[row.category];
   const singular = isSolidarity && solidarityType(sub)
     ? sub === 'initiative' && raw.type === 'maraude' ? 'Maraude' : solidarityTypes[sub]
     : section.singular;
   const hours = plain(raw.horaires) || (Array.isArray(raw.hours) ? raw.hours.filter((value): value is string => typeof value === 'string').join('\n') : '');
   const price = raw.isFree === true ? 'Gratuit' : plain(raw.price);
+  const reportedReview = record(meta?.editorialReview);
+  const operatorReview = record(meta?.operatorReview);
+  const reviewedLinks = new Set([...listingValues(reportedReview.sources), ...listingValues(operatorReview.additionalUrls)].map(httpsUrl).filter(Boolean));
+  const programmeUrl = httpsUrl(raw.courseUrl) ?? httpsUrl(raw.programmeUrl);
+  const registrationUrl = httpsUrl(raw.registrationUrl);
+  const sameOfficialHost = (url: string) => [publicSource, site].some(value => value && isInstituteSource(value) && host(url) === host(value));
+  const approvedProgramLink = (url: string | undefined) => url && isInstituteSource(url) && (sameOfficialHost(url) || reviewedLinks.has(url)) ? url : undefined;
+  const hasPublicProgram = isInstitute && raw.has_courses !== false && Boolean(row.lastVerifiedAt || approvedProgramLink(programmeUrl));
+  const education: PublicListingDetail['education'] = isInstitute ? {
+    courses: hasPublicProgram ? approvedLabels(raw.courses, courseNames) : [],
+    audience: hasPublicProgram ? approvedLabels(raw.audience, audienceNames) : [],
+    format: hasPublicProgram ? approvedLabels(raw.format, formatNames) : [],
+    courseDetails: hasPublicProgram ? [...new Set(listingValues(raw.courseDetails).map(plain).filter(detail => detail.length > 0 && detail.length <= 280 && !/@|(?:\d[ .-]?){8}/.test(detail)))].slice(0, 12) : [],
+    programme: hasPublicProgram ? approvedProgramLink(programmeUrl) : undefined,
+    instagram: socialProfile(raw.instagramUrl ?? raw.instagram, 'instagram'),
+    facebook: socialProfile(raw.facebookUrl ?? raw.facebook, 'facebook'),
+  } : undefined;
   const statsDate = isSolidarity && sub === 'cagnotte' ? normalizeEventDate(raw.campaignStatsCheckedAt) : null;
   const amount = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
   const raised = amount(raw.raised), goal = amount(raw.goal);
@@ -149,13 +202,14 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
     id: row.id, category: row.category, title, city, department, description, address, hours, slug,
     path: '/fiches/' + row.id + '/' + slug,
     categoryPath: section.path, categoryLabel: section.label, categorySingular: singular,
-    source, website: site, organizer: plain(raw.organizer) || plain(raw.organisateur),
+    source, website: isInstitute && site && !isInstituteSource(site) ? undefined : site, education, organizer: plain(raw.organizer) || plain(raw.organisateur),
     actionLabel: isSolidarity && sub === 'cagnotte' ? 'Voir la cagnotte sur le site externe' : undefined,
     destination: isSolidarity ? plain(raw.destination) || plain(raw.campaignDestination) || scope || undefined : undefined,
     registration: row.category === 'event' ? httpsUrl(raw.registrationUrl) ?? httpsUrl(raw.url)
-      : isSolidarity ? campaign ?? (sub === 'cagnotte' ? source : raw.registrationVerified === true ? httpsUrl(raw.registrationUrl) : undefined) : undefined,
+      : isSolidarity ? campaign ?? (sub === 'cagnotte' ? source : raw.registrationVerified === true ? httpsUrl(raw.registrationUrl) : undefined)
+      : hasPublicProgram ? approvedProgramLink(registrationUrl) ?? (raw.registrationVerified === true && registrationUrl && isInstituteSource(registrationUrl) ? registrationUrl : undefined) : undefined,
     date, endDate, timeStart: plain(raw.timeStart), timeEnd: plain(raw.timeEnd), price,
-    location: isSolidarity ? '' : plain(raw.location) || plain(raw.venue) || plain(raw.lieu),
+    location: isSolidarity || isInstitute ? '' : plain(raw.location) || plain(raw.venue) || plain(raw.lieu),
     fundraiser,
     updatedAt: row.updatedAt,
     lastVerifiedAt: row.lastVerifiedAt,

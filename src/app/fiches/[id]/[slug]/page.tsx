@@ -44,6 +44,8 @@ export default async function ListingPage({ params }: Props) {
   };
   const VisualIcon = listing.category === 'event' ? CalendarDays : listing.category === 'solidarity' ? HeartHandshake : BookOpen;
   const fundraiser = listing.fundraiser;
+  const education = listing.education;
+  const hasProgram = education && (education.courses.length > 0 || education.audience.length > 0 || education.format.length > 0 || education.courseDetails.length > 0 || Boolean(education.programme));
   const formatMoney = fundraiser ? new Intl.NumberFormat('fr-FR', { style: 'currency', currency: fundraiser.currency }) : undefined;
   const hasPracticalDetails = Boolean(listing.date || listing.timeStart || listing.location || listing.address || listing.organizer || listing.hours || listing.price || listing.destination);
   const mapUrl = listing.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([listing.address, listing.city].join(', ')) : undefined;
@@ -74,19 +76,31 @@ export default async function ListingPage({ params }: Props) {
           {listing.hours && <div><dt><strong>Horaires annoncés</strong></dt><dd style={{ margin: 0, whiteSpace: 'pre-line' }}>{listing.hours}</dd></div>}
           {listing.price && <div><dt><strong>Tarif annoncé</strong></dt><dd style={{ margin: 0 }}>{listing.price}</dd></div>}
         </dl></>}
+        {hasProgram && education && <section aria-labelledby="listing-programme-heading" style={{ marginTop: '1.7rem' }}>
+          <h2 id="listing-programme-heading">Cours et apprentissage</h2>
+          <dl className={styles.details}>
+            {education.courses.length > 0 && <div><dt><strong>Matières</strong></dt><dd style={{ margin: 0 }}>{education.courses.join(', ')}</dd></div>}
+            {education.audience.length > 0 && <div><dt><strong>Public</strong></dt><dd style={{ margin: 0 }}>{education.audience.join(', ')}</dd></div>}
+            {education.format.length > 0 && <div><dt><strong>Format</strong></dt><dd style={{ margin: 0 }}>{education.format.join(', ')}</dd></div>}
+          </dl>
+          {education.courseDetails.length > 0 && <ul style={{ lineHeight: 1.65 }}>{education.courseDetails.map(detail => <li key={detail}>{detail}</li>)}</ul>}
+        </section>}
         {fundraiser && formatMoney && <section aria-label="Suivi de la collecte">
           <h2>Suivi de la collecte</h2>
           <p>{fundraiser.raised !== undefined && <>Collectés : <strong>{formatMoney.format(fundraiser.raised)}</strong>. </>}{fundraiser.goal !== undefined && <>Objectif : <strong>{formatMoney.format(fundraiser.goal)}</strong>.</>}</p>
           <p className={styles.note}>Montants relevés le <time dateTime={fundraiser.checkedAt}>{calendarDate(fundraiser.checkedAt)}</time>. Consulte la collecte pour les chiffres actuels.</p>
         </section>}
         <ul aria-label="Liens utiles" className={styles.actions}>
-          {listing.registration && <li><a className={styles.primary} href={listing.registration} rel="noreferrer">{listing.actionLabel ?? 'Inscriptions et disponibilités'}</a></li>}
+          {listing.registration && <li><a className={styles.primary} href={listing.registration} rel="noreferrer">{listing.actionLabel ?? (education ? 'Voir les modalités d’inscription' : 'Inscriptions et disponibilités')}</a></li>}
           {mapUrl && <li><a href={mapUrl} rel="noreferrer"><MapPin size={16} aria-hidden="true" /> Voir l’itinéraire</a></li>}
           {listing.website && listing.website !== listing.source && listing.website !== listing.registration && <li><a href={listing.website} rel="noreferrer">{listing.category === 'library' ? 'Site de la librairie' : 'Site de l’organisme'}</a></li>}
-          {listing.source !== listing.registration && <li><a href={listing.source} rel="noreferrer">Consulter la source</a></li>}
+          {education?.programme && education.programme !== listing.registration && education.programme !== listing.website && <li><a href={education.programme} rel="noreferrer">Voir le programme des cours</a></li>}
+          {education?.instagram && <li><a href={education.instagram} rel="noreferrer">Instagram</a></li>}
+          {education?.facebook && <li><a href={education.facebook} rel="noreferrer">Facebook</a></li>}
+          {listing.source !== listing.registration && listing.source !== education?.programme && <li><a href={listing.source} rel="noreferrer">Consulter la source</a></li>}
         </ul>
         {listing.lastVerifiedAt && <p className={styles.note}>Informations vérifiées le <time dateTime={listing.lastVerifiedAt.toISOString()}>{dateFormat.format(listing.lastVerifiedAt)}</time>.</p>}
-        <p className={styles.note}>{listing.category === 'solidarity' ? 'Vérifie les informations auprès de l’organisme avant de participer ou de faire un don.' : <>Vérifie les informations auprès {listing.category === 'event' ? 'de l’organisateur' : 'de la librairie'} avant de te déplacer.</>} <Link href={'/contact?type=correction&page=' + encodeURIComponent(listing.categoryLabel) + '&element=' + encodeURIComponent(listing.title)}>Signaler une correction</Link>.</p>
+        <p className={styles.note}>{listing.category === 'solidarity' ? 'Vérifie les informations auprès de l’organisme avant de participer ou de faire un don.' : education ? 'Vérifie les cours, les horaires et les inscriptions auprès de l’organisme avant de te déplacer.' : <>Vérifie les informations auprès {listing.category === 'event' ? 'de l’organisateur' : 'de la librairie'} avant de te déplacer.</>} <Link href={'/contact?type=correction&page=' + encodeURIComponent(listing.categoryLabel) + '&element=' + encodeURIComponent(listing.title)}>Signaler une correction</Link>.</p>
         <Link className={styles.back} href={listing.categoryPath}>Retour à la rubrique {listing.categoryLabel.toLocaleLowerCase('fr')}</Link>
         </div>
       </article>
