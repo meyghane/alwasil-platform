@@ -7,7 +7,7 @@
 // Onglets créés / remplis :
 //   - Cagnottes           (10 cagnottes)
 //   - Events              (10 événements)
-//   - Piscines            (8 piscines)
+//   - Piscines            (7 piscines)
 //   - Librairies          (10 librairies)
 //   - Emploi              (8 offres)
 //   - Talents             (6 profils)
