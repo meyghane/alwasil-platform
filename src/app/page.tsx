@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   ArrowRight, Users, BookOpen, Calendar, Briefcase,
@@ -18,9 +19,42 @@ import UpcomingEventsRail from '@/components/home/UpcomingEventsRail';
 import BackToSchool from '@/components/home/BackToSchool';
 import PrayerTimesBar from '@/components/PrayerTimesBar';
 
-export const metadata = {
-  alternates: { canonical: 'https://al-wasil.fr/' },
-  openGraph: { url: 'https://al-wasil.fr/' },
+const HOME_URL = 'https://al-wasil.fr/';
+const organizationId = `${HOME_URL}#organization`;
+const homeStructuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${HOME_URL}#website`,
+      name: 'Al-Wasil',
+      alternateName: ['Al Wasil', 'الواصل'],
+      url: HOME_URL,
+      inLanguage: 'fr-FR',
+      publisher: { '@id': organizationId },
+    },
+    {
+      '@type': 'Organization',
+      '@id': organizationId,
+      name: 'Al-Wasil',
+      url: HOME_URL,
+      logo: `${HOME_URL}logo-alwasil.png`,
+      description: 'Annuaire de la communauté musulmane en France.',
+    },
+  ],
+};
+
+export const metadata: Metadata = {
+  alternates: { canonical: HOME_URL },
+  openGraph: {
+    url: HOME_URL,
+    type: 'website',
+    locale: 'fr_FR',
+    siteName: 'Al-Wasil',
+    title: 'Al-Wasil - La plateforme de la communauté musulmane en France',
+    description: 'Retrouvez des événements, des lieux de prière, des cours et des initiatives solidaires en France.',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Al-Wasil' }],
+  },
 };
 
 export const revalidate = 3600;
@@ -123,6 +157,7 @@ export default async function Home() {
   return (
     <div style={{ fontFamily: "'Poppins', sans-serif", backgroundColor: '#fff', color: V.dark }}>
 
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeStructuredData).replace(/</g, '\\u003c') }} />
       <EditorialHero />
       <PrayerTimesBar />
 

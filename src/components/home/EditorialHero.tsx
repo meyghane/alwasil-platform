@@ -8,6 +8,7 @@ export default function EditorialHero(){
  <div className="editorial-hero__intro">
  <div className="editorial-hero__title">
  <h1 style={{fontSize:'clamp(26px, 3.15vw, 52px)',lineHeight:1.3,letterSpacing:'-.055em',fontWeight:700,margin:0}}>APPRENDRE.<br/><span style={{display:'inline-block',background:lime,border:'2px solid #080808',borderRadius:100,padding:'0 10px',transform:'rotate(-3deg)',whiteSpace:'nowrap'}}>SE RETROUVER.</span><br/>S’ENTRAIDER.</h1>
+ <p style={{margin:'12px 0 0',fontSize:'clamp(12px, 1.5vw, 15px)',lineHeight:1.45,maxWidth:'32ch'}}><strong>Al-Wasil</strong>, l’annuaire de la communauté musulmane en France.</p>
  </div>
  <Link href="/education" aria-label="Trouver un institut ou un cours" className="editorial-hero__student">
  <img src="/images/brand/student-library-v2.png" alt="Étudiante dans une bibliothèque" className="editorial-hero__student-image" />
