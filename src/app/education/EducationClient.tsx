@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
  Search, MapPin, Star, BookOpen, Building2, CheckCircle, ExternalLink,
@@ -37,7 +37,25 @@ const COURSE_FILTERS: { key: CourseType | 'all'; label: string }[] = [
  { key: 'enfants', label: 'Enfants' },
 ];
 
-export default function EducationClient({ instituts }: EducationClientProps) {
+// Imported public records can omit optional metadata despite the legacy TS type.
+const strings = (value: unknown): string[] =>
+ Array.isArray(value) ? value.filter((part): part is string => typeof part === 'string') : [];
+
+function forDirectory(inst: Institut): Institut {
+ return {
+  ...inst,
+  name: typeof inst.name === 'string' && inst.name.trim() ? inst.name : 'Établissement',
+  tags: strings(inst.tags),
+  courses: strings(inst.courses).filter((course): course is CourseType => Object.prototype.hasOwnProperty.call(COURSE_LABELS, course)),
+  format: strings(inst.format).filter((format): format is Institut['format'][number] => Object.prototype.hasOwnProperty.call(FORMAT_LABELS, format)),
+  audience: strings(inst.audience).filter((audience): audience is Institut['audience'][number] =>
+   audience === 'hommes' || audience === 'femmes' || audience === 'enfants' || audience === 'mixte'),
+  imageUrl: typeof inst.imageUrl === 'string' ? inst.imageUrl : undefined,
+ };
+}
+
+export default function EducationClient({ instituts: imported }: EducationClientProps) {
+ const instituts = useMemo(() => imported.map(forDirectory), [imported]);
  const [search, setSearch] = useState('');
  const [selectedCourse, setSelectedCourse] = useState<CourseType | 'all'>('all');
  const [selectedType, setSelectedType] = useState<'all' | 'institut' | 'mosquee'>('all');
