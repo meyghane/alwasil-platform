@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
  Search, MapPin, Star, BookOpen, Building2, CheckCircle, ExternalLink,
@@ -238,6 +238,60 @@ const AUDIENCE_CONFIG: Record<string, { label: string; icon: LucideIcon; color: 
 };
 
 function InstitutCard({ inst }: { inst: Institut }) {
+ const cardRef = useRef<HTMLDivElement>(null);
+ const descriptionRef = useRef<HTMLDivElement>(null);
+ const descriptionTextRef = useRef<HTMLParagraphElement>(null);
+ const thumbRef = useRef<HTMLSpanElement>(null);
+ const [descriptionOverflows, setDescriptionOverflows] = useState(false);
+ const hasDescription = Boolean(inst.description);
+
+ useEffect(() => {
+  const card = cardRef.current;
+  const panel = descriptionRef.current;
+  const text = descriptionTextRef.current;
+  const thumb = thumbRef.current;
+  if (!card || !panel || !text || !thumb) return;
+
+  const syncScrollbar = () => {
+   const viewport = panel.clientHeight;
+   const content = panel.scrollHeight;
+   const max = content - viewport;
+   const overflowing = max > 1;
+   setDescriptionOverflows(overflowing);
+   if (!overflowing) return;
+   const height = Math.min(viewport, Math.max(12, viewport * viewport / content));
+   const offset = (viewport - height) * Math.max(0, Math.min(1, panel.scrollTop / max));
+   thumb.style.height = `${height}px`;
+   thumb.style.transform = `translateY(${offset}px)`;
+  };
+
+  const scrollFromCard = (event: WheelEvent) => {
+   // Leave the native scroll gesture intact on the description itself.
+   if (!(event.target instanceof Node) || panel.contains(event.target) ||
+       event.defaultPrevented || !event.cancelable || event.ctrlKey || event.shiftKey ||
+       Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+   const viewport = panel.clientHeight;
+   const max = panel.scrollHeight - viewport;
+   if (max <= 1) return;
+   const top = panel.scrollTop;
+   if ((event.deltaY < 0 && top <= 0) || (event.deltaY > 0 && max - top <= 1)) return;
+   const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? viewport : 1;
+   event.preventDefault();
+   panel.scrollTop = Math.max(0, Math.min(max, top + event.deltaY * unit));
+  };
+
+  const observer = new ResizeObserver(syncScrollbar);
+  observer.observe(panel);
+  observer.observe(text);
+  syncScrollbar();
+  panel.addEventListener('scroll', syncScrollbar, { passive: true });
+  card.addEventListener('wheel', scrollFromCard, { passive: false });
+  return () => {
+   observer.disconnect();
+   panel.removeEventListener('scroll', syncScrollbar);
+   card.removeEventListener('wheel', scrollFromCard);
+  };
+ }, [hasDescription]);
  const tc = TYPE_CONFIG[inst.type] ?? TYPE_CONFIG['institut'];
  const isOnline = inst.type === 'en-ligne' || (inst.format.includes('distanciel') && !inst.format.includes('presentiel'));
  const fallbackImage = isOnline
@@ -248,7 +302,7 @@ function InstitutCard({ inst }: { inst: Institut }) {
   : !isOnline && inst.imageUrl?.startsWith('/images/') ? inst.imageUrl : undefined;
 
  return (
- <div data-item-id={inst.id} style={{
+ <div ref={cardRef} data-item-id={inst.id} style={{
  backgroundColor: 'white',
  borderRadius: '16px',
  border: '1px solid #e7e5e4',
@@ -355,13 +409,33 @@ function InstitutCard({ inst }: { inst: Institut }) {
  </div>
 
  {/* Description */}
- {inst.description && (
- <p style={{
- margin: 0, fontSize: '0.8rem', color: '#59565f', lineHeight: 1.55, flex: 1,
- display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden',
- } as React.CSSProperties}>
- {inst.description}
- </p>
+ {hasDescription && (
+ <div style={{ position: 'relative', margin: 0 }}>
+  <div
+   ref={descriptionRef}
+   data-description-scroll
+   aria-label={descriptionOverflows ? `Description de ${inst.name}` : undefined}
+   role={descriptionOverflows ? 'region' : undefined}
+   tabIndex={descriptionOverflows ? 0 : undefined}
+   style={{
+    maxHeight: '5.6em', overflowY: 'auto', scrollbarWidth: 'none',
+    fontSize: '0.8rem', color: '#59565f', lineHeight: 1.55,
+    paddingInlineEnd: '0.7rem', overflowWrap: 'anywhere',
+   }}
+  >
+   <p ref={descriptionTextRef} style={{ margin: 0 }}>{inst.description}</p>
+  </div>
+  <span aria-hidden="true" data-description-scrollbar style={{
+   visibility: descriptionOverflows ? 'visible' : 'hidden',
+   position: 'absolute', insetBlock: 0, insetInlineEnd: 0, width: 4, borderRadius: 4,
+   backgroundColor: '#eee8fa', pointerEvents: 'none',
+  }}>
+   <span ref={thumbRef} style={{
+    position: 'absolute', insetBlockStart: 0, insetInline: 0, height: 12,
+    borderRadius: 4, backgroundColor: '#7652ca',
+   }} />
+  </span>
+ </div>
  )}
 
  {/* Audience */}
