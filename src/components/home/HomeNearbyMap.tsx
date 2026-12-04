@@ -289,25 +289,13 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
  const overlap = new Map<string, number>();
  return <section className={styles.section} aria-labelledby="nearby-map-title" id="autour-de-moi">
   <header className={styles.heading}>
-   <h2 id="nearby-map-title" className={`solidarity-showcase__label ${styles.chapter}`}>Qu’est-ce qu’il y a autour de moi ?</h2>
-   <p className={styles.tagline}><mark>Les bonnes adresses, juste à côté.</mark></p>
-   <p>Choisis les catégories qui t’intéressent. Seules les adresses exactes déjà vérifiées apparaissent sur cette carte.</p>
-   <p id="manual-map-help">Pas besoin d’activer ta position : fais glisser la carte à la souris ou utilise les flèches du clavier. Sur mobile, touche « Déplacer la carte », puis fais-la glisser. Pince le trackpad au-dessus de la carte ou utilise les boutons + et − pour zoomer.</p>
+   <h2 id="nearby-map-title" className={styles.chapter}>Autour de moi</h2>
+   <div className={styles.intro}>
+    <p id="manual-map-help"><mark>Adresses vérifiées</mark> Mosquées, cours, événements et plus. Position facultative.</p>
+    <a className={styles.filterJump} href="#nearby-map-filters">Voir les filtres</a>
+   </div>
   </header>
   <div className={styles.layout}>
-   <fieldset className={styles.filters}>
-    <legend>Afficher sur la carte</legend>
-    {ids.map(kind => <label key={kind}><input type="checkbox" checked={selectedKinds.includes(kind)} onChange={() => toggleKind(kind)} /> <i style={{ background: groups[kind][1] }} /> <span>{groups[kind][0]}</span><small>{counts[kind]}</small></label>)}
-    <p>{new Set(validPins.map(pin => pin.itemId)).size} fiches géolocalisées pour le moment.</p>
-    <div className={styles.radii} role="group" aria-label="Rayon autour de moi">
-     {([5,10,20] as const).map(km => <button key={km} type="button" aria-pressed={km === radius} onClick={() => chooseRadius(km)}>{km} km</button>)}
-    </div>
-    <button className={styles.dark} type="button" disabled={waiting} onClick={locate}>{waiting ? 'Recherche…' : 'Me géolocaliser'}</button>
-    {(origin || waiting) && <button className={styles.clear} type="button" onClick={() => { req.current++; setWaiting(false); setOrigin(null); setView(null); }}>Retirer ma position</button>}
-    {message && <small role="status">{message}</small>}
-    {origin && <small aria-live="polite">{nearCount} dans le rayon · {visible.length-nearCount} au-delà. À vol d’oiseau.</small>}
-    <p>Al-Wasil n’enregistre pas ta position. OpenFreeMap reçoit la zone affichée, y compris si tu recadres sur ta position. Tu peux masquer le fond avant de te géolocaliser.</p>
-   </fieldset>
    <div ref={mapRef} className={styles.map} data-map-loaded={basemapReady && background} tabIndex={0} role="region" aria-label="Carte interactive des adresses Al-Wasil" aria-describedby="manual-map-help"
      style={{ touchAction: touchPan ? 'none' : 'pan-y pinch-zoom' }} onKeyDown={navigate}
      onPointerDown={start} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onLostPointerCapture={() => { drag.current = null; }}>
@@ -333,7 +321,7 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
      </div>
      <div role="group" aria-label="Navigation manuelle de la carte" style={{position:'absolute',top:10,right:10,zIndex:4,display:'flex',justifyContent:'flex-end',gap:6,flexWrap:'wrap',maxWidth:'calc(100% - 60px)'}}>
       <button type="button" className={styles.dark} aria-pressed={touchPan} onClick={() => setTouchPan(active => !active)}>{touchPan ? 'Reprendre le défilement' : 'Déplacer la carte'}</button>
-      <button type="button" className={styles.dark} onClick={() => setView(null)}>Voir toutes les adresses</button>
+      <button type="button" className={styles.dark} onClick={() => setView(null)}>Recentrer</button>
      </div>
      <div className={styles.layerSwitch} style={{ bottom: 26 }}>
       {!background ? <span>Repères sans fond de carte</span> : tileError ? <span role="status">Une partie du fond n’a pas chargé. Les repères restent visibles.</span> : <span aria-hidden="true" style={{visibility:'hidden'}}>Fond de carte</span>}
@@ -344,6 +332,24 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
      </div>
    </div>
+   <fieldset id="nearby-map-filters" tabIndex={-1} className={styles.filters}>
+    <legend>Afficher sur la carte</legend>
+    {ids.map(kind => <label key={kind}><input type="checkbox" checked={selectedKinds.includes(kind)} onChange={() => toggleKind(kind)} /> <i style={{ background: groups[kind][1] }} /> <span>{groups[kind][0]}</span><small>{counts[kind]}</small></label>)}
+    <p>{new Set(validPins.map(pin => pin.itemId)).size} fiches géolocalisées pour le moment.</p>
+    <div className={styles.radii} role="group" aria-label="Rayon autour de moi">
+     {([5,10,20] as const).map(km => <button key={km} type="button" aria-pressed={km === radius} onClick={() => chooseRadius(km)}>{km} km</button>)}
+    </div>
+    <button className={styles.dark} type="button" disabled={waiting} onClick={locate}>{waiting ? 'Recherche…' : 'Me géolocaliser'}</button>
+    {(origin || waiting) && <button className={styles.clear} type="button" onClick={() => { req.current++; setWaiting(false); setOrigin(null); setView(null); }}>Retirer ma position</button>}
+    {message && <small role="status">{message}</small>}
+    {origin && <small aria-live="polite">{nearCount} dans le rayon · {visible.length-nearCount} au-delà. À vol d’oiseau.</small>}
+    <p>Position non enregistrée. OpenFreeMap reçoit la zone affichée.</p>
+    <details className={styles.help}>
+     <summary>Aide et confidentialité</summary>
+     <p>Fais glisser la carte à la souris ou utilise les flèches du clavier. Sur mobile, active « Déplacer la carte ». Zoome avec + et − ou en pinçant le trackpad.</p>
+     <p>Tu peux masquer le fond de carte avant de te géolocaliser pour ne pas envoyer la zone affichée à OpenFreeMap.</p>
+    </details>
+   </fieldset>
    <aside className={styles.results} aria-label="Aperçu de la fiche">
     <article className={styles.card}>
      {selection ? <>
@@ -352,8 +358,8 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
       <p>{selection.address}{selection.city && !selection.address.toLocaleLowerCase('fr').includes(selection.city.toLocaleLowerCase('fr')) ? ', '+selection.city : ''}</p>
       {selection.note && <p>{selection.note}</p>}
       {origin && <p><strong>{displayDistance(distanceKm(origin,selection))}</strong> · {distanceKm(origin,selection)<=radius ? 'dans le rayon' : 'hors du rayon'}</p>}
-      <a className={styles.dark} href={selection.path}>{selection.kind === 'education' ? 'Voir l’apprentissage' : selection.kind === 'mosques' ? 'Voir les lieux de prière' : 'Consulter sur Al-Wasil'}</a>
-     </> : <><h3>Choisis une adresse</h3><p>Sélectionne un point sur la carte ou un lieu dans la liste pour afficher sa fiche.</p></>}
+      <a className={styles.dark} href={selection.path}>{selection.path.startsWith('/fiches/') ? 'Voir la fiche' : 'Consulter sur Al-Wasil'}</a>
+     </> : <><h3>Choisis une adresse</h3><p>Touche un repère pour voir sa fiche.</p></>}
     </article>
     <div className={styles.list} aria-label="Adresses affichées">
      {!visible.length && <p>Aucune adresse dans les catégories sélectionnées.</p>}
