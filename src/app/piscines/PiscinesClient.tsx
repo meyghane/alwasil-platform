@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Waves, MapPin, Clock, Search, AlertTriangle, CheckCircle, ExternalLink, Phone } from 'lucide-react';
+import NearbyFilter, { NearbyDistance, useNearby } from '@/components/NearbyFilter';
+import type { NearbyLocations } from '@/lib/nearby';
 import DeptFilter from '@/components/DeptFilter';
 import PageHeader from '@/components/PageHeader';
 import type { PiscineSheet } from '@/lib/sheets';
@@ -29,7 +31,8 @@ function getJourColor(jour: string): string {
  return JOUR_COLORS[jour] ?? '#6b7280';
 }
 
-export default function PiscinesClient({ piscines }: { piscines: PiscineSheet[] }) {
+export default function PiscinesClient({ piscines, locations }: { piscines: PiscineSheet[]; locations: NearbyLocations }) {
+ const nearby = useNearby(locations);
  const [search, setSearch] = useState('');
  const [typeFilter, setTypeFilter] = useState<PiscineType | 'all'>('all');
  const [deptFilter, setDeptFilter] = useState('Tout');
@@ -39,11 +42,13 @@ export default function PiscinesClient({ piscines }: { piscines: PiscineSheet[] 
  const q = search.toLowerCase();
  return (typeFilter === 'all' || p.type === typeFilter) &&
  (deptFilter === 'Tout' || p.department === deptFilter) &&
- (!confirmedOnly || p.confirmed) &&
+ (!confirmedOnly || p.confirmed) && nearby.includes(p.id) &&
  (!q || p.name.toLowerCase().includes(q) || p.ville.toLowerCase().includes(q));
  });
 
  const sorted = [...filtered].sort((a, b) => {
+ const distance = nearby.compare(a.id, b.id);
+ if (distance) return distance;
  if (b.confirmed !== a.confirmed) return b.confirmed ? 1 : -1;
  return 0;
  });
@@ -84,13 +89,14 @@ export default function PiscinesClient({ piscines }: { piscines: PiscineSheet[] 
  <input type="text" placeholder="Ville, nom..." value={search} onChange={e => setSearch(e.target.value)}
  style={{ width: '100%', padding: '0.6rem 1rem 0.6rem 2.3rem', borderRadius: '0.5rem', border: '1px solid var(--border-color)', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box' }} />
  </div>
- <DeptFilter value={deptFilter} onChange={setDeptFilter} />
+ <DeptFilter value={deptFilter} onChange={value => { nearby.reset(); setDeptFilter(value); }} />
  <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: 'var(--text-secondary)', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}>
  <input type="checkbox" checked={confirmedOnly} onChange={e => setConfirmedOnly(e.target.checked)} style={{ accentColor: ACCENT }} />
  Confirmées uniquement
  </label>
  </div>
 
+ <NearbyFilter state={nearby} total={piscines.length} mapped={Object.keys(locations).length} onLocated={() => setDeptFilter('Tout')} />
  <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
  <strong style={{ color: 'var(--text-primary)' }}>{sorted.length}</strong> piscine{sorted.length > 1 ? 's' : ''} trouvée{sorted.length > 1 ? 's' : ''}
  </p>
@@ -128,6 +134,7 @@ export default function PiscinesClient({ piscines }: { piscines: PiscineSheet[] 
 
  {/* Nom + localisation */}
  <h3 style={{ fontWeight: 700, fontSize: '0.95rem', margin: '0 0 0.25rem', lineHeight: 1.3, color: '#080808' }}>{p.name}</h3>
+ <NearbyDistance km={nearby.distance(p.id)} />
  <p style={{ fontSize: '0.75rem', color: '#59565f', margin: 0, display: 'flex', alignItems: 'center', gap: '3px' }}>
  <MapPin size={11} /> {p.ville} ({p.department})
  {p.tarif && <span style={{ marginLeft: '0.5rem', color: '#7652CA', fontWeight: 600 }}>· {p.tarif}</span>}

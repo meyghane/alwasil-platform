@@ -9,10 +9,12 @@ import {
  type Event,
  type EventCategory,
 } from '@/data/events';
+import NearbyFilter, { NearbyDistance, useNearby } from '@/components/NearbyFilter';
+import type { NearbyLocations } from '@/lib/nearby';
 import DeptFilter from '@/components/DeptFilter';
 import PageHeader from '@/components/PageHeader';
 
-type EventsClientProps = { events: Event[]; detailLinks: Record<string, string> };
+type EventsClientProps = { events: Event[]; detailLinks: Record<string, string>; locations: NearbyLocations };
 
 const CATEGORIES: { key: EventCategory | 'all'; label: string }[] = [
  { key: 'all', label: 'Tout' },
@@ -34,7 +36,8 @@ function isUpcoming(iso: string, endDate?: string): boolean {
  return new Date(`${eventDay}T23:59:59`) >= new Date();
 }
 
-export default function EventsClient({ events, detailLinks }: EventsClientProps) {
+export default function EventsClient({ events, detailLinks, locations }: EventsClientProps) {
+ const nearby = useNearby(locations);
  const [search, setSearch] = useState('');
  const [selectedDept, setSelectedDept] = useState('Tout');
  const [selectedCategory, setSelectedCategory] = useState<EventCategory | 'all'>('all');
@@ -58,10 +61,11 @@ export default function EventsClient({ events, detailLinks }: EventsClientProps)
  // statiques explicitement vérifiées. Les nouvelles fiches validées doivent
  // donc rester visibles sans dépendre d'une liste blanche historique.
  const matchTime = isUpcoming(ev.date, ev.endDate);
- return matchSearch && matchDept && matchCat && matchTime;
+ return matchSearch && matchDept && matchCat && matchTime && nearby.includes(ev.id);
  });
 
- const sorted = [...filtered].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+ const sorted = [...filtered].sort((a, b) => nearby.compare(a.id, b.id) || new Date(a.date).getTime() - new Date(b.date).getTime());
+ const upcoming = events.filter(event => isUpcoming(event.date, event.endDate));
 
  const grouped: Record<string, Event[]> = {};
  sorted.forEach(ev => {
@@ -112,7 +116,8 @@ export default function EventsClient({ events, detailLinks }: EventsClientProps)
  />
  </div>
 
- <DeptFilter value={selectedDept} onChange={setSelectedDept} counts={deptCounts} />
+ <DeptFilter value={selectedDept} onChange={value => { nearby.reset(); setSelectedDept(value); }} counts={deptCounts} />
+ <NearbyFilter state={nearby} total={upcoming.length} mapped={upcoming.filter(event => locations[event.id]).length} onLocated={() => setSelectedDept('Tout')} />
 
  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
  {CATEGORIES.map(cat => {
@@ -144,13 +149,13 @@ export default function EventsClient({ events, detailLinks }: EventsClientProps)
  {sorted.length === 0 ? (
  <div style={{ textAlign: 'center', padding: '5rem 0', color: '#a8a29e' }}>
  <Calendar size={48} style={{ margin: '0 auto 1.5rem', opacity: 0.2 }} />
- <p style={{ fontSize: '1.1rem', fontWeight: 500 }}>Aucun événement trouvé</p>
+ <p style={{ fontSize: '1.1rem', fontWeight: 500 }}>{nearby.active ? 'Aucun événement géolocalisé dans ce rayon' : 'Aucun événement trouvé'}</p>
  <p style={{ fontSize: '0.9rem', marginTop: '0.5rem' }}>Essayez de modifier vos filtres de recherche.</p>
  </div>
  ) : (
  <div className="directory-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
  {sorted.map(ev => (
- <EventCard key={ev.id} event={ev} detailUrl={detailLinks[ev.id]} />
+ <EventCard key={ev.id} event={ev} detailUrl={detailLinks[ev.id]} distance={nearby.distance(ev.id)} />
  ))}
  </div>
  )}
@@ -183,7 +188,7 @@ export default function EventsClient({ events, detailLinks }: EventsClientProps)
  );
 }
 
-function EventCard({ event, detailUrl }: { event: Event; detailUrl?: string }) {
+function EventCard({ event, detailUrl, distance }: { event: Event; detailUrl?: string; distance?: number }) {
  const color = EVENT_CATEGORY_COLORS[event.category];
  const fallbackImage = {
   conference: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=900&q=80',
@@ -267,6 +272,7 @@ function EventCard({ event, detailUrl }: { event: Event; detailUrl?: string }) {
  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: 0, color: '#080808', lineHeight: 1.35 }}>
  {detailUrl ? <Link href={detailUrl} style={{ color: '#543398', textDecoration: 'underline', textUnderlineOffset: 3 }}>{event.title}</Link> : event.title}
  </h3>
+ <NearbyDistance km={distance} />
 
  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', color: '#59565f' }}>

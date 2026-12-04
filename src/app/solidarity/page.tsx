@@ -1,3 +1,4 @@
+import { getNearbyLocations } from '@/lib/public-nearby';
 import {
   getCagnottes,
   getInitiatives,
@@ -28,6 +29,7 @@ export default async function SolidarityPage() {
       getAssociations(),
     ]);
 
+  const locations = await getNearbyLocations('solidarity', [...initiatives.filter(item => item.type === 'maraude'), ...associations].map(item => item.id));
   return (
     <SolidarityClient
       cagnottes={cagnottes}
@@ -35,6 +37,7 @@ export default async function SolidarityPage() {
       visiteMalades={visiteMalades}
       voyagesHumanitaires={voyagesHumanitaires}
       associations={associations}
+      locations={locations}
     />
   );
 }

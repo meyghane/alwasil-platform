@@ -7,10 +7,12 @@ import {
  Landmark, Monitor, Users, User, Baby, GraduationCap, type LucideIcon,
 } from 'lucide-react';
 import { COURSE_LABELS, type Institut, type CourseType } from '@/data/institutes';
+import NearbyFilter, { NearbyDistance, useNearby } from '@/components/NearbyFilter';
+import type { NearbyLocations } from '@/lib/nearby';
 import DeptFilter from '@/components/DeptFilter';
 import PageHeader from '@/components/PageHeader';
 
-type EducationClientProps = { instituts: Institut[] };
+type EducationClientProps = { instituts: Institut[]; locations: NearbyLocations };
 const normalizeSearch = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr').trim();
 
 const FORMAT_LABELS = {
@@ -54,8 +56,9 @@ function forDirectory(inst: Institut): Institut {
  };
 }
 
-export default function EducationClient({ instituts: imported }: EducationClientProps) {
+export default function EducationClient({ instituts: imported, locations }: EducationClientProps) {
  const instituts = useMemo(() => imported.map(forDirectory), [imported]);
+ const nearby = useNearby(locations);
  const [search, setSearch] = useState('');
  const [selectedCourse, setSelectedCourse] = useState<CourseType | 'all'>('all');
  const [selectedType, setSelectedType] = useState<'all' | 'institut' | 'mosquee'>('all');
@@ -74,8 +77,8 @@ export default function EducationClient({ instituts: imported }: EducationClient
  const matchCourse = selectedCourse === 'all' || inst.courses.includes(selectedCourse);
  const matchType = selectedType === 'all' || (selectedType === 'mosquee' ? inst.type === 'mosquee' : inst.type !== 'mosquee');
  const matchDept = selectedDept === 'Tout' || inst.department === selectedDept;
- return matchSearch && matchCourse && matchType && matchDept;
- });
+ return matchSearch && matchCourse && matchType && matchDept && nearby.includes(inst.id);
+ }).sort((a, b) => nearby.compare(a.id, b.id));
 
  return (
  <div style={{ backgroundColor: '#ffffff', minHeight: '100vh' }}>
@@ -134,7 +137,8 @@ export default function EducationClient({ instituts: imported }: EducationClient
  />
  </div>
 
- <DeptFilter value={selectedDept} onChange={setSelectedDept} counts={deptCounts} />
+ <DeptFilter value={selectedDept} onChange={value => { nearby.reset(); setSelectedDept(value); }} counts={deptCounts} />
+ <NearbyFilter state={nearby} total={instituts.length} mapped={Object.keys(locations).length} onLocated={() => setSelectedDept('Tout')} />
 
  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }} aria-label="Filtrer par type de lieu">
  {([['all', 'Instituts et mosquées'], ['institut', 'Instituts / écoles'], ['mosquee', 'Mosquées']] as const).map(([key, label]) => {
@@ -180,7 +184,7 @@ export default function EducationClient({ instituts: imported }: EducationClient
  {filtered.length === 0 ? (
  <div style={{ textAlign: 'center', padding: '5rem 0', color: '#a8a29e' }}>
  <BookOpen size={48} style={{ margin: '0 auto 1.5rem', opacity: 0.2 }} />
- <p style={{ fontSize: '1.1rem', fontWeight: 500 }}>Aucun institut trouvé</p>
+ <p style={{ fontSize: '1.1rem', fontWeight: 500 }}>{nearby.active ? 'Aucun établissement géolocalisé dans ce rayon' : 'Aucun institut trouvé'}</p>
  </div>
  ) : (
  <div className="directory-grid" style={{
@@ -189,7 +193,7 @@ export default function EducationClient({ instituts: imported }: EducationClient
  gap: '1rem',
  }}>
  {filtered.map(inst => (
- <InstitutCard key={inst.id} inst={inst} />
+ <InstitutCard key={inst.id} inst={inst} distance={nearby.distance(inst.id)} />
  ))}
  </div>
  )}
@@ -237,7 +241,7 @@ const AUDIENCE_CONFIG: Record<string, { label: string; icon: LucideIcon; color: 
  mixte: { label: 'Mixte', icon: Users, color: '#543398', bg: '#faf3e0' },
 };
 
-function InstitutCard({ inst }: { inst: Institut }) {
+function InstitutCard({ inst, distance }: { inst: Institut; distance?: number }) {
  const cardRef = useRef<HTMLDivElement>(null);
  const descriptionRef = useRef<HTMLDivElement>(null);
  const descriptionTextRef = useRef<HTMLParagraphElement>(null);
@@ -393,6 +397,7 @@ function InstitutCard({ inst }: { inst: Institut }) {
  <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: 0, color: '#080808', lineHeight: 1.35 }}>
  {inst.name}
  </h3>
+ <NearbyDistance km={distance} />
 
  {/* Format badges */}
  <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>

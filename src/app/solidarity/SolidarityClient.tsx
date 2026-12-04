@@ -18,6 +18,8 @@ import {
  type Association,
  type CagnotteCategory,
 } from '@/data/solidarity';
+import NearbyFilter, { useNearby } from '@/components/NearbyFilter';
+import type { NearbyLocations } from '@/lib/nearby';
 import DeptFilter from '@/components/DeptFilter';
 import PageHeader from '@/components/PageHeader';
 import associationStyles from './associationVisual.module.css';
@@ -28,6 +30,7 @@ type SolidarityClientProps = {
  visiteMalades: VisiteMalade[];
  voyagesHumanitaires: VoyageHumanitaire[];
  associations: Association[];
+ locations: NearbyLocations;
 };
 
 const ASSOCIATION_VISUALS = {
@@ -133,7 +136,9 @@ export default function SolidarityClient({
  visiteMalades,
  voyagesHumanitaires,
  associations,
+ locations,
 }: SolidarityClientProps) {
+ const nearby = useNearby(locations);
  const [tab, setTab] = useState<Tab>('cagnottes');
  useEffect(() => {
    const syncTab = () => {
@@ -156,6 +161,8 @@ export default function SolidarityClient({
  const [search, setSearch] = useState('');
 
  const maraudes = initiatives.filter(item => item.type === 'maraude');
+ const nearbyGroup = tab === 'maraudes' ? maraudes : tab === 'associations' ? associations : [];
+ const mappedNearby = nearbyGroup.filter(item => locations[item.id]).length;
 
  const TABS: { key: Tab; label: string; count?: number; icon: React.ReactNode }[] = [
  { key: 'cagnottes', label: 'Cagnottes', count: cagnottes.length, icon: <Coins size={13} strokeWidth={1.8} /> },
@@ -173,9 +180,9 @@ export default function SolidarityClient({
 
  const filteredMaraudes = maraudes.filter(i => {
  const q = search.toLowerCase();
- return (deptFilter === 'Tout' || i.department === deptFilter) &&
+ return (deptFilter === 'Tout' || i.department === deptFilter) && (!mappedNearby || nearby.includes(i.id)) &&
  (!q || i.title.toLowerCase().includes(q) || i.organizer.toLowerCase().includes(q));
- });
+ }).sort((a, b) => nearby.compare(a.id, b.id));
 
  const filteredVisites = visiteMalades.filter(v => {
  const q = search.toLowerCase();
@@ -192,14 +199,16 @@ export default function SolidarityClient({
 
  const filteredAssociations = associations.filter(a => {
  const q = search.toLowerCase();
- return !q || a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q);
- });
+ return (!mappedNearby || nearby.includes(a.id)) && (!q || a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q));
+ }).sort((a, b) => nearby.compare(a.id, b.id));
 
  return (
  <div>
  <PageHeader title="Solidarité" titleAr="تَكَافُل" description="Cagnottes, maraudes, visites aux malades et voyages humanitaires." color="#ef4444" emoji="" />
  <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1100px' }}>
 
+ {(tab === 'maraudes' || tab === 'associations') && <NearbyFilter state={nearby} total={nearbyGroup.length} mapped={mappedNearby} onLocated={() => setDeptFilter('Tout')} />}
+ {(tab === 'maraudes' || tab === 'associations') && mappedNearby > 0 && nearby.active && (tab === 'maraudes' ? filteredMaraudes : filteredAssociations).length === 0 && <p>Aucune fiche géolocalisée dans ce rayon.</p>}
  {/* Tabs */}
  <div style={{ display: 'flex', gap: '0', marginBottom: '1.5rem', borderBottom: '2px solid var(--border-color)', overflowX: 'auto' }}>
  {TABS.map(t => (
@@ -321,7 +330,7 @@ export default function SolidarityClient({
  {tab === 'maraudes' && (
  <>
  <div style={{ marginBottom: '1.5rem' }}>
- <DeptFilter value={deptFilter} onChange={setDeptFilter} />
+ <DeptFilter value={deptFilter} onChange={value => { nearby.reset(); setDeptFilter(value); }} />
  </div>
  <div style={{ marginBottom: '1rem', padding: '0.875rem 1rem', backgroundColor: 'rgba(239,68,68,0.06)', borderRadius: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', borderLeft: '3px solid #ef4444' }}>
  Les maraudes sont des distributions nocturnes de repas et produits d&apos;hygiène aux personnes sans-abri. Renseignez-vous auprès de l’organisateur pour connaître les modalités et le point de rendez-vous.

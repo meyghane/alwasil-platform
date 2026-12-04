@@ -1,3 +1,4 @@
+import { getNearbyLocations } from '@/lib/public-nearby';
 import { getInstituts } from '@/lib/db-queries';
 import EducationClient from './EducationClient';
 import type { Metadata } from 'next';
@@ -14,5 +15,6 @@ export const dynamic = 'force-dynamic';
 
 export default async function EducationPage() {
   const instituts = await getInstituts();
-  return <EducationClient instituts={instituts} />;
+  const locations = await getNearbyLocations('institute', instituts.map(item => item.id));
+  return <EducationClient instituts={instituts} locations={locations} />;
 }

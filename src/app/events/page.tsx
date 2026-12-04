@@ -1,3 +1,4 @@
+import { getNearbyLocations } from '@/lib/public-nearby';
 import { getEvents } from '@/lib/db-queries';
 import { getPublicListingLinks } from '@/lib/public-listing-details';
 import EventsClient from './EventsClient';
@@ -15,5 +16,6 @@ export const revalidate = 300;
 
 export default async function EventsPage() {
   const [events, detailLinks] = await Promise.all([getEvents(), getPublicListingLinks('event')]);
-  return <EventsClient events={events} detailLinks={detailLinks} />;
+  const locations = await getNearbyLocations('event', events.map(item => item.id));
+  return <EventsClient events={events} detailLinks={detailLinks} locations={locations} />;
 }
