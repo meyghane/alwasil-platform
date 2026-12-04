@@ -13,6 +13,7 @@ const CAT_COLORS: Record<string, string> = {
 };
 
 const articles = [
+ {"slug":"debuter-islam-massy-creteil","title":"Débuter en islam près de Paris : deux adresses à Massy et Créteil","category":"Apprentissage","date":"2026-12-04","readTime":"3 min","excerpt":"Un premier contact à Massy ou des ateliers gratuits à Créteil : deux adresses pour découvrir l’islam à son rythme.","tags":["convertis","Massy","Créteil"],"featured":true,"image":"/images/blog/debuter-islam-massy-creteil.webp","imageAlt":"Cahier ouvert et deux fauteuils devant des arches stylisées."},
  { slug: 'trouver-librairie-arabe-musulmane', title: 'Librairie arabe ou musulmane : trouver les bons livres près de chez soi', category: 'Culture & livres', date: '2026-11-05', readTime: '4 min', excerpt: 'Une méthode simple pour chercher des livres en arabe ou sur l’islam, comparer les boutiques en ligne et vérifier une librairie avant de s’y rendre.', tags: ['librairie arabe', 'librairie musulmane', 'Coran'], featured: true, image: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=700&q=80' },
  { slug: 'trouver-cours-arabe-islamique-ville', title: 'Cours d’arabe et cours islamiques : chercher un institut selon sa ville', category: 'Apprentissage', date: '2026-11-05', readTime: '5 min', excerpt: 'Comment trouver un cours d’arabe à Créteil, Versailles ou ailleurs : filtrez par matière et département, puis vérifiez les modalités auprès de l’institut.', tags: ['cours arabe', 'institut islamique', 'Coran'], featured: true, image: 'https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=700&q=80' },
  { slug: 'cours-arabe-en-ligne-france', title: 'Cours d\'arabe en ligne : les meilleures options pour les musulmans en France (2026)', category: 'Apprentissage', date: '2026-03-20', readTime: '6 min', excerpt: 'Apprendre l\'arabe depuis chez soi est aujourd\'hui possible grâce à de nombreuses plateformes. On fait le tour des meilleures options francophones, arabophones et hybrides.', tags: ['arabe', 'en ligne', 'cours', 'apprentissage'], featured: true, image: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=700&q=80' },
@@ -56,7 +57,7 @@ function ArticleCard({ article, large = false }: { article: typeof articles[0]; 
  {/* Image cover */}
  {article.image && (
  <div style={{ position: 'relative', height: large ? '200px' : '160px', overflow: 'hidden' }}>
- <img src={article.image} alt={article.title} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.4s ease' }}
+ <img src={article.image} alt={article.imageAlt ?? article.title} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.4s ease' }}
  onMouseOver={e => { (e.currentTarget as HTMLElement).style.transform = 'scale(1.06)'; }}
  onMouseOut={e => { (e.currentTarget as HTMLElement).style.transform = ''; }}
  />
