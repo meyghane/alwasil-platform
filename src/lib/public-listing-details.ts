@@ -107,7 +107,9 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
   if (isSolidarity ? !solidarityType(sub) : sub !== (row.category === 'event' ? 'event' : 'librairie')) return null;
   const raw = record(meta?.raw);
   const title = plain(raw.title) || plain(raw.name) || plain(row.title);
-  const city = plain(raw.city) || plain(raw.ville) || plain(row.city);
+  const listedCity = plain(raw.city) || plain(raw.ville) || plain(row.city);
+  const scope = isSolidarity && /^(?:france(?: entière)?|national(?:e)?|international(?:e)?|en ligne)$/i.test(listedCity) ? listedCity : '';
+  const city = scope ? '' : listedCity;
   const department = plain(raw.department) || plain(row.department);
   const description = plain(raw.description) || plain(row.description);
   const map = record(meta?.futureMap);
@@ -149,7 +151,7 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
     categoryPath: section.path, categoryLabel: section.label, categorySingular: singular,
     source, website: site, organizer: plain(raw.organizer) || plain(raw.organisateur),
     actionLabel: isSolidarity && sub === 'cagnotte' ? 'Voir la cagnotte sur le site externe' : undefined,
-    destination: isSolidarity ? plain(raw.destination) || plain(raw.campaignDestination) || undefined : undefined,
+    destination: isSolidarity ? plain(raw.destination) || plain(raw.campaignDestination) || scope || undefined : undefined,
     registration: row.category === 'event' ? httpsUrl(raw.registrationUrl) ?? httpsUrl(raw.url)
       : isSolidarity ? campaign ?? (sub === 'cagnotte' ? source : raw.registrationVerified === true ? httpsUrl(raw.registrationUrl) : undefined) : undefined,
     date, endDate, timeStart: plain(raw.timeStart), timeEnd: plain(raw.timeEnd), price,
