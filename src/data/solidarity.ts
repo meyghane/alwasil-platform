@@ -48,7 +48,7 @@ export type Association = {
  description: string;
  domaine: AssociationDomaine;
  url: string;
- imageUrl?: string;
+ officialLogoUrl?: string;
  city?: string;
  department?: string;
  national: boolean;

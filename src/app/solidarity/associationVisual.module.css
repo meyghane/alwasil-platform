@@ -1,0 +1,15 @@
+.visual { --ink:#573d8c; --paper:#f0eafa; --shape:#dacaf3; position:relative; isolation:isolate; display:grid; place-items:center; overflow:hidden; min-height:148px; background:var(--paper); color:var(--ink); }
+.visual[data-domain='humanitaire'] { --ink:#7b4024; --paper:#faeee6; --shape:#f2d3bb; }
+.visual[data-domain='education'] { --ink:#25595c; --paper:#e9f4f3; --shape:#cce7e3; }
+.visual[data-domain='sante'] { --ink:#784252; --paper:#f9edf1; --shape:#efd0dc; }
+.visual[data-domain='droits'] { --ink:#3b4e83; --paper:#ebeff9; --shape:#d1dcf0; }
+.visual[data-domain='jeunesse'] { --ink:#3f643a; --paper:#edf5e6; --shape:#d5e7cc; }
+.visual::before,.visual::after { content:''; pointer-events:none; position:absolute; z-index:-1; border-radius:50%; }
+.visual::before { width:13rem; height:13rem; inset-inline-start:-6rem; bottom:-9rem; background:var(--shape); }
+.visual::after { width:12rem; height:12rem; inset-inline-end:-6rem; top:-8rem; border:solid 1.15rem var(--shape); }
+.art { width:5rem; height:5rem; border-radius:1.55rem; background:#fff; display:grid; place-items:center; transform:rotate(-7deg); }
+.art svg { transform:rotate(7deg); }
+.logo { position:absolute; z-index:1; inset:0; margin:auto; width:min(66%, 160px); height:96px; padding:.4rem; object-fit:contain; background:#fff; border-radius:1rem; opacity:0; }
+.visual[data-association-visual='logo'] .logo { opacity:1; }
+.visual[data-association-visual='logo'] .art { visibility:hidden; }
+.caption { position:absolute; z-index:2; bottom:.5rem; inset-inline-end:.8rem; font-size:.65rem; font-weight:650; color:var(--ink); background:var(--paper); border-radius:99px; padding:.15rem .45rem; }

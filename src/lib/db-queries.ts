@@ -133,6 +133,19 @@ export async function getInitiatives() {
 export const getVisiteMalades = () => getRaw<VisiteMalade>('solidarity', 'visite_malade');
 export const getVoyagesHumanitaires = () =>
   getRaw<VoyageHumanitaire>('solidarity', 'voyage_humanitaire');
+function verifiedAssociationLogoUrl(row: Record<string, unknown>): string | undefined {
+  if (row.officialLogoVerified !== true || typeof row.officialLogoUrl !== 'string') return;
+  try {
+    const url = new URL(row.officialLogoUrl);
+    const host = url.hostname;
+    if (url.protocol !== 'https:' || url.username || url.password || url.port ||
+        !/^(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/i.test(host) ||
+        /(?:^|\.)(?:localhost|local|internal|test|invalid|example)$/i.test(host) ||
+        !/\.(?:png|webp|jpe?g|avif)$/i.test(url.pathname)) return;
+    return url.href;
+  } catch { return; }
+}
+
 export async function getAssociations(): Promise<Association[]> {
   const rows = await getRaw<Record<string, unknown>>('solidarity', 'association');
   const domains: Association['domaine'][] = ['humanitaire', 'social', 'education', 'sante', 'droits', 'jeunesse'];
@@ -142,7 +155,7 @@ export async function getAssociations(): Promise<Association[]> {
     description: String(row.description || ''),
     domaine: domains.includes(row.domaine as Association['domaine']) ? row.domaine as Association['domaine'] : 'social',
     url: String(row.url || row.website || row.sourceUrl || ''),
-    imageUrl: typeof row.imageUrl === 'string' ? row.imageUrl : undefined,
+    officialLogoUrl: verifiedAssociationLogoUrl(row),
     city: typeof row.city === 'string' ? row.city : typeof row.ville === 'string' ? row.ville : undefined,
     department: typeof row.department === 'string' ? row.department : typeof row.departement === 'string' ? row.departement : undefined,
     national: row.national === true,

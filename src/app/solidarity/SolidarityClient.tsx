@@ -20,6 +20,7 @@ import {
 } from '@/data/solidarity';
 import DeptFilter from '@/components/DeptFilter';
 import PageHeader from '@/components/PageHeader';
+import associationStyles from './associationVisual.module.css';
 
 type SolidarityClientProps = {
  cagnottes: Cagnotte[];
@@ -29,22 +30,31 @@ type SolidarityClientProps = {
  associations: Association[];
 };
 
-// Visuels relevés sur les pages officielles des organismes, jamais des photos
-// génériques présentées comme leurs locaux ou leurs activités.
-const ASSOCIATION_OFFICIAL_IMAGES: Record<string, string> = {
- 'associationtahara.com': 'https://associationtahara.com/wp-content/uploads/2022/01/cropped-Tahara-150x150.png',
- 'www.ipe08.com': 'https://irp.cdn-website.com/cfedd2f3/dms3rep/multi/opt/ipe_edition_corans_braille-1920w.jpg',
- 'amb-bezons.com': 'https://i0.wp.com/amb-bezons.com/wp-content/uploads/2026/03/cropped-logo_mosquee_bezons_400.png?resize=150%2C150&ssl=1',
- 'www.centre-annour-ivry.fr': 'https://www.centre-annour-ivry.fr/assets/images/logos/nav_logo.svg',
-};
+const ASSOCIATION_VISUALS = {
+ humanitaire: Globe,
+ social: HeartHandshake,
+ education: BookOpen,
+ sante: Activity,
+ droits: Landmark,
+ jeunesse: Users,
+} as const;
 
-function associationImage(association: Association): string | undefined {
- if (association.imageUrl?.startsWith('https://')) return association.imageUrl;
- try {
-  return ASSOCIATION_OFFICIAL_IMAGES[new URL(association.url).hostname];
- } catch {
-  return undefined;
- }
+function AssociationVisual({ name, domaine, officialLogoUrl }: Pick<Association, 'name' | 'domaine' | 'officialLogoUrl'>) {
+ const [loaded, setLoaded] = useState(false);
+ const [failed, setFailed] = useState(false);
+ const Icon = ASSOCIATION_VISUALS[domaine];
+ return (
+  <div className={associationStyles.visual} data-domain={domaine} data-association-visual={loaded && !failed ? 'logo' : 'illustration'}>
+   <div className={associationStyles.art} aria-hidden="true"><Icon strokeWidth={1.5} size={41} /></div>
+   {officialLogoUrl && !failed && (
+    // Explicit, verified association logos only; this image is never proxied by the server.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className={associationStyles.logo} src={officialLogoUrl} alt={`Logo officiel de ${name}`} width={160} height={96} loading="lazy"
+      decoding="async" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
+   )}
+   <span className={associationStyles.caption} aria-hidden="true">{loaded && !failed ? 'Logo officiel' : 'Illustration Al-Wasil'}</span>
+  </div>
+ );
 }
 
 // Map de photos Unsplash par thème
@@ -452,17 +462,9 @@ export default function SolidarityClient({
  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
  {filteredAssociations.map(a => (
  <div key={a.id} data-item-id={a.id} className="card" style={{ padding: 0, overflow: 'hidden' }}>
- <div style={{ height: 148, backgroundColor: '#f3f0fa', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
- <span aria-hidden="true" style={{ fontSize: '2.5rem', fontWeight: 800, color: '#7652CA', opacity: 0.35 }}>{a.name.slice(0, 1).toLocaleUpperCase('fr-FR')}</span>
- {associationImage(a) && (
- // External official media is not stored or rehosted by Al-Wasil.
- // eslint-disable-next-line @next/next/no-img-element
- <img src={associationImage(a)} alt={`Visuel officiel de ${a.name}`} loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.style.display = 'none'; }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', backgroundColor: '#fff' }} />
- )}
- </div>
+ <AssociationVisual key={a.officialLogoUrl ?? 'illustration'} name={a.name} domaine={a.domaine} officialLogoUrl={a.officialLogoUrl} />
  <div style={{ padding: '1.25rem' }}>
  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', marginBottom: '0.75rem' }}>
- <div style={{ fontSize: '2rem', lineHeight: 1, flexShrink: 0 }}>{a.logoEmoji}</div>
  <div>
  <h3 style={{ fontSize: '0.95rem', fontWeight: 700, lineHeight: 1.3, marginBottom: '0.25rem' }}>{a.name}</h3>
  <span style={{ fontSize: '0.72rem', backgroundColor: '#f5f5f4', color: 'var(--text-secondary)', padding: '0.15rem 0.5rem', borderRadius: '4px' }}>
