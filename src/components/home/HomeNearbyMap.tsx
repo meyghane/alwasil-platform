@@ -186,7 +186,8 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
       <button type="button" aria-label="Zoom avant" disabled={zoom>=18} onClick={() => setView({ center, zoom:Math.min(18,zoom+1) })}>+</button>
       <button type="button" aria-label="Zoom arrière" disabled={zoom<=1} onClick={() => setView({ center, zoom:Math.max(1,zoom-1) })}>−</button>
      </div>
-     {loaded ? <a className={styles.attribution} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> : <div className={styles.layerSwitch}><span>Repères sans fond de carte</span><button type="button" className={styles.dark} onClick={() => setLoaded(true)}>Afficher le fond OpenStreetMap</button></div>}
+     {!loaded && <div className={styles.layerSwitch} style={{ bottom: 26 }}><span>Repères sans fond de carte</span><button type="button" className={styles.dark} onClick={() => setLoaded(true)}>Afficher le fond OpenStreetMap</button></div>}
+     <a className={styles.attribution} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
    </div>
    <aside className={styles.results} aria-label="Aperçu de la fiche">
     <article className={styles.card}>
