@@ -40,3 +40,8 @@ test('chatbot : recherche bloquée interrompue avec fallback explicite', async (
   assert.equal(response.status, 503);
   assert.match((await response.json()).error, /momentanément indisponible/);
 });
+
+test('chatbot : les fiches emploi conservées hors du catalogue public', () => {
+  const reply = searchPublicRecords('emploi à Paris', [record('job')], now);
+  assert.doesNotMatch(reply, /Fixture de test|\/jobs/);
+});

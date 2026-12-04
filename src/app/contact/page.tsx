@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { CheckCircle, Send, ArrowRight } from 'lucide-react';
 
 type FormType =
- | 'initiative' | 'evenement' | 'profil-emploi' | 'offre-emploi'
+ | 'initiative' | 'evenement'
  | 'cagnotte' | 'librairie' | 'revendiquer-librairie' | 'piscine'
  | 'correction' | 'question-juridique' | 'hajj-devis' | 'avis'
  | 'mosquee' | 'suggestion' | 'annonceur' | 'general';
@@ -16,8 +16,6 @@ const SUJET_OPTIONS: { value: string; label: string; redirectTo?: string }[] = [
  { value: 'evenement', label: ' Proposer un événement', redirectTo: 'evenement' },
  { value: 'cagnotte', label: ' Proposer une cagnotte', redirectTo: 'cagnotte' },
  { value: 'initiative', label: ' Proposer une maraude / initiative', redirectTo: 'initiative' },
- { value: 'offre-emploi', label: ' Publier une offre d\'emploi', redirectTo: 'offre-emploi' },
- { value: 'profil-emploi', label: '⭐ Ajouter mon profil (vivier talents)', redirectTo: 'profil-emploi' },
  { value: 'librairie', label: 'Ajouter une librairie islamique', redirectTo: 'librairie' },
  { value: 'revendiquer-librairie', label: ' Je gère une librairie référencée', redirectTo: 'revendiquer-librairie' },
  { value: 'piscine', label: 'Ajouter un créneau burkini', redirectTo: 'piscine' },
@@ -64,37 +62,6 @@ const FORM_CONFIG: Record<FormType, {
  { name: 'lieu', label: 'Lieu', type: 'text', placeholder: 'Ex: Grande Mosquée de Paris / En ligne', required: true },
  { name: 'lien', label: 'Lien d\'inscription ou d\'info', type: 'text' },
  { name: 'description', label: 'Description', type: 'textarea', required: true },
- ],
- },
- 'profil-emploi': {
- title: 'Ajouter mon profil au vivier', emoji: '⭐', color: '#7652CA',
- description: 'Rejoignez le vivier de talents de la communauté. Votre profil sera visible des recruteurs.',
- fields: [
- { name: 'nom', label: 'Prénom + initiale du nom (ex: Aicha B.)', type: 'text', required: true },
- { name: 'email', label: 'Email', type: 'email', required: true },
- { name: 'role', label: 'Poste / Métier', type: 'text', placeholder: 'Ex: Data Analyst', required: true },
- { name: 'secteur', label: 'Secteur', type: 'select', options: ['Tech & Digital', 'Santé', 'Éducation', 'Juridique', 'Finance', 'Humanitaire', 'Communication', 'Autre'], required: true },
- { name: 'localisation', label: 'Ville / Région', type: 'text', required: true },
- { name: 'remote', label: 'Disponible en remote ?', type: 'select', options: ['Oui', 'Non', 'Hybride'] },
- { name: 'competences', label: 'Compétences clés (séparées par des virgules)', type: 'text', placeholder: 'Ex: Python, SQL, Power BI' },
- { name: 'bio', label: 'Courte présentation (2–3 lignes)', type: 'textarea', required: true },
- { name: 'cmn', label: 'Êtes-vous membre du CMN ?', type: 'select', options: ['Non', 'Oui'] },
- ],
- },
- 'offre-emploi': {
- title: 'Publier une offre d\'emploi', emoji: '', color: '#7652CA',
- description: 'Publiez gratuitement une offre voile accepté, prière OK ou Muslim-friendly.',
- fields: [
- { name: 'nom', label: 'Votre nom / RH', type: 'text', required: true },
- { name: 'email', label: 'Email professionnel', type: 'email', required: true },
- { name: 'entreprise', label: 'Nom de l\'entreprise', type: 'text', required: true },
- { name: 'titre', label: 'Intitulé du poste', type: 'text', required: true },
- { name: 'contrat', label: 'Type de contrat', type: 'select', options: ['CDI', 'CDD', 'Freelance', 'Stage', 'Alternance', 'Bénévolat'] },
- { name: 'localisation', label: 'Lieu', type: 'text', required: true },
- { name: 'friendly', label: 'Ce qui est accepté', type: 'select', options: ['Voile accepté', 'Prière acceptée', 'Les deux', '100% Muslim Friendly'] },
- { name: 'salaire', label: 'Rémunération (optionnel)', type: 'text', placeholder: 'Ex: 35–42k€' },
- { name: 'description', label: 'Description du poste', type: 'textarea', required: true },
- { name: 'lien', label: 'Lien vers l\'offre ou email de candidature', type: 'text', required: true },
  ],
  },
  cagnotte: {
@@ -153,7 +120,7 @@ const FORM_CONFIG: Record<FormType, {
  description: 'Une information est incorrecte ou obsolète ? Signalez-la pour que nous la corrigions.',
  fields: [
  { name: 'email', label: 'Votre email', type: 'email', required: true },
- { name: 'page', label: 'Quelle page / section ?', type: 'select', options: ['Piscines burkini', 'Librairies', 'Éducation', 'Événements', 'Emploi', 'Santé', 'Hajj & Omra', 'Solidarité', 'Justice', 'Autre'] },
+ { name: 'page', label: 'Quelle page / section ?', type: 'select', options: ['Piscines burkini', 'Librairies', 'Éducation', 'Événements', 'Santé', 'Hajj & Omra', 'Solidarité', 'Justice', 'Autre'] },
  { name: 'element', label: 'Quel élément doit être corrigé ?', type: 'text', placeholder: 'Ex: Horaires de la Piscine des Roches', required: true },
  { name: 'correction', label: 'Quelle est la correction ?', type: 'textarea', required: true },
  { name: 'source', label: 'Source / preuve (lien, téléphone…)', type: 'text' },
@@ -215,7 +182,7 @@ const FORM_CONFIG: Record<FormType, {
  fields: [
  { name: 'nom', label: 'Votre prénom (optionnel)', type: 'text' },
  { name: 'email', label: 'Email (optionnel)', type: 'email' },
- { name: 'section', label: 'Quelle section est concernée ?', type: 'select', options: ['Site en général', 'Éducation', 'Événements', 'Solidarité', 'Emploi', 'Santé', 'Librairies', 'Piscines', 'Hajj & Omra', 'Justice', 'Design / UX', 'Nouvelle page à créer', 'Autre'] },
+ { name: 'section', label: 'Quelle section est concernée ?', type: 'select', options: ['Site en général', 'Éducation', 'Événements', 'Solidarité', 'Santé', 'Librairies', 'Piscines', 'Hajj & Omra', 'Justice', 'Design / UX', 'Nouvelle page à créer', 'Autre'] },
  { name: 'suggestion', label: 'Votre suggestion', type: 'textarea', required: true, placeholder: 'Décrivez votre idée…' },
  ],
  },

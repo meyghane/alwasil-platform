@@ -3,7 +3,7 @@ export type ChatRecord = {
   dateStart: Date | null; isSpam: boolean; metadata: Record<string, unknown> | null;
 };
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-const routes: Record<string, string> = { event: '/events', institute: '/education', solidarity: '/solidarity', hajj: '/hajj', health: '/sante', library: '/librairies', pool: '/piscines', job: '/jobs' };
+const routes: Record<string, string> = { event: '/events', institute: '/education', solidarity: '/solidarity', hajj: '/hajj', health: '/sante', library: '/librairies', pool: '/piscines' };
 const label = (value: string) => value.replace(/[\[\]<>\r\n]/g, ' ').slice(0, 200);
 
 export function searchPublicRecords(question: string, records: ChatRecord[], now = new Date()): string {
@@ -11,7 +11,7 @@ export function searchPublicRecords(question: string, records: ChatRecord[], now
   const mosque = /mosque|masjid|priere/.test(query);
   const category = /hajj|hadj|omra/.test(query) ? 'hajj' : mosque || /institut|cours|arabe|coran|tajwid|ecole/.test(query) ? 'institute'
     : /evenement|conference|iftar|rencontre/.test(query) ? 'event' : /solidar|cagnotte|benevol|maraude|association/.test(query) ? 'solidarity'
-    : /psy|hijama|sante|roqya/.test(query) ? 'health' : /librair/.test(query) ? 'library' : /piscine|burkini/.test(query) ? 'pool' : /emploi/.test(query) ? 'job' : '';
+    : /psy|hijama|sante|roqya/.test(query) ? 'health' : /librair/.test(query) ? 'library' : /piscine|burkini/.test(query) ? 'pool' : '';
   if (!category) return 'Précise la catégorie et la ville recherchées : événements, mosquées, instituts, solidarité ou Hajj/Omra. Je recherche uniquement dans les fiches disponibles sur Al-Wasil.';
   const route = mosque ? '/lieux-priere' : routes[category];
   const location = /\b(?:a|au|en|pres de)\s+([a-z][a-z -]{1,45})/.exec(query)?.[1]?.trim();

@@ -75,8 +75,8 @@ const FORMATS_BY_SEGMENT: Record<Segment, FormatCard[]> = {
  id: 'sidebar',
  name: 'Bannière Sidebar',
  emoji: '',
- description: 'Bannière Medium Rectangle dans la colonne latérale des pages à forte intention d\'achat : Emploi, Santé, Solidarité.',
- placement: 'Sidebar Emploi · Santé · Solidarité',
+ description: 'Bannière Medium Rectangle dans la colonne latérale des pages à forte intention d\'achat : Santé et Solidarité.',
+ placement: 'Sidebar Santé · Solidarité',
  imageDims: '300×250px',
  imageFormat: 'JPEG/PNG/WebP · max 150ko · fond plein obligatoire',
  price: '399€',
@@ -314,7 +314,7 @@ export default function AnnonceursPage() {
  Touchez la communauté musulmane française là où elle s&apos;informe
  </h1>
  <p style={{ color: 'var(--text-secondary)', fontSize: '1.05rem', lineHeight: 1.6 }}>
- Al-Wasil est la plateforme de référence pour les musulmans de France. Emploi, santé, éducation, Hajj, librairies…
+ Al-Wasil est la plateforme de référence pour les musulmans de France. Santé, éducation, Hajj, librairies…
  Vos annonces atteignent une audience <strong>100% qualifiée et engagée</strong>.
  </p>
  </div>
@@ -325,7 +325,7 @@ export default function AnnonceursPage() {
  { icon: <Users size={22} color={ACCENT} />, value: '12 000+', label: 'Visiteurs/mois', sub: 'en croissance' },
  { icon: <Eye size={22} color='#7652CA' />, value: '45 000+', label: 'Pages vues/mois', sub: 'audience engagée' },
  { icon: <MousePointer size={22} color='#f59e0b' />, value: '4,2%', label: 'Taux de clic moyen', sub: '(2× la moyenne web)' },
- { icon: <BarChart2 size={22} color='#ef4444' />, value: '8 sections', label: 'Thématiques ciblées', sub: 'Hajj, Emploi, Santé…' },
+ { icon: <BarChart2 size={22} color='#ef4444' />, value: '8 sections', label: 'Thématiques ciblées', sub: 'Hajj, Santé, Solidarité…' },
  ].map(s => (
  <div key={s.label} className="card" style={{ padding: '1.25rem', textAlign: 'center' }}>
  <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem' }}>{s.icon}</div>

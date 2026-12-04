@@ -8,7 +8,7 @@ import { validateContactFields } from '@/lib/contact-validation';
 import { getHajjPackages } from '@/lib/db-queries';
 import { deliverRecordedEmail } from '@/lib/email-delivery';
 
-const FORM_TYPES = new Set(['initiative', 'evenement', 'profil-emploi', 'offre-emploi', 'cagnotte', 'librairie', 'revendiquer-librairie', 'piscine', 'correction', 'question-juridique', 'hajj-devis', 'avis', 'mosquee', 'suggestion', 'annonceur', 'general']);
+const FORM_TYPES = new Set(['initiative', 'evenement', 'cagnotte', 'librairie', 'revendiquer-librairie', 'piscine', 'correction', 'question-juridique', 'hajj-devis', 'avis', 'mosquee', 'suggestion', 'annonceur', 'general']);
 const MAX_FIELDS = 40;
 
 type ContactBody = {

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {
-  ArrowRight, Users, BookOpen, Calendar, Briefcase,
+  ArrowRight, Users, BookOpen, Calendar,
   Waves, Library, Stethoscope, HandCoins, Scale, Plane, Building2,
   HeartHandshake, UserCheck, Landmark, ShieldCheck,
   Search, CheckCircle, Zap, Plus,
@@ -8,8 +8,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { Institut } from '@/data/institutes';
 import type { Event } from '@/data/events';
-import type { JobOffer } from '@/data/jobs';
-import { getInstituts, getEvents, getJobOffers } from '@/lib/db-queries';
+import { getInstituts, getEvents } from '@/lib/db-queries';
 import { HOME_THEME as V } from '@/lib/home-theme';
 import RubriqueCard from '@/components/home/RubriqueCard';
 import EditorialHero from '@/components/home/EditorialHero';
@@ -39,7 +38,6 @@ const QUICK_CATEGORIES = [
   { href: '/events', icon: Calendar, label: 'Événements' },
   { href: '/solidarity', icon: HeartHandshake, label: 'Solidarité' },
   { href: '/hajj', icon: Plane, label: 'Hajj & Omra' },
-  { href: '/jobs', icon: Briefcase, label: 'Emploi' },
   { href: '/education', icon: BookOpen, label: 'Apprentissage' },
   { href: '/sante', icon: Stethoscope, label: 'Santé' },
   { href: '/librairies', icon: Library, label: 'Librairies' },
@@ -52,7 +50,6 @@ const SECTIONS: Section[] = [
   { href: '/solidarity', icon: HeartHandshake, color: '#2c0835', bg: '#f0ebfa', title: 'Solidarité', arabic: 'التكافل', description: 'Cagnottes, maraudes, collectes et initiatives solidaires partout en France.', tags: ['Cagnottes', 'Maraudes', 'Urgence', 'Gaza'], image: 'https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?w=800&q=80' },
   { href: '/education', icon: BookOpen, color: '#4a0e58', bg: '#f0ebfa', title: 'Apprentissage', arabic: 'العلم', description: 'Instituts, cours d\'arabe, cercles d\'étude et professeurs de Coran.', tags: ['Instituts', 'Arabe', 'Halaqa', 'Tajwid'], image: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800&q=80' },
   { href: '/librairies', icon: Library, color: '#2c0835', bg: '#ecfdf5', title: 'Librairies', arabic: 'المكتبة', description: 'Librairies islamiques d\'Île-de-France : livres, Corans, arabe.', tags: ['Corans', 'Livres', 'Enfants'], image: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=800&q=80' },
-  { href: '/jobs', icon: Briefcase, color: '#4a0e58', bg: '#ecfdf5', title: 'Emploi', arabic: 'الأمل', description: 'Offres voile accepté, prière OK. Réseau CMN et vivier de talents.', tags: ['Voile OK', 'Prière OK', 'CDI / Freelance'], image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80' },
   { href: '/sante', icon: Stethoscope, color: '#3a0a45', bg: '#f0ebfa', title: 'Santé', arabic: 'الشفاء', description: 'Psychologues, hijama et accompagnement : consultez les informations de chaque professionnel.', tags: ['Psychologues', 'Hijama', 'Roqya'], image: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&q=80' },
   { href: '/piscines', icon: Waves, color: '#662a94', bg: '#f0ebfa', title: 'Piscines Burkini', arabic: 'السباحة', description: 'Créneaux burkini et maillots couvrants en Île-de-France.', tags: ['Créneaux femmes', 'Burkini', 'IdF'], image: 'https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?w=800&q=80' },
   { href: '/justice', icon: ShieldCheck, color: '#3a0a45', bg: '#f0ebfa', title: 'Justice & Droits', arabic: 'العدل', description: 'Vos droits en France, FAQ voile/prière et signalements ARCOM.', tags: ['Voile au travail', 'ARCOM', 'Discrimination'], image: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=800&q=80' },
@@ -67,23 +64,21 @@ const CAT_LABELS: Record<string, string> = {
 const STEPS = [
   { icon: <Search size={24} color={V.primary} strokeWidth={1.8} />, step: '01', title: 'Cherche', desc: 'Tape ta ville, une catégorie ou un mot-clé. Filtre par département. Consulte les fiches disponibles dans chaque rubrique.' },
   { icon: <CheckCircle size={24} color={V.primary} strokeWidth={1.8} />, step: '02', title: 'Trouve instantanément', desc: 'Résultats filtrés et organisés. Chaque fiche est vérifiée ou soumise par la communauté. Contacts directs inclus.' },
-  { icon: <Zap size={24} color={V.primary} strokeWidth={1.8} />, step: '03', title: 'Agis directement', desc: 'Clique, appelle, postule ou donne directement. Et si quelque chose manque, ajoute-le pour aider les suivants.' },
+  { icon: <Zap size={24} color={V.primary} strokeWidth={1.8} />, step: '03', title: 'Agis directement', desc: 'Clique, appelle, inscris-toi ou donne directement. Et si quelque chose manque, ajoute-le pour aider les suivants.' },
 ];
 
 const CONTRIBUTION_ITEMS = [
   { href: '/contact?type=piscine',      icon: <Waves size={18} strokeWidth={1.8} />,    label: 'Ajouter une piscine burkini',  sub: 'Créneau, horaires, tarif' },
   { href: '/contact?type=evenement',    icon: <Calendar size={18} strokeWidth={1.8} />, label: 'Ajouter un événement',         sub: 'Conférence, maraude, cours...' },
-  { href: '/contact?type=offre-emploi', icon: <Briefcase size={18} strokeWidth={1.8} />, label: 'Référencer un employeur',    sub: 'Voile accepté, prière OK' },
   { href: '/contact?type=general',      icon: <Plus size={18} strokeWidth={1.8} />,      label: 'Autre ressource',             sub: 'Institut, librairie, praticien...' },
 ];
 
 // ── Stats ─────────────────────────────────────────────────────────
-function buildStats(events: Event[], instituts: Institut[], jobOffers: JobOffer[]): StatItem[] {
+function buildStats(events: Event[], instituts: Institut[]): StatItem[] {
   const upcomingCount = events.filter(e => new Date(e.date) >= new Date()).length;
   return [
     { count: upcomingCount, label: 'événements à venir référencés', icon: Calendar },
     { count: instituts.length, label: 'établissements d’apprentissage et lieux de prière', icon: BookOpen },
-    { count: jobOffers.length, label: 'offres d’emploi référencées', icon: Briefcase },
   ];
 }
 
@@ -112,12 +107,11 @@ function buildUpcomingEvents(events: Event[]) {
 
 // ── Page ──────────────────────────────────────────────────────────
 export default async function Home() {
-  const [instituts, events, jobOffers] = await Promise.all([
+  const [instituts, events] = await Promise.all([
     getInstituts(),
     getEvents(),
-    getJobOffers(),
   ]);
-  const STATS = buildStats(events, instituts, jobOffers);
+  const STATS = buildStats(events, instituts);
   const UPCOMING_EVENTS = buildUpcomingEvents(events);
 
   return (

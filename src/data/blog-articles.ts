@@ -316,14 +316,6 @@ export const articles: Article[] = [
  "Mettez la demande par écrit après l'accord oral, pour formaliser",
  ],
  },
- { type: 'h2', content: "Les entreprises Muslim-Friendly existent" },
- { type: 'p', content: "De plus en plus d'entreprises françaises - notamment dans les secteurs tech, conseil, et start-ups - intègrent des salles de prière dans leurs locaux, au même titre que des salles de méditation ou de bien-être. Sur Al-Wasil, la section Emploi référence les offres d'entreprises qui acceptent le voile et les aménagements religieux." },
- {
- type: 'cta',
- label: 'Offres d\'emploi Muslim-Friendly',
- href: '/jobs',
- desc: 'Entreprises qui acceptent le voile, les aménagements de prière, et valorisent la diversité religieuse',
- },
  { type: 'h2', content: "Trouver un espace de prière près de son lieu de travail" },
  { type: 'p', content: "Si votre lieu de travail ne dispose pas d'espace de prière, de nombreuses mosquées et salles communautaires en Île-de-France ouvrent leurs portes aux travailleurs lors des pauses. Renseignez-vous auprès de la mosquée la plus proche de votre lieu de travail." },
  {

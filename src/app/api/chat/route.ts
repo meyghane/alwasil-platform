@@ -1,6 +1,6 @@
 import { db } from '@/db';
 import { items } from '@/db/schema';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { answerChat } from '@/lib/chat-search';
 import { getHajjPackages } from '@/lib/db-queries';
 
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     const [records, packages] = await Promise.all([db.select({
     id: items.id, category: items.category, status: items.status, title: items.title,
     city: items.city, dateStart: items.dateStart, isSpam: items.isSpam, metadata: items.metadata,
-    }).from(items).where(and(eq(items.status, 'approved'), eq(items.isSpam, false))), getHajjPackages()]);
+    }).from(items).where(and(eq(items.status, 'approved'), eq(items.isSpam, false), ne(items.category, 'job'))), getHajjPackages()]);
     const publicIds = new Set(packages.map(offer => offer.id));
     return records.map(record => ({ ...record, metadata: { ...record.metadata, publicOfferVerified: record.category === 'hajj' && publicIds.has(record.id) } }));
   });

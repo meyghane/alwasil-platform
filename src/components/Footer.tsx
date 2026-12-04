@@ -3,7 +3,7 @@ import { ArrowUpRight, BookOpen, CalendarDays, HeartHandshake, Users } from 'luc
 
 const sections = [
   { title: 'Explorer', links: [['Événements', '/events'], ['Solidarité & cagnottes', '/solidarity'], ['Apprentissage - cours & instituts', '/education'], ['Librairies', '/librairies'], ['Hajj & Omra', '/hajj']] },
-  { title: 'Services', links: [['Emploi', '/jobs'], ['Santé & accompagnement', '/sante'], ['Piscines burkini', '/piscines'], ['Justice & droits', '/justice']] },
+  { title: 'Services', links: [['Santé & accompagnement', '/sante'], ['Piscines burkini', '/piscines'], ['Justice & droits', '/justice']] },
   { title: 'Participer', links: [['Proposer une fiche', '/contact?type=initiative'], ['Devenir annonceur', '/annonceurs'], ['Nous contacter', '/contact']] },
   { title: 'Al-Wasil', links: [['Premiers pas', '/guide'], ['Le blog', '/blog'], ['Mentions légales', '/legal#mentions'], ['Confidentialité', '/legal#confidentialite'], ['Conditions générales d’utilisation', '/legal#cgu']] },
 ];

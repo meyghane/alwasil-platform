@@ -48,13 +48,6 @@ const CATEGORIES: Record<string, CatConfig> = {
  dedup: 'nom',
  },
 
- emploi: {
- sheetTab: 'soumissions_emploi',
- expiresIn: 60,
- prompt: `Find 5 real job offers in France that explicitly accept hijab/voile OR mention prayer-friendly environment (priere acceptee, voile ok, inclusif). Search on: indeed.fr, welcometothejungle.com, hellowork.com, leboncoin emploi. Return ONLY a JSON array. Each object: titre_poste, entreprise, ville, departement, type_contrat (CDI/CDD/Freelance/Stage/Alternance), salaire (string or null), description, url_source, voile_accepte (boolean), priere_ok (boolean), teletravail (boolean).`,
- dedup: 'url_source',
- },
-
  praticiens: {
  sheetTab: 'soumissions_praticiens',
  prompt: `Find 3 Muslim-friendly health practitioners in France: psychologists (psychologue), hijama therapists, or roqya charia practitioners. Return ONLY a JSON array. Each object: nom, specialite (psy/hijama/roqya/naturopathe), ville, departement, adresse, phone, website, description, url_source, langues (array), tarif_approx (string or null), certifie (boolean for hijama).`,

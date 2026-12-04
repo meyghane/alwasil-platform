@@ -11,7 +11,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: 'Introuvable' }, { status: 404 });
   try {
     const [item] = await db.select().from(items).where(and(eq(items.id, id), eq(items.status, 'approved'), eq(items.isSpam, false))).limit(1);
-    if (!item || publicationIssues(item).length) return Response.json({ error: 'Introuvable' }, { status: 404 });
+    if (!item || item.category === 'job' || publicationIssues(item).length) return Response.json({ error: 'Introuvable' }, { status: 404 });
     const rows = item.category === 'hajj' ? await getHajjPackages(true) : item.category === 'pool' ? await getPublicPools(true) : await getRaw<{ id: string }>(item.category, String(item.metadata?.subType || ''), true);
     if (!rows.some(row => row.id === id)) return Response.json({ error: 'Introuvable' }, { status: 404 });
     const subType = String(item.metadata?.subType || '');
