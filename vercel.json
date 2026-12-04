@@ -26,7 +26,7 @@
     },
     {
       "path": "/api/cron/telegram-updates",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 20 * * *"
     }
   ]
 }
