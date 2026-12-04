@@ -25,6 +25,7 @@
     "drizzle-orm": "^0.45.2",
     "googleapis": "^171.4.0",
     "lucide-react": "^1.6.0",
+    "maplibre-gl": "5.24.1",
     "next": "^16.2.1",
     "pusher": "^5.3.3",
     "pusher-js": "^8.5.0",
