@@ -152,9 +152,11 @@ export default function SolidarityClient({
  const [deptFilter, setDeptFilter] = useState('Tout');
  const [search, setSearch] = useState('');
 
+ const maraudes = initiatives.filter(item => item.type === 'maraude');
+
  const TABS: { key: Tab; label: string; count?: number; icon: React.ReactNode }[] = [
  { key: 'cagnottes', label: 'Cagnottes', count: cagnottes.length, icon: <Coins size={13} strokeWidth={1.8} /> },
- { key: 'maraudes', label: 'Maraudes', count: initiatives.length, icon: <HeartHandshake size={13} strokeWidth={1.8} /> },
+ { key: 'maraudes', label: 'Maraudes', count: maraudes.length, icon: <HeartHandshake size={13} strokeWidth={1.8} /> },
  { key: 'visites', label: 'Visites malades', count: visiteMalades.length, icon: <Heart size={13} strokeWidth={1.8} /> },
  { key: 'voyages', label: 'Voyages humanitaires', count: voyagesHumanitaires.length,icon: <Plane size={13} strokeWidth={1.8} /> },
  { key: 'associations', label: 'Associations', count: associations.length, icon: <Building2 size={13} strokeWidth={1.8} /> },
@@ -166,7 +168,7 @@ export default function SolidarityClient({
  (!q || c.title.toLowerCase().includes(q) || c.organizer.toLowerCase().includes(q));
  });
 
- const filteredMaraudes = initiatives.filter(i => {
+ const filteredMaraudes = maraudes.filter(i => {
  const q = search.toLowerCase();
  return (deptFilter === 'Tout' || i.department === deptFilter) &&
  (!q || i.title.toLowerCase().includes(q) || i.organizer.toLowerCase().includes(q));
