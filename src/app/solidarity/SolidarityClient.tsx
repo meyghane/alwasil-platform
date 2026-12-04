@@ -31,6 +31,7 @@ type SolidarityClientProps = {
  voyagesHumanitaires: VoyageHumanitaire[];
  associations: Association[];
  locations: NearbyLocations;
+ listingLinks: Record<string, string>;
 };
 
 const ASSOCIATION_VISUALS = {
@@ -137,8 +138,12 @@ export default function SolidarityClient({
  voyagesHumanitaires,
  associations,
  locations,
+ listingLinks,
 }: SolidarityClientProps) {
  const nearby = useNearby(locations);
+ const listingTitle = (id: string, title: string) => listingLinks[id]
+   ? <Link href={listingLinks[id]} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: '.18em' }}>{title}</Link>
+   : title;
  const [tab, setTab] = useState<Tab>('cagnottes');
  useEffect(() => {
    const syncTab = () => {
@@ -293,7 +298,7 @@ export default function SolidarityClient({
  </div>
 
  <div style={{ padding: '1.25rem' }}>
- <h3 style={{ fontSize: '1rem', fontWeight: 700, lineHeight: 1.3, marginBottom: '0.5rem' }}>{c.title}</h3>
+ <h3 style={{ fontSize: '1rem', fontWeight: 700, lineHeight: 1.3, marginBottom: '0.5rem' }}>{listingTitle(c.id, c.title)}</h3>
  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '1rem' }}>{c.description}</p>
 
  {c.goal && c.raised !== undefined && (
@@ -343,7 +348,7 @@ export default function SolidarityClient({
  {filteredActions.map(item => (
  <article key={item.id} data-item-id={item.id} className="card" style={{ padding: '1.25rem' }}>
  {item.commercialOffer === true && <p style={{ color: '#543398', fontWeight: 700, fontSize: '.76rem', marginBottom: '.5rem' }}>Prestation payante · Entreprise</p>}
- <h3 style={{ fontSize: '1rem', marginBottom: '.6rem' }}>{item.title}</h3>
+ <h3 style={{ fontSize: '1rem', marginBottom: '.6rem' }}>{listingTitle(item.id, item.title)}</h3>
  <p style={{ fontSize: '.85rem', lineHeight: 1.6, marginBottom: '.8rem' }}>{item.description}</p>
  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.65rem 1rem' }}>
  {typeof item.contactUrl === 'string' && /^https:\/\//.test(item.contactUrl) && <a href={item.contactUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontSize: '.83rem', fontWeight: 600, color: '#543398' }}>Présentation officielle <ExternalLink size={11}/></a>}
@@ -384,7 +389,7 @@ export default function SolidarityClient({
  <MapPin size={10} style={{ display: 'inline', marginRight: '2px' }} />{ini.city} ({ini.department})
  </span>
  </div>
- <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.4rem' }}>{ini.title}</h3>
+ <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.4rem' }}>{listingTitle(ini.id, ini.title)}</h3>
  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '0.75rem' }}>{ini.description}</p>
  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
  <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
@@ -434,7 +439,7 @@ export default function SolidarityClient({
  </span>
  )}
  </div>
- <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.4rem', lineHeight: 1.3 }}>{v.title}</h3>
+ <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.4rem', lineHeight: 1.3 }}>{listingTitle(v.id, v.title)}</h3>
  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '0.75rem' }}>{v.description}</p>
  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
  <strong style={{ color: 'var(--text-primary)' }}>{v.lieu}</strong>
@@ -494,7 +499,7 @@ export default function SolidarityClient({
  )}
  </div>
  <div style={{ padding: '1.25rem' }}>
- <h3 style={{ fontSize: '1rem', fontWeight: 700, lineHeight: 1.3, marginBottom: '0.5rem' }}>{v.title}</h3>
+ <h3 style={{ fontSize: '1rem', fontWeight: 700, lineHeight: 1.3, marginBottom: '0.5rem' }}>{listingTitle(v.id, v.title)}</h3>
  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '0.75rem' }}>{v.description}</p>
  {v.nextDeparture && (
  <p style={{ fontSize: '0.8rem', color: '#3b82f6', fontWeight: 600, marginBottom: '0.75rem' }}>
@@ -533,7 +538,7 @@ export default function SolidarityClient({
  <div style={{ padding: '1.25rem' }}>
  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', marginBottom: '0.75rem' }}>
  <div>
- <h3 style={{ fontSize: '0.95rem', fontWeight: 700, lineHeight: 1.3, marginBottom: '0.25rem' }}>{a.name}</h3>
+ <h3 style={{ fontSize: '0.95rem', fontWeight: 700, lineHeight: 1.3, marginBottom: '0.25rem' }}>{listingTitle(a.id, a.name)}</h3>
  <span style={{ fontSize: '0.72rem', backgroundColor: '#f5f5f4', color: 'var(--text-secondary)', padding: '0.15rem 0.5rem', borderRadius: '4px' }}>
  {a.national ? ' National' : ' International'}
  </span>

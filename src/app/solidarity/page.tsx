@@ -1,4 +1,5 @@
 import { getNearbyLocations } from '@/lib/public-nearby';
+import { getPublicListingLinks } from '@/lib/public-listing-details';
 import {
   getCagnottes,
   getInitiatives,
@@ -20,13 +21,14 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function SolidarityPage() {
-  const [cagnottes, initiatives, visiteMalades, voyagesHumanitaires, associations] =
+  const [cagnottes, initiatives, visiteMalades, voyagesHumanitaires, associations, listingLinks] =
     await Promise.all([
       getCagnottes(),
       getInitiatives(),
       getVisiteMalades(),
       getVoyagesHumanitaires(),
       getAssociations(),
+      getPublicListingLinks('solidarity'),
     ]);
 
   const locations = await getNearbyLocations('solidarity', [...initiatives.filter(item => item.type === 'maraude'), ...associations].map(item => item.id));
@@ -38,6 +40,7 @@ export default async function SolidarityPage() {
       voyagesHumanitaires={voyagesHumanitaires}
       associations={associations}
       locations={locations}
+      listingLinks={listingLinks}
     />
   );
 }
