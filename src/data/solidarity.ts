@@ -10,6 +10,7 @@ export type Cagnotte = {
  organizer: string;
  platform: 'launchgood' | 'helloasso' | 'leetchi' | 'direct';
  url: string;
+ instagramUrl?: string;
  description: string;
  category: CagnotteCategory;
  raised?: number; // montant collecté (€ ou $)
@@ -52,6 +53,7 @@ export type Association = {
  domaine: AssociationDomaine;
  url: string;
  officialLogoUrl?: string;
+ instagramUrl?: string;
  city?: string;
  department?: string;
  national: boolean;

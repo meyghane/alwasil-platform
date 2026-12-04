@@ -120,11 +120,22 @@ export const getRoqyaProfiles = () => getRaw<PraticienRoqya>('health', 'roqya');
 // The public API must surface a database failure as 503 so callers can tell it
 // apart from a category with no published resources.
 export const getLegalResources = () => getRaw<Record<string, unknown>>('justice', 'legal_resource', true);
+function officialInstagramUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || !['instagram.com', 'www.instagram.com'].includes(url.hostname) ||
+        url.username || url.password || url.port || !/^\/[A-Za-z0-9._]{1,30}\/?$/.test(url.pathname)) return;
+    return 'https://www.instagram.com/' + url.pathname.replace(/^\/+|\/+$/g, '') + '/';
+  } catch { return; }
+}
+
 export async function getCagnottes() {
   // A public fundraiser needs an explicit active state. Missing deadlines or
   // counters are not evidence that a campaign is still running.
   const rows = await getRaw<Cagnotte>('solidarity', 'cagnotte');
-  return rows.filter((row) => row.isActive === true || row.campaignStatus === 'active');
+  return rows.filter((row) => row.isActive === true || row.campaignStatus === 'active')
+    .map(row => ({ ...row, instagramUrl: officialInstagramUrl(row.instagramUrl) }));
 }
 export async function getInitiatives() {
   // A past date is not evidence of a new occurrence; never generate one from prose.
@@ -156,6 +167,7 @@ export async function getAssociations(): Promise<Association[]> {
     domaine: domains.includes(row.domaine as Association['domaine']) ? row.domaine as Association['domaine'] : 'social',
     url: String(row.url || row.website || row.sourceUrl || ''),
     officialLogoUrl: verifiedAssociationLogoUrl(row),
+    instagramUrl: officialInstagramUrl(row.instagramUrl),
     city: typeof row.city === 'string' ? row.city : typeof row.ville === 'string' ? row.ville : undefined,
     department: typeof row.department === 'string' ? row.department : typeof row.departement === 'string' ? row.departement : undefined,
     national: row.national === true,

@@ -319,6 +319,10 @@ export default function SolidarityClient({
  Donner <ExternalLink size={12} />
  </a>
  </div>
+ {c.instagramUrl && <a href={c.instagramUrl} target="_blank" rel="noopener noreferrer"
+ style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.7rem', color: 'var(--primary-color)', fontSize: '0.8rem', fontWeight: 600, textDecoration: 'underline' }}>
+ Instagram de {c.organizer} <ExternalLink size={11} />
+ </a>}
  </div>
  </div>
  );
@@ -520,6 +524,10 @@ export default function SolidarityClient({
  style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--primary-color)', fontSize: '0.82rem', fontWeight: 600, textDecoration: 'none' }}>
  <Globe size={13} /> Visiter le site <ExternalLink size={11} />
  </a>
+ {a.instagramUrl && <a href={a.instagramUrl} target="_blank" rel="noopener noreferrer"
+ style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.7rem', color: 'var(--primary-color)', fontSize: '0.82rem', fontWeight: 600, textDecoration: 'underline' }}>
+ Instagram de {a.name} <ExternalLink size={11} />
+ </a>}
  </div>
  </div>
  ))}
