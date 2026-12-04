@@ -2,6 +2,11 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { distanceKm, point, type GeoPoint, type NearbyRadius } from '@/lib/nearby';
 import styles from './homeNearbyMap.module.css';
+import { loadMapLibre } from './loadMapLibre';
+
+type MapCamera = { center: [number, number]; zoom: number };
+type Basemap = { resize(): void; jumpTo(camera: MapCamera): void; once(event: string, handler: () => void): void; getCanvas(): HTMLCanvasElement; remove(): void };
+type BasemapConstructor = new (options: MapCamera & Record<string, unknown>) => Basemap;
 
 const groups = {
  mosques: ['Mosquées', '#6840B7'], education: ['Apprentissage', '#AD398D'], events: ['Événements', '#B34320'],
@@ -55,7 +60,11 @@ function displayDistance(km: number) {
 }
 
 export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
- const [loaded, setLoaded] = useState(false);
+ const [background, setBackground] = useState(true);
+ const [readyToLoad, setReadyToLoad] = useState(false);
+ const [tileError, setTileError] = useState(false);
+ const [basemapReady, setBasemapReady] = useState(false);
+ const loaded = background && readyToLoad;
  const [touchPan, setTouchPan] = useState(false);
  const [selectedKinds, setKinds] = useState<MapCategory[]>(ids);
  const [selectedId, setSelectedId] = useState<string>();
@@ -66,7 +75,10 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
  const [view, setView] = useState<{ center: GeoPoint; zoom: number } | null>(null);
  const [box, setBox] = useState({ w: 600, h: 460 });
  const mapRef = useRef<HTMLDivElement>(null);
+ const basemapRef = useRef<HTMLDivElement>(null);
+ const basemap = useRef<Basemap | null>(null);
  const req = useRef(0);
+ const wheelPinch = useRef({ delta: 0, at: 0 });
  const drag = useRef<{ id: number; x: number; y: number; cx: number; cy: number } | null>(null);
  const validPins = useMemo(() => pins.filter(p => point(p.lat,p.lng)), [pins]);
  const visible = useMemo(() => validPins.filter(p => selectedKinds.includes(p.kind)), [validPins, selectedKinds]);
@@ -82,21 +94,100 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
   const x = c.x + ((((projected.x - c.x + s / 2) % s) + s) % s) - s / 2;
   return {x: x - left, y: projected.y - top};
  };
- const tiles = [];
- if (loaded) {
-  const n = 2 ** zoom;
-  for (let x = Math.floor(left / TILE); x < Math.ceil((left + box.w) / TILE); x++) {
-   for (let y = Math.max(0, Math.floor(top / TILE)); y < Math.min(n, Math.ceil((top + box.h) / TILE)); y++) {
-    tiles.push({ x, y, tx: ((x % n) + n) % n });
-   }
-  }
- }
  const circlePoints = origin ? border(origin, radius, zoom).map(p => {
   const s = world(zoom);
   const x = c.x + ((((p.x - c.x + s / 2) % s) + s) % s) - s / 2;
   return (x - left) + ',' + (p.y - top);
  }).join(' ') : '';
  const here = origin ? xy(origin) : null;
+ const camera = useRef({ center, zoom });
+
+ useEffect(() => {
+  camera.current = { center, zoom };
+  const map = basemap.current;
+  if (map) {
+   map.resize();
+   // MapLibre uses 512px for zoom level zero, while the markers use 256px.
+   map.jumpTo({ center: [center.lng, clamp(center.lat, -85.051, 85.051)], zoom: zoom - 1 });
+  }
+ }, [center, zoom, box]);
+
+ useEffect(() => {
+  const host = basemapRef.current;
+  if (!loaded || !host) return;
+  let cancelled = false;
+  let map: Basemap | null = null;
+  const timeout = window.setTimeout(() => { if (!cancelled) setTileError(true); }, 12000);
+  loadMapLibre().then(library => {
+   const Map = (library as { Map: BasemapConstructor }).Map;
+   if (cancelled) return;
+   const initial = camera.current;
+   map = new Map({
+    container: host, style: 'https://tiles.openfreemap.org/styles/positron',
+    center: [initial.center.lng, clamp(initial.center.lat, -85.051, 85.051)],
+    zoom: initial.zoom - 1, minZoom: 0, maxZoom: 17,
+    interactive: false, attributionControl: false, pitch: 0, bearing: 0,
+    fadeDuration: 0, renderWorldCopies: true,
+   });
+   map.getCanvas().tabIndex = -1;
+   basemap.current = map;
+   map.once('load', () => {
+    if (cancelled) return;
+    clearTimeout(timeout);
+    setTileError(false);
+    setBasemapReady(true);
+   });
+  }).catch(() => {
+   if (!cancelled) { clearTimeout(timeout); setTileError(true); }
+  });
+  return () => {
+   cancelled = true;
+   clearTimeout(timeout);
+   basemap.current = null;
+   map?.remove();
+  };
+ }, [loaded]);
+
+ useEffect(() => {
+  const el = mapRef.current;
+  if (!el) return;
+  if (!('IntersectionObserver' in window)) { setReadyToLoad(true); return; }
+  const intersection = new IntersectionObserver(([entry]) => {
+   if (entry.isIntersecting) { setReadyToLoad(true); intersection.disconnect(); }
+  });
+  intersection.observe(el);
+  return () => intersection.disconnect();
+ }, []);
+
+ useEffect(() => {
+  const el = mapRef.current;
+  if (!el) return;
+  function onPinch(event: WheelEvent) {
+   if (!event.ctrlKey || !event.cancelable || event.deltaY === 0) return;
+   event.preventDefault();
+   const now = event.timeStamp;
+   const pending = wheelPinch.current;
+   if (now - pending.at > 220) pending.delta = 0;
+   pending.at = now;
+   pending.delta += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? box.h : 1);
+   if (Math.abs(pending.delta) < 70) return;
+   const step = pending.delta < 0 ? 1 : -1;
+   pending.delta %= 70;
+   const bounds = el!.getBoundingClientRect();
+   const ox = event.clientX - bounds.left - box.w / 2;
+   const oy = event.clientY - bounds.top - box.h / 2;
+   setView(current => {
+    const start = current ?? fit;
+    const target = clamp(start.zoom + step, 1, 18);
+    if (target === start.zoom) return current;
+    const centerAtStart = project(start.center, start.zoom);
+    const scale = 2 ** (target - start.zoom);
+    return { zoom: target, center: unproject((centerAtStart.x + ox) * scale - ox, (centerAtStart.y + oy) * scale - oy, target) };
+   });
+  }
+  el.addEventListener('wheel', onPinch, { passive: false });
+  return () => el.removeEventListener('wheel', onPinch);
+ }, [box, fit]);
 
  useEffect(() => {
   const el = mapRef.current;
@@ -182,13 +273,13 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
     {(origin || waiting) && <button className={styles.clear} type="button" onClick={() => { req.current++; setWaiting(false); setOrigin(null); setView(null); }}>Retirer ma position</button>}
     {message && <small role="status">{message}</small>}
     {origin && <small aria-live="polite">{nearCount} dans le rayon · {visible.length-nearCount} au-delà. À vol d’oiseau.</small>}
-    <p>Ta position n’est pas enregistrée par Al-Wasil. Si tu actives le fond OpenStreetMap, il reçoit les zones affichées.</p>
+    <p>Al-Wasil n’enregistre pas ta position. OpenFreeMap reçoit la zone affichée, y compris si tu recadres sur ta position. Tu peux masquer le fond avant de te géolocaliser.</p>
    </fieldset>
-   <div ref={mapRef} className={styles.map} data-map-loaded={loaded} tabIndex={0} role="region" aria-label="Carte interactive des adresses Al-Wasil" aria-describedby="manual-map-help"
+   <div ref={mapRef} className={styles.map} data-map-loaded={basemapReady && background} tabIndex={0} role="region" aria-label="Carte interactive des adresses Al-Wasil" aria-describedby="manual-map-help"
      style={{ touchAction: touchPan ? 'none' : 'pan-y pinch-zoom' }} onKeyDown={navigate}
      onPointerDown={start} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onLostPointerCapture={() => { drag.current = null; }}>
-     {!loaded && <div className={styles.schematic} aria-hidden="true" />}
-     {tiles.map(t => <img key={zoom+'/'+t.x+'/'+t.y} className={styles.tile} alt="" draggable={false} width="256" height="256" src={`https://tile.openstreetmap.org/${zoom}/${t.tx}/${t.y}.png`} style={{ left: t.x*TILE-left, top: t.y*TILE-top }} />)}
+     <div className={styles.schematic} aria-hidden="true" />
+     {loaded && <div ref={basemapRef} aria-hidden="true" style={{position:'absolute',inset:0,pointerEvents:'none',opacity:basemapReady ? 1 : 0}} />}
      {here && <svg className={styles.overlay} width={box.w} height={box.h} aria-hidden="true"><polygon points={circlePoints} fill="#6840B720" stroke="#5734a2" strokeWidth="2"/><circle cx={here.x} cy={here.y} r="7" fill="#135cc2" stroke="white" strokeWidth="3" /></svg>}
      {visible.map(pin => {
       const o = xy(pin);
@@ -211,8 +302,14 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
       <button type="button" className={styles.dark} aria-pressed={touchPan} onClick={() => setTouchPan(active => !active)}>{touchPan ? 'Reprendre le défilement' : 'Déplacer la carte'}</button>
       <button type="button" className={styles.dark} onClick={() => setView(null)}>Voir toutes les adresses</button>
      </div>
-     {!loaded && <div className={styles.layerSwitch} style={{ bottom: 26 }}><span>Repères sans fond de carte</span><button type="button" className={styles.dark} onClick={() => setLoaded(true)}>Afficher le fond OpenStreetMap</button></div>}
-     <a className={styles.attribution} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
+     <div className={styles.layerSwitch} style={{ bottom: 26 }}>
+      {!background ? <span>Repères sans fond de carte</span> : tileError ? <span role="status">Une partie du fond n’a pas chargé. Les repères restent visibles.</span> : <span aria-hidden="true" style={{visibility:'hidden'}}>Fond de carte</span>}
+      <button type="button" className={styles.dark} aria-pressed={background} onClick={() => { setTileError(false); setBasemapReady(false); setBackground(visible => !visible); }}>{background ? 'Masquer le fond de carte' : 'Afficher le fond OpenFreeMap'}</button>
+     </div>
+     <div className={styles.attribution} style={{display:'flex',justifyContent:'flex-end',gap:'0 6px',flexWrap:'wrap'}}>
+      {background && <><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a><a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a></>}
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
+     </div>
    </div>
    <aside className={styles.results} aria-label="Aperçu de la fiche">
     <article className={styles.card}>
