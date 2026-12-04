@@ -77,7 +77,7 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
  return (
  <div style={{ backgroundColor: '#ffffff', minHeight: '100vh' }}>
  <PageHeader
- title="Événements"
+ title="Événements musulmans en France"
  titleAr="لِقَاء"
  description="L'agenda communautaire : conférences, séminaires, et rencontres en France."
  color="#7652CA"
@@ -85,6 +85,8 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
  />
 
  <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1000px' }}>
+
+ <p style={{ margin: '0 0 1.25rem', color: '#57534e', fontSize: '.9rem', lineHeight: 1.6 }}>Retrouve les conférences, ateliers et rencontres à venir. Choisis une ville ou un département, puis ouvre la fiche pour vérifier la date, le lieu et l’inscription auprès de l’organisateur. Pour aider sur le terrain, découvre aussi les <Link href="/solidarity#maraudes" style={{ color: '#6540b5', fontWeight: 700 }}>maraudes et équipes bénévoles</Link>.</p>
 
  {/* Search & Filters Bar */}
  <div style={{

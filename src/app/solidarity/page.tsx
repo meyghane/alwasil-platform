@@ -10,8 +10,8 @@ import SolidarityClient from './SolidarityClient';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Solidarité musulmane : initiatives, associations et collectes | Al-Wasil',
-  description: 'Trouvez des initiatives solidaires, associations et collectes liées à la communauté musulmane, avec leurs sources et modalités officielles.',
+  title: 'Solidarité musulmane : cagnottes, maraudes et associations',
+  description: 'Retrouvez des cagnottes en cours, des maraudes, des associations et des missions humanitaires. Consultez les sources officielles pour donner ou devenir bénévole.',
   alternates: { canonical: 'https://al-wasil.fr/solidarity' },
   openGraph: { title: 'Solidarité musulmane | Al-Wasil', description: 'Initiatives, associations et collectes avec leurs modalités.', url: 'https://al-wasil.fr/solidarity', type: 'website' },
 };

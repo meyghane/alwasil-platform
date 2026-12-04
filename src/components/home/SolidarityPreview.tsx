@@ -24,7 +24,7 @@ export default async function SolidarityPreview() {
       <div style={{ textAlign: 'left', maxWidth: 650, margin: '0 0 24px' }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#6540b5', fontSize: 12, fontWeight: 600 }}><HeartHandshake size={17} /> SOLIDARITÉ</span>
         <h2 id="solidarity-preview-title" style={{ fontSize: 'clamp(30px, 4.5vw, 60px)', lineHeight: 1.05, fontWeight: 500, letterSpacing: '-.05em', margin: '16px 0', textTransform: 'uppercase' }}>Un geste pour vous.<br/><span style={{ color: '#7652CA' }}>Beaucoup pour les autres.</span></h2>
-        <p style={{ color: '#59565f', fontSize: 14, lineHeight: 1.6 }}>Du temps, un don, un engagement : trouvez votre façon d’agir.</p>
+        <p style={{ color: '#59565f', fontSize: 14, lineHeight: 1.6 }}>Trouvez des cagnottes en cours, des maraudes auxquelles participer et des associations à contacter.</p>
       </div>
       <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'clamp(260px, 27vw, 330px)', gap: 14, overflowX: 'auto', scrollSnapType: 'x proximity', padding: '28px 0 40px' }}>
         {cards.map((card, index) => <Link key={card.label} href={card.href} style={{ position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', aspectRatio: '0.9', borderRadius: 20, overflow: 'hidden', padding: 22, color: '#fff', background: '#080808', transform: index % 2 ? 'translateY(-16px)' : 'translateY(8px)', scrollSnapAlign: 'start' }}>
@@ -34,7 +34,7 @@ export default async function SolidarityPreview() {
           <div style={{ position: 'relative' }}><h3 style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 500, letterSpacing: '-.035em', marginBottom: 10 }}>{card.title}</h3><p style={{ fontSize: 12, lineHeight: 1.55, color: '#fff' }}>{card.text}</p></div>
         </Link>)}
       </div>
-      <div style={{ textAlign: 'left' }}><Link href="/solidarity" style={{ display: 'inline-flex', alignItems: 'center', gap: 16, borderRadius: 999, padding: '14px 24px', background: '#080808', color: '#ECFF58', fontSize: 14, fontWeight: 600 }}>Voir plus de projets solidaires <ArrowUpRight size={18}/></Link><p style={{ marginTop: 12, fontSize: 11, color: '#59565f' }}>Images d’illustration · Dates et modalités à confirmer auprès des organisateurs.</p></div>
+      <div style={{ textAlign: 'left' }}><Link href="/solidarity" style={{ display: 'inline-flex', alignItems: 'center', gap: 16, borderRadius: 999, padding: '14px 24px', background: '#080808', color: '#ECFF58', fontSize: 14, fontWeight: 600 }}>Voir les cagnottes, maraudes et associations <ArrowUpRight size={18}/></Link><p style={{ marginTop: 12, fontSize: 11, color: '#59565f' }}>Images d’illustration · Dates et modalités à confirmer auprès des organisateurs.</p></div>
     </div>
   </section>;
 }

@@ -179,6 +179,7 @@ export default async function Home() {
       <section id="evenements" className="events-showcase">
         <div style={{ maxWidth: 1540, margin: '0 auto' }}>
           <div className="events-showcase__label" aria-hidden="true">ÉVÉNEMENTS</div>
+          <h2 style={{ margin: '0 clamp(18px, 4vw, 56px) 18px', fontSize: 'clamp(1.3rem, 3vw, 2rem)', color: '#24202b' }}><Link href="/events" style={{ color: 'inherit' }}>Agenda des événements musulmans</Link></h2>
           {UPCOMING_EVENTS.length === 0 ? (
             <div style={{ margin: '0 clamp(18px, 4vw, 56px)', textAlign: 'center', padding: '3rem', backgroundColor: '#fff', borderRadius: 18, border: `1px solid ${V.border}` }}>
               <p style={{ color: V.muted, margin: 0, fontSize: '0.9rem' }}>

@@ -204,11 +204,12 @@ export default function SolidarityClient({
 
  return (
  <div>
- <PageHeader title="Solidarité" titleAr="تَكَافُل" description="Cagnottes, maraudes, visites aux malades et voyages humanitaires." color="#ef4444" emoji="" />
+ <PageHeader title="Solidarité" titleAr="تَكَافُل" description="Cagnottes, maraudes, associations, visites aux malades et missions humanitaires." color="#ef4444" emoji="" />
  <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1100px' }}>
 
  {(tab === 'maraudes' || tab === 'associations') && <NearbyFilter state={nearby} total={nearbyGroup.length} mapped={mappedNearby} onLocated={() => setDeptFilter('Tout')} />}
  {(tab === 'maraudes' || tab === 'associations') && mappedNearby > 0 && nearby.active && (tab === 'maraudes' ? filteredMaraudes : filteredAssociations).length === 0 && <p>Aucune fiche géolocalisée dans ce rayon.</p>}
+ <p style={{ margin: '0 0 1.25rem', color: '#57534e', fontSize: '.9rem', lineHeight: 1.6 }}>Pour donner ou devenir bénévole, ouvre la fiche d’une collecte, d’une maraude ou d’une association, puis consulte ses modalités officielles. Pour les rencontres datées et conférences, consulte aussi l’<Link href="/events" style={{ color: '#6540b5', fontWeight: 700 }}>agenda des événements musulmans</Link>.</p>
  {/* Tabs */}
  <div style={{ display: 'flex', gap: '0', marginBottom: '1.5rem', borderBottom: '2px solid var(--border-color)', overflowX: 'auto' }}>
  {TABS.map(t => (
