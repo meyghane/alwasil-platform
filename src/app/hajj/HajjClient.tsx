@@ -3,13 +3,10 @@
 import { useState } from 'react';
 import { Plane, ExternalLink, Search, Star, CheckCircle, XCircle, Globe, Users, BookOpen, Moon, Zap, type LucideIcon } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
-import {
- VOYAGE_TYPE_LABELS, VOYAGE_TYPE_COLORS,
- type HajjAgence, type HajjPackage,
- type VoyageType, type StarRating, type DepartCity,
-} from '@/data/hajj';
+import type { VoyageType, StarRating, DepartCity } from '@/data/hajj';
+import { VOYAGE_TYPE_LABELS, VOYAGE_TYPE_COLORS, publicQuotePath, type PublicHajjOffer } from '@/lib/hajj-public-offer';
 
-type HajjClientProps = { hajjAgences: HajjAgence[]; hajjPackages: HajjPackage[] };
+type HajjClientProps = { hajjPackages: PublicHajjOffer[] };
 
 type Tab = 'packages' | 'guide';
 
@@ -51,27 +48,12 @@ function StarsDisplay({ count }: { count: number }) {
  );
 }
 
-function offerQualityScore(pkg: HajjPackage, agence: HajjAgence | undefined): number {
- if (typeof pkg.qualityScore === 'number') return Math.max(0, Math.min(100, pkg.qualityScore));
- const fields = [
-  pkg.description.length >= 120,
-  pkg.includes.length >= 3,
-  pkg.excludes.length > 0,
-  Boolean(pkg.departure),
-  Boolean(pkg.sourceUrl),
-  Boolean(pkg.hotelMakkah),
-  Boolean(pkg.hotelMadinah),
-  Boolean(pkg.distanceMasjidHaram || pkg.distanceMasjidNabawi),
-  pkg.verificationStatus === 'verified',
- ];
- const completeness = fields.filter(Boolean).length / fields.length;
- const rating = agence ? Math.min(5, Math.max(0, agence.rating)) / 5 : (pkg.stars || 0) / 5;
- const reviewConfidence = agence ? Math.min(1, Math.log10(Math.max(1, agence.reviews)) / 4) : 0;
- const age = agence ? Math.min(1, Math.max(0, new Date().getFullYear() - agence.since) / 20) : 0;
- return Math.round(completeness * 50 + rating * 25 + reviewConfidence * 15 + age * 10);
+function offerQualityScore(pkg: PublicHajjOffer): number {
+ return [pkg.departure, pkg.departCities.length, pkg.lastVerifiedAt,
+   pkg.distanceMasjidHaram || pkg.distanceMasjidNabawi, pkg.includes.length, pkg.excludes.length].filter(Boolean).length;
 }
 
-function isPastOffer(pkg: HajjPackage): boolean {
+function isPastOffer(pkg: PublicHajjOffer): boolean {
  const text = `${pkg.departure || ''} ${pkg.seasonYear || ''}`.toLocaleLowerCase('fr-FR');
  const yearMatch = text.match(/20(\d{2})/);
  if (!yearMatch) return false;
@@ -83,7 +65,7 @@ function isPastOffer(pkg: HajjPackage): boolean {
  return month < new Date().getMonth();
 }
 
-export default function HajjClient({ hajjAgences, hajjPackages }: HajjClientProps) {
+export default function HajjClient({ hajjPackages }: HajjClientProps) {
  const [tab, setTab] = useState<Tab>('packages');
  const [typeFilter, setTypeFilter] = useState<VoyageType | 'all'>('all');
  const [starsFilter, setStarsFilter] = useState<StarRating | 0>(0);
@@ -103,14 +85,12 @@ export default function HajjClient({ hajjAgences, hajjPackages }: HajjClientProp
  (starsFilter === 0 || p.stars === starsFilter) &&
  (p.price >= budgetObj.min && p.price <= budgetObj.max) &&
  (departFilter === 'Tous' || p.departCities.includes(departFilter as DepartCity)) &&
- (!q || p.name.toLowerCase().includes(q) || (hajjAgences.find(a => a.id === p.agenceId)?.name.toLowerCase() ?? '').includes(q));
+ (!q || [p.name, ...p.departCities, p.departure || ''].join(' ').toLowerCase().includes(q));
  });
 
- // Sort: featured first
+ // Comparaison : précision de la fiche, puis prix.
  const sorted = [...filteredPackages].sort((a, b) => {
-  const scoreA = offerQualityScore(a, hajjAgences.find(agency => agency.id === a.agenceId));
-  const scoreB = offerQualityScore(b, hajjAgences.find(agency => agency.id === b.agenceId));
-  return scoreB - scoreA || Number(b.featured) - Number(a.featured);
+  return offerQualityScore(b) - offerQualityScore(a) || a.price - b.price || a.id.localeCompare(b.id);
  });
 
  return (
@@ -195,7 +175,6 @@ export default function HajjClient({ hajjAgences, hajjPackages }: HajjClientProp
  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '1.25rem' }}>
  {sorted.map(pkg => {
  const typeColor = VOYAGE_TYPE_COLORS[pkg.type];
- const placesRatio = pkg.placesRestantes && pkg.places ? pkg.placesRestantes / pkg.places : 1;
  return (
  <div key={pkg.id} data-item-id={pkg.id} className="card" style={{ padding: 0, overflow: 'hidden', border: `1px solid ${typeColor}33`, borderTop: `3px solid ${typeColor}`, background: `linear-gradient(180deg, ${typeColor}08 0%, #ffffff 60%)` }}>
  {/* Top */}
@@ -205,11 +184,6 @@ export default function HajjClient({ hajjAgences, hajjPackages }: HajjClientProp
  <span style={{ backgroundColor: `${typeColor}18`, color: typeColor, padding: '0.2rem 0.6rem', borderRadius: '4px', fontSize: '0.72rem', fontWeight: 700, border: `1px solid ${typeColor}33` }}>
  {VOYAGE_TYPE_LABELS[pkg.type]}
  </span>
- {pkg.featured && (
- <span style={{ marginLeft: '0.35rem', backgroundColor: '#fef3c7', color: '#b45309', padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 700 }}>
- Mis en avant
- </span>
- )}
  </div>
  {pkg.stars && <StarsDisplay count={pkg.stars} />}
  </div>
@@ -231,12 +205,6 @@ export default function HajjClient({ hajjAgences, hajjPackages }: HajjClientProp
  )}
  </div>
 
- {pkg.promo && (
- <div style={{ backgroundColor: '#fef3c7', color: '#92400e', padding: '0.35rem 0.75rem', borderRadius: '6px', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.75rem' }}>
- {pkg.promo}
- </div>
- )}
-
  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '0.875rem' }}>{pkg.description}</p>
 
  {/* Infos clés */}
@@ -246,8 +214,6 @@ export default function HajjClient({ hajjAgences, hajjPackages }: HajjClientProp
  {pkg.distanceMasjidHaram && <span> {pkg.distanceMasjidHaram}m du Haram</span>}
  {pkg.distanceMasjidNabawi && <span> {pkg.distanceMasjidNabawi}m du Nabawi</span>}
  {pkg.departure && <span> {pkg.departure}</span>}
- {pkg.hotelMakkah && <span> {pkg.hotelMakkah.length > 22 ? pkg.hotelMakkah.slice(0, 22) + '…' : pkg.hotelMakkah}</span>}
- {pkg.hotelMadinah && <span> {pkg.hotelMadinah.length > 22 ? pkg.hotelMadinah.slice(0, 22) + '…' : pkg.hotelMadinah}</span>}
  </div>
  </div>
 
@@ -271,24 +237,7 @@ export default function HajjClient({ hajjAgences, hajjPackages }: HajjClientProp
 
  {/* Footer */}
  <div style={{ padding: '0.875rem 1.25rem' }}>
- {pkg.placesRestantes !== undefined && pkg.places && (
- <div style={{ marginBottom: '0.875rem' }}>
- <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.3rem' }}>
- <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
- <Users size={11} /> {pkg.placesRestantes} places restantes
- </span>
- <span>{pkg.places - pkg.placesRestantes}/{pkg.places} réservées</span>
- </div>
- <div style={{ height: '5px', backgroundColor: '#f5f5f4', borderRadius: '999px', overflow: 'hidden' }}>
- <div style={{ height: '100%', width: `${(1 - placesRatio) * 100}%`, backgroundColor: placesRatio < 0.2 ? '#ef4444' : typeColor, borderRadius: '999px' }} />
- </div>
- {placesRatio < 0.2 && (
- <p style={{ fontSize: '0.72rem', color: '#ef4444', fontWeight: 700, marginTop: '0.25rem' }}> Dernières places !</p>
- )}
- </div>
- )}
-
- <a href={`/contact?type=hajj-devis&offer_id=${encodeURIComponent(pkg.id)}&partner_id=${encodeURIComponent(pkg.agenceId)}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', backgroundColor: typeColor, color: 'white', padding: '0.6rem', borderRadius: '0.5rem', fontWeight: 700, fontSize: '0.88rem', textDecoration: 'none' }}>
+ <a href={publicQuotePath(pkg)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', backgroundColor: typeColor, color: 'white', padding: '0.6rem', borderRadius: '0.5rem', fontWeight: 700, fontSize: '0.88rem', textDecoration: 'none' }}>
  Contacter Al-Wasil pour être mis en relation <ExternalLink size={13} />
  </a>
  </div>
@@ -308,7 +257,7 @@ export default function HajjClient({ hajjAgences, hajjPackages }: HajjClientProp
   {[
    ['Al-Wasil vend-il directement les séjours ?', 'Non. Al-Wasil présente des offres et organise, sur demande, la mise en relation avec l’agence concernée. Le contrat et le paiement sont conclus avec l’agence.'],
    ['Comment contacter une agence ?', 'Les coordonnées directes des agences ne sont pas affichées. Contactez Al-Wasil depuis l’offre qui vous intéresse ; Al-Wasil vous accompagnera pour organiser la mise en relation.'],
-   ['Les prix et les places sont-ils définitifs ?', 'Non. Ils correspondent à la dernière information disponible au moment de la vérification. Le professionnel doit confirmer le prix, les places et les conditions avant toute réservation.'],
+   ['Les prix et les places sont-ils définitifs ?', 'Non. Le prix affiché est indicatif. Le professionnel doit confirmer le tarif, les places et les conditions avant toute réservation.'],
    ['Quelles informations transmettre à Al-Wasil ?', 'Indiquez vos dates souhaitées, votre ville de départ, le nombre de voyageurs, votre budget et vos besoins particuliers. Al-Wasil pourra ainsi préparer la mise en relation autour de l’offre choisie.'],
   ].map(([question, answer]) => <details key={question} style={{ background: 'white', border: '1px solid #e2d7f5', borderRadius: 10, padding: '0.8rem 1rem', marginBottom: '0.55rem' }}><summary style={{ cursor: 'pointer', fontWeight: 700 }}>{question}</summary><p style={{ color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: 0 }}>{answer}</p></details>)}
  </section>

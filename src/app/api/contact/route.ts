@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { publicOfferReference, toPublicHajjOffer } from '@/lib/hajj-public-offer';
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { db } from '@/db';
@@ -15,7 +16,6 @@ type ContactBody = {
   type?: unknown;
   fields?: unknown;
   offerId?: unknown;
-  partnerId?: unknown;
   honeypot?: unknown;
   provenance?: { page?: unknown; campaign?: unknown; referrer?: unknown; utm?: unknown };
 };
@@ -38,9 +38,8 @@ export async function POST(req: NextRequest) {
     const originalError = validateContactFields(type, fields);
     if (originalError) return NextResponse.json({ error: originalError }, { status: 400 });
     const requestedOfferId = clean(body.offerId, 80);
-    const selectedOffer = type === 'hajj-devis' && requestedOfferId ? (await getHajjPackages()).find(offer => offer.id === requestedOfferId) : undefined;
+    const selectedOffer = type === 'hajj-devis' && requestedOfferId ? (await getHajjPackages()).find(offer => offer.id === requestedOfferId && toPublicHajjOffer(offer) !== null) : undefined;
     if (type === 'hajj-devis' && requestedOfferId && !selectedOffer) return NextResponse.json({ error: 'Cette offre n’est plus disponible. Recharge la page ou envoie une demande générale.' }, { status: 422 });
-    if (type === 'hajj-devis' && body.partnerId && (!selectedOffer || clean(body.partnerId, 80) !== selectedOffer.agenceId)) return NextResponse.json({ error: 'Agence non vérifiée pour cette offre.' }, { status: 422 });
 
     const normalized = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, clean(value)]));
     const email = clean(normalized.email, 240);
@@ -75,6 +74,7 @@ export async function POST(req: NextRequest) {
     const [submission] = await db.insert(formSubmissions).values({ fingerprint, formType: type, ipHash, page: clean(provenance.page, 240), campaign: clean(provenance.campaign, 160), referrer: clean(provenance.referrer, 500), utm }).returning({ id: formSubmissions.id });
 
     let leadId: string | undefined;
+    const offerReference = selectedOffer ? publicOfferReference(selectedOffer.id) : undefined;
     if (type === 'correction') {
       await db.insert(reports).values({ type, page: clean(normalized.page, 120) || undefined, element: clean(normalized.element, 240) || undefined, message: clean(normalized.correction, 2000) || clean(normalized.message, 2000) || undefined, email: email || undefined });
     }
@@ -83,13 +83,13 @@ export async function POST(req: NextRequest) {
       // « pkg6 »/« a5 ». Ils ne sont pas des UUID Neon : on ne les injecte pas
       // dans les colonnes relationnelles, mais on conserve l’offre dans
       // qualification pour garder la traçabilité de la demande.
-      const legacyOfferId = clean(body.offerId, 80);
+      const legacyOfferId = selectedOffer?.id || '';
       const legacyPartnerId = selectedOffer?.agenceId || '';
       // Les colonnes offer_id et partner_id sont textuelles pour conserver les
       // anciennes cartes (pkg1, a1, db-hajj-...). Ne pas les convertir en
       // UUID : cela supprimait le rattachement de l’offre au ticket.
       const ticketReference = `AW-${new Date().getFullYear()}-${randomUUID().slice(0, 6).toUpperCase()}`;
-      const [lead] = await db.insert(leads).values({ ticketReference, offerId: legacyOfferId || undefined, partnerId: legacyPartnerId || undefined, name: clean(normalized.nom, 120), email, phone: clean(normalized.phone, 40) || undefined, travelType: clean(normalized.type, 80), qualification: { ...normalized, offerId: legacyOfferId || undefined, partnerId: legacyPartnerId || undefined }, source: 'hajj-offer', utm, consentFollowUp: true }).returning({ id: leads.id });
+      const [lead] = await db.insert(leads).values({ ticketReference, offerId: legacyOfferId || undefined, partnerId: legacyPartnerId || undefined, name: clean(normalized.nom, 120), email, phone: clean(normalized.phone, 40) || undefined, travelType: clean(normalized.type, 80), qualification: { ...normalized, offerId: legacyOfferId || undefined, offerReference, partnerId: legacyPartnerId || undefined }, source: 'hajj-offer', utm, consentFollowUp: true }).returning({ id: leads.id });
       leadId = lead.id;
       await db.insert(leadEvents).values({ leadId, event: 'created', actor: 'public_form', payload: { submissionId: submission.id, page: clean(provenance.page, 240) } });
     }
@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
     const bcc = teamEmail && teamEmail.toLowerCase() !== to.toLowerCase() ? [teamEmail] : undefined;
     const apiKey = process.env.RESEND_API_KEY?.trim();
     const from = process.env.RESEND_FROM_EMAIL || 'Al-Wasil <contact@al-wasil.fr>';
-    const text = `Nouvelle soumission Al-Wasil - ${type}\n${JSON.stringify(normalized, null, 2)}\nPage: ${clean(provenance.page, 240) || 'non renseignée'}`;
+    const text = `Nouvelle soumission Al-Wasil - ${type}\n${offerReference ? `Offre : ${offerReference}\n` : ''}${JSON.stringify(normalized, null, 2)}\nPage: ${clean(provenance.page, 240) || 'non renseignée'}`;
     const notificationSent = await deliverRecordedEmail(async () => {
       if (!apiKey) return { error: 'missing_email_configuration' };
       return new Resend(apiKey).emails.send({ from, to: [to], ...(bcc ? { bcc } : {}), subject: `[Al-Wasil] Nouvelle soumission : ${type}${leadId ? ` - ${leadId}` : ''}`, text, replyTo: email || undefined });

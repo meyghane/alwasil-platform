@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
 import { getHajjPackages } from '@/lib/db-queries';
+import { toPublicHajjOffer } from '@/lib/hajj-public-offer';
 import { getPublicListingSitemapEntries } from '@/lib/public-listing-details';
 import { articles } from '@/data/blog-articles';
 
@@ -29,7 +30,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
  { url: '/annonceurs', priority: 0.6, changeFrequency: 'monthly' as const },
  ];
 
- const [offers, listings] = await Promise.all([getHajjPackages(), getPublicListingSitemapEntries()]);
+ const [packages, listings] = await Promise.all([getHajjPackages(), getPublicListingSitemapEntries()]);
+ const offers = packages.map(toPublicHajjOffer).filter(view => view !== null);
  const blogRoutes = articles.map(article => ({ url: `/blog/${article.slug}`, priority: 0.65, changeFrequency: 'monthly' as const, lastModified: article.lastUpdated }));
  const existingEntries = [...routes, ...blogRoutes, ...offers.map(offer => ({ url: `/hajj/offres/${encodeURIComponent(offer.id)}`, priority: 0.75, changeFrequency: 'weekly' as const, lastModified: offer.lastVerifiedAt }))].map(route => {
  const sitemapEntry = {

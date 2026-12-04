@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
+import { publicOfferReference } from '@/lib/hajj-public-offer';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { CheckCircle, Send, ArrowRight } from 'lucide-react';
 
@@ -147,7 +148,7 @@ const FORM_CONFIG: Record<FormType, {
  { name: 'budget', label: 'Budget indicatif / personne', type: 'select', options: ['< 1 500€', '1 500–3 000€', '3 000–6 000€', '6 000€+'], required: true },
  { name: 'depart', label: 'Ville de départ souhaitée', type: 'select', options: ['Paris', 'Lyon', 'Marseille', 'Bordeaux', 'Autre'] },
  { name: 'message', label: 'Demandes particulières', type: 'textarea' },
- { name: 'consentFollowUp', label: 'J’accepte qu’Al‑Wasil me recontacte et transmette à l’agence sélectionnée les informations nécessaires pour organiser cette mise en relation.', type: 'checkbox', required: true },
+ { name: 'consentFollowUp', label: 'J’accepte qu’Al‑Wasil me recontacte au sujet de ma demande. Mes coordonnées ne sont pas transmises à une agence à cette étape.', type: 'checkbox', required: true },
  ],
  },
  avis: {
@@ -214,7 +215,7 @@ function ContactForm() {
  const router = useRouter();
  const rawType = params.get('type') ?? 'general';
  const offerId = params.get('offer_id') ?? '';
- const partnerId = params.get('partner_id') ?? '';
+
  const prefilledElement = params.get('element') ?? '';
  const prefilledPage = params.get('page') ?? '';
  const type = (FORM_CONFIG[rawType as FormType] ? rawType : 'general') as FormType;
@@ -257,7 +258,7 @@ function ContactForm() {
  const res = await fetch('/api/contact', {
  method: 'POST',
  headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify({ type, offerId: offerId || undefined, partnerId: partnerId || undefined, fields: { ...values, sujet_precision: sujetAutre || undefined }, honeypot: values.website_confirm, provenance: provenance() }),
+ body: JSON.stringify({ type, offerId: offerId || undefined, fields: { ...values, sujet_precision: sujetAutre || undefined }, honeypot: values.website_confirm, provenance: provenance() }),
  });
  if (!res.ok) {
   const payload = await res.json().catch(() => null) as { error?: string } | null;
@@ -302,6 +303,7 @@ function ContactForm() {
  </div>
  ) : (
  <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+ {type === 'hajj-devis' && publicOfferReference(offerId) && <p><strong>Offre sélectionnée :</strong> {publicOfferReference(offerId)}</p>}
  <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
  <label>Site web<input tabIndex={-1} autoComplete="off" value={values.website_confirm ?? ''} onChange={e => setValues(p => ({ ...p, website_confirm: e.target.value }))} /></label>
  </div>
