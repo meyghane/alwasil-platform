@@ -32,6 +32,24 @@ function border(p: GeoPoint, km: number, z: number) {
   return project({ lat: lat2 / rad, lng: lng2 / rad }, z);
  });
 }
+function fitPlaces(places: MapPin[], box: { w: number; h: number }) {
+ if (!places.length) return { center: { lat: 46.6, lng: 2.4 }, zoom: 6 };
+ const pixels = places.map(p => project(p, 0));
+ const xs = pixels.map(p => p.x).sort((a,b) => a-b), ys = pixels.map(p => p.y);
+ // Find the narrowest longitude window, including points across the date line.
+ let edge = 0, gap = -1;
+ for (let i=0; i<xs.length; i++) {
+  const following = i+1 < xs.length ? xs[i+1] : xs[0] + TILE;
+  if (following-xs[i] > gap) { gap=following-xs[i]; edge=following; }
+ }
+ const width=Math.max(0,TILE-gap), maxY=Math.max(...ys), minY=Math.min(...ys);
+ const z = clamp(Math.floor(Math.log2(Math.min(
+  Math.max(100,box.w-112) / Math.max(.001,width),
+  Math.max(100,box.h-112) / Math.max(.001,maxY-minY)
+ ))), 1, 13);
+ return { center: unproject(edge+width/2,(minY+maxY)/2,0), zoom:z };
+}
+
 function displayDistance(km: number) {
  return km < 0.1 ? 'À moins de 100 m' : 'À ' + new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(km) + ' km';
 }
@@ -44,16 +62,18 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
  const [radius, setRadius] = useState<NearbyRadius>(10);
  const [waiting, setWaiting] = useState(false);
  const [message, setMessage] = useState('');
- const [zoom, setZoom] = useState(6);
- const [center, setCenter] = useState<GeoPoint>({lat: 46.6, lng: 2.4});
+ const [view, setView] = useState<{ center: GeoPoint; zoom: number } | null>(null);
  const [box, setBox] = useState({ w: 600, h: 460 });
  const mapRef = useRef<HTMLDivElement>(null);
  const req = useRef(0);
  const drag = useRef<{ id: number; x: number; y: number; cx: number; cy: number } | null>(null);
- const visible = useMemo(() => pins.filter(p => selectedKinds.includes(p.kind)), [pins, selectedKinds]);
+ const validPins = useMemo(() => pins.filter(p => point(p.lat,p.lng)), [pins]);
+ const visible = useMemo(() => validPins.filter(p => selectedKinds.includes(p.kind)), [validPins, selectedKinds]);
  const selection = visible.find(p => p.id === selectedId);
  const nearCount = origin ? visible.filter(p => distanceKm(origin, p) <= radius).length : 0;
- const counts = useMemo(() => Object.fromEntries(ids.map(id => [id, pins.filter(p => p.kind === id).length])), [pins]);
+ const counts = useMemo(() => Object.fromEntries(ids.map(id => [id, validPins.filter(p => p.kind === id).length])), [validPins]);
+ const fit = useMemo(() => fitPlaces(visible,box),[visible,box]);
+ const { center, zoom } = view ?? fit;
  const c = project(center, zoom);
  const left = c.x - box.w / 2, top = c.y - box.h / 2;
  const xy = (p: GeoPoint) => {
@@ -95,7 +115,7 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
    setWaiting(false);
    const p = point(coords.latitude, coords.longitude);
    if (!p) { setMessage('Position indisponible.'); return; }
-   setLoaded(true); setOrigin(p); setCenter(p); setZoom(radius === 20 ? 10 : radius === 10 ? 11 : 12);
+   setOrigin(p); setView({ center:p, zoom:radius === 20 ? 10 : radius === 10 ? 11 : 12 });
   }, error => {
    if (attempt !== req.current) return;
    setWaiting(false); setMessage(error.code === 1 ? 'Position non autorisée. Tu peux toujours déplacer la carte.' : 'Position indisponible. Tu peux toujours déplacer la carte.');
@@ -103,68 +123,70 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
  }
  function chooseRadius(km: NearbyRadius) {
   setRadius(km);
-  if (origin) { setCenter(origin); setZoom(km === 20 ? 10 : km === 10 ? 11 : 12); }
+  if (origin) setView({ center:origin, zoom:km === 20 ? 10 : km === 10 ? 11 : 12 });
  }
  function toggleKind(kind: MapCategory) {
   setKinds(values => values.includes(kind) ? values.filter(k => k !== kind) : [...values, kind]);
+  if (!origin) setView(null);
  }
  function select(pin: MapPin, pan = false) {
   setSelectedId(pin.id);
-  if (loaded && pan) { setCenter(pin); setZoom(z => Math.max(z, 12)); }
+  if (pan) setView({ center:pin, zoom:Math.max(zoom, 12) });
  }
  function start(e: PointerEvent<HTMLDivElement>) {
-  if (!loaded || e.button !== 0 || (e.target as HTMLElement).closest('button,a')) return;
+  if (e.button !== 0 || (e.target as HTMLElement).closest('button,a')) return;
   drag.current = { id:e.pointerId, x:e.clientX, y:e.clientY, cx:c.x, cy:c.y };
   e.currentTarget.setPointerCapture(e.pointerId);
  }
  function move(e: PointerEvent<HTMLDivElement>) {
   const d = drag.current;
-  if (d?.id === e.pointerId) setCenter(unproject(d.cx - (e.clientX - d.x), d.cy - (e.clientY - d.y), zoom));
+  if (d?.id === e.pointerId) setView({ zoom, center:unproject(d.cx - (e.clientX - d.x), d.cy - (e.clientY - d.y), zoom) });
  }
 
  const overlap = new Map<string, number>();
  return <section className={styles.section} aria-labelledby="nearby-map-title" id="autour-de-moi">
   <header className={styles.heading}>
-   <small>EXPLORER LES BONNES ADRESSES</small>
-   <h2 id="nearby-map-title">Qu’est-ce qu’il y a autour de moi ?</h2>
+   <p className={styles.label}>Qu’est-ce qu’il y a autour de moi ?</p>
+   <h2 id="nearby-map-title">Les bonnes adresses,<br /><mark>juste à côté.</mark></h2>
    <p>Choisis les catégories qui t’intéressent. Seules les adresses exactes déjà vérifiées apparaissent sur cette carte.</p>
   </header>
   <div className={styles.layout}>
    <fieldset className={styles.filters}>
     <legend>Afficher sur la carte</legend>
     {ids.map(kind => <label key={kind}><input type="checkbox" checked={selectedKinds.includes(kind)} onChange={() => toggleKind(kind)} /> <i style={{ background: groups[kind][1] }} /> <span>{groups[kind][0]}</span><small>{counts[kind]}</small></label>)}
-    <p>{new Set(pins.map(pin => pin.itemId)).size} fiches géolocalisées pour le moment.</p>
+    <p>{new Set(validPins.map(pin => pin.itemId)).size} fiches géolocalisées pour le moment.</p>
     <div className={styles.radii} role="group" aria-label="Rayon autour de moi">
      {([5,10,20] as const).map(km => <button key={km} type="button" aria-pressed={km === radius} onClick={() => chooseRadius(km)}>{km} km</button>)}
     </div>
     <button className={styles.dark} type="button" disabled={waiting} onClick={locate}>{waiting ? 'Recherche…' : 'Me géolocaliser'}</button>
-    {(origin || waiting) && <button className={styles.clear} type="button" onClick={() => { req.current++; setWaiting(false); setOrigin(null); setCenter({lat:46.6,lng:2.4}); setZoom(6); }}>Retirer ma position</button>}
+    {(origin || waiting) && <button className={styles.clear} type="button" onClick={() => { req.current++; setWaiting(false); setOrigin(null); setView(null); }}>Retirer ma position</button>}
     {message && <small role="status">{message}</small>}
     {origin && <small aria-live="polite">{nearCount} dans le rayon · {visible.length-nearCount} au-delà. À vol d’oiseau.</small>}
-    <p>Ta position n’est pas enregistrée par Al-Wasil. Le fond OpenStreetMap reçoit les zones affichées.</p>
+    <p>Ta position n’est pas enregistrée par Al-Wasil. Si tu actives le fond OpenStreetMap, il reçoit les zones affichées.</p>
    </fieldset>
    <div ref={mapRef} className={styles.map} data-map-loaded={loaded} aria-label="Carte interactive des adresses Al-Wasil"
      onPointerDown={start} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onLostPointerCapture={() => { drag.current = null; }}>
-    {!loaded && <div className={styles.placeholder}><b>Les lieux vérifiés, sur une vraie carte</b><button type="button" className={styles.dark} onClick={() => setLoaded(true)}>Charger la carte</button></div>}
-    {loaded && <>
+     {!loaded && <div className={styles.schematic} aria-hidden="true" />}
      {tiles.map(t => <img key={zoom+'/'+t.x+'/'+t.y} className={styles.tile} alt="" draggable={false} width="256" height="256" src={`https://tile.openstreetmap.org/${zoom}/${t.tx}/${t.y}.png`} style={{ left: t.x*TILE-left, top: t.y*TILE-top }} />)}
      {here && <svg className={styles.overlay} width={box.w} height={box.h} aria-hidden="true"><polygon points={circlePoints} fill="#6840B720" stroke="#5734a2" strokeWidth="2"/><circle cx={here.x} cy={here.y} r="7" fill="#135cc2" stroke="white" strokeWidth="3" /></svg>}
      {visible.map(pin => {
       const o = xy(pin);
       if (o.x < -18 || o.y < -18 || o.x > box.w+18 || o.y > box.h+18) return null;
-      const key = Math.round(o.x / 16) + ':' + Math.round(o.y / 16);
+      const key = Math.round(o.x / 25) + ':' + Math.round(o.y / 25);
       const n = overlap.get(key) ?? 0; overlap.set(key,n+1);
       const km = origin ? distanceKm(origin,pin) : undefined;
       const color = groups[pin.kind][1];
-      return <button key={pin.id} type="button" className={styles.pin} aria-label={pin.title + ' · ' + groups[pin.kind][0]} aria-pressed={selection?.id === pin.id} title={pin.title}
-        onClick={() => select(pin)} style={{left:o.x+(n%3)*12,top:o.y-Math.floor(n/3)*12,background:color,opacity:km!==undefined && km>radius ? .45 : 1}}>{groups[pin.kind][0].slice(0,1)}</button>;
+      const square = pin.kind === 'education';
+      const angle = n * 2.39996323;
+      const fan = n ? Math.min(42, 17 * Math.sqrt(n)) : 0;
+      return <button key={pin.id} type="button" className={styles.pin} data-pin-kind={pin.kind} aria-label={pin.title + ' · ' + groups[pin.kind][0]} aria-pressed={selection?.id === pin.id} title={pin.title}
+        onClick={() => select(pin)} style={{left:clamp(o.x+Math.cos(angle)*fan,14,box.w-14),top:clamp(o.y+Math.sin(angle)*fan,14,box.h-14),background:color,opacity:km!==undefined && km>radius ? .45 : 1}}><span>{square ? 'A' : groups[pin.kind][0].slice(0,1)}</span></button>;
      })}
      <div className={styles.zoom} aria-label="Zoom de la carte">
-      <button type="button" aria-label="Zoom avant" disabled={zoom>=18} onClick={() => setZoom(z => Math.min(18,z+1))}>+</button>
-      <button type="button" aria-label="Zoom arrière" disabled={zoom<=3} onClick={() => setZoom(z => Math.max(3,z-1))}>−</button>
+      <button type="button" aria-label="Zoom avant" disabled={zoom>=18} onClick={() => setView({ center, zoom:Math.min(18,zoom+1) })}>+</button>
+      <button type="button" aria-label="Zoom arrière" disabled={zoom<=1} onClick={() => setView({ center, zoom:Math.max(1,zoom-1) })}>−</button>
      </div>
-     <a className={styles.attribution} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
-    </>}
+     {loaded ? <a className={styles.attribution} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> : <div className={styles.layerSwitch}><span>Repères sans fond de carte</span><button type="button" className={styles.dark} onClick={() => setLoaded(true)}>Afficher le fond OpenStreetMap</button></div>}
    </div>
    <aside className={styles.results} aria-label="Aperçu de la fiche">
     <article className={styles.card}>
