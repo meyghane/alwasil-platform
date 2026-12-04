@@ -138,11 +138,14 @@ export default function SolidarityClient({
  useEffect(() => {
    const syncTab = () => {
      const requested = window.location.hash.slice(1);
-     if (['mosquee', 'orphelins', 'palestine', 'zakat'].includes(requested)) {
+     const category = CAGNOTTE_CATS.find(({ key }) => key !== 'all' && key === requested);
+     if (category) {
        setTab('cagnottes');
-       setCatFilter(requested as CagnotteCategory);
+       setCatFilter(category.key);
+     } else if (['cagnottes', 'maraudes', 'visites', 'voyages', 'associations'].includes(requested)) {
+       setTab(requested as Tab);
+       if (requested === 'cagnottes') setCatFilter('all');
      }
-     if (['cagnottes', 'maraudes', 'visites', 'voyages', 'associations'].includes(requested)) setTab(requested as Tab);
    };
    syncTab();
    window.addEventListener('hashchange', syncTab);
