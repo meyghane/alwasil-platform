@@ -26,6 +26,24 @@ const CATEGORIES: { key: EventCategory | 'all'; label: string }[] = [
  { key: 'jeunesse', label: 'Jeunesse' },
  { key: 'collecte', label: 'Collecte' },
 ];
+type DateFilter = 'all' | 'today' | 'weekend' | 'week';
+const DATE_FILTERS: [DateFilter, string][] = [
+ ['all','Toutes les dates'], ['today','Aujourd’hui'], ['weekend','Ce week-end'], ['week','7 prochains jours'],
+];
+
+function eventWindow(filter: DateFilter, now = new Date()): [string, string] | null {
+ if (filter === 'all') return null;
+ const parts = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+ const part = (key: 'year' | 'month' | 'day') => Number(parts.find(p => p.type === key)?.value);
+ const d = new Date(Date.UTC(part('year'), part('month') - 1, part('day')));
+ const add = (days: number) => new Date(d.getTime() + days * 86400000).toISOString().slice(0, 10);
+ if (filter === 'today') return [add(0), add(0)];
+ if (filter === 'week') return [add(0), add(6)];
+ const day = d.getUTCDay();
+ const toSaturday = day === 0 ? 0 : (6 - day);
+ return [add(toSaturday), add(day === 0 ? 0 : toSaturday + 1)];
+}
+
 function formatDate(iso: string): string {
  const d = new Date(iso);
  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -39,6 +57,8 @@ function isUpcoming(iso: string, endDate?: string): boolean {
 export default function EventsClient({ events, detailLinks, locations }: EventsClientProps) {
  const nearby = useNearby(locations);
  const [search, setSearch] = useState('');
+ const [dateFilter, setDateFilter] = useState<DateFilter>('all');
+ const window = eventWindow(dateFilter);
  const [selectedDept, setSelectedDept] = useState('Tout');
  const [selectedCategory, setSelectedCategory] = useState<EventCategory | 'all'>('all');
 
@@ -61,7 +81,10 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
  // statiques explicitement vérifiées. Les nouvelles fiches validées doivent
  // donc rester visibles sans dépendre d'une liste blanche historique.
  const matchTime = isUpcoming(ev.date, ev.endDate);
- return matchSearch && matchDept && matchCat && matchTime && nearby.includes(ev.id);
+ const date = ev.date.slice(0, 10);
+ const end = (ev.endDate || ev.date).slice(0, 10);
+ const matchWindow = window === null || (date <= window[1] && end >= window[0]);
+ return matchSearch && matchDept && matchCat && matchTime && matchWindow && nearby.includes(ev.id);
  });
 
  const sorted = [...filtered].sort((a, b) => nearby.compare(a.id, b.id) || new Date(a.date).getTime() - new Date(b.date).getTime());
@@ -86,7 +109,7 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
 
  <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1000px' }}>
 
- <p style={{ margin: '0 0 1.25rem', color: '#57534e', fontSize: '.9rem', lineHeight: 1.6 }}>Retrouve les conférences, ateliers et rencontres à venir. Choisis une ville ou un département, puis ouvre la fiche pour vérifier la date, le lieu et l’inscription auprès de l’organisateur. Pour aider sur le terrain, découvre aussi les <Link href="/solidarity#maraudes" style={{ color: '#6540b5', fontWeight: 700 }}>maraudes et équipes bénévoles</Link>.</p>
+ <p style={{ margin: '0 0 1.25rem', color: '#57534e', fontSize: '.9rem', lineHeight: 1.6 }}>Retrouve les conférences, ateliers et rencontres à venir. Choisis une ville ou un département, puis ouvre la fiche pour vérifier la date, le lieu et l’inscription auprès de l’organisateur. Le <Link href="/blog/trouver-conference-evenement-musulman" style={{ color: '#6540b5', fontWeight: 700 }}>guide pour trouver une conférence ou un événement près de chez toi</Link> explique où chercher. Pour aider sur le terrain, découvre aussi les <Link href="/solidarity#maraudes" style={{ color: '#6540b5', fontWeight: 700 }}>maraudes et équipes bénévoles</Link>.</p>
 
  {/* Search & Filters Bar */}
  <div style={{
@@ -121,6 +144,9 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
  <DeptFilter value={selectedDept} onChange={value => { nearby.reset(); setSelectedDept(value); }} counts={deptCounts} />
  <NearbyFilter state={nearby} total={upcoming.length} mapped={upcoming.filter(event => locations[event.id]).length} onLocated={() => setSelectedDept('Tout')} />
 
+ <div role="group" aria-label="Période" style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+ {DATE_FILTERS.map(([key,label]) => <button key={key} type="button" aria-pressed={dateFilter === key} onClick={() => setDateFilter(key)} style={{ border: '1px solid #d6c9eb', borderRadius: 999, padding: '.45rem .7rem', font: 'inherit', fontSize: '.8rem', color: dateFilter === key ? '#fff' : '#513399', background: dateFilter === key ? '#5d3bad' : 'white', cursor: 'pointer' }}>{label}</button>)}
+ </div>
  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
  {CATEGORIES.map(cat => {
  const isActive = selectedCategory === cat.key;

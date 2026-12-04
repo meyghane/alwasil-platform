@@ -6,7 +6,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Événements musulmans en France',
-  description: 'Découvrez des événements, rencontres et cours proposés par des organisateurs musulmans en France. Filtrez par date, ville et format.',
+  description: 'Trouvez des événements musulmans en France : conférences, ateliers et rencontres. Filtrez par ville ou ce week-end, puis vérifiez les tarifs et les inscriptions auprès des organisateurs.',
   alternates: { canonical: 'https://al-wasil.fr/events' },
   openGraph: { title: 'Événements musulmans en France | Al-Wasil', description: 'Rencontres, cours et événements par date, ville et format.', url: 'https://al-wasil.fr/events', type: 'website' },
 };
