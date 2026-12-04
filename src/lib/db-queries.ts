@@ -139,7 +139,9 @@ export async function getCagnottes() {
 }
 export async function getInitiatives() {
   // A past date is not evidence of a new occurrence; never generate one from prose.
-  return getRaw<Initiative>('solidarity', 'initiative');
+  return (await getRaw<Initiative>('solidarity', 'initiative')).map(row => ({
+    ...row, instagramUrl: officialInstagramUrl(row.instagramUrl),
+  }));
 }
 export const getVisiteMalades = () => getRaw<VisiteMalade>('solidarity', 'visite_malade');
 export const getVoyagesHumanitaires = () =>

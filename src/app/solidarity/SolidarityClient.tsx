@@ -128,7 +128,7 @@ const TYPE_LIEU_LABELS: Record<string, string> = {
  prison: ' Prison',
 };
 
-type Tab = 'cagnottes' | 'maraudes' | 'visites' | 'voyages' | 'associations';
+type Tab = 'cagnottes' | 'actions' | 'maraudes' | 'visites' | 'voyages' | 'associations';
 
 export default function SolidarityClient({
  cagnottes,
@@ -147,7 +147,7 @@ export default function SolidarityClient({
      if (category) {
        setTab('cagnottes');
        setCatFilter(category.key);
-     } else if (['cagnottes', 'maraudes', 'visites', 'voyages', 'associations'].includes(requested)) {
+     } else if (['cagnottes', 'actions', 'maraudes', 'visites', 'voyages', 'associations'].includes(requested)) {
        setTab(requested as Tab);
        if (requested === 'cagnottes') setCatFilter('all');
      }
@@ -161,11 +161,14 @@ export default function SolidarityClient({
  const [search, setSearch] = useState('');
 
  const maraudes = initiatives.filter(item => item.type === 'maraude');
+ const actions = initiatives.filter(item => ['action', 'repas-solidaire', 'aide-familles', 'collecte', 'bénévolat'].includes(item.type));
+ const filteredActions = actions.filter(item => !search.trim() || [item.title, item.organizer, item.description].some(value => String(value ?? '').toLowerCase().includes(search.trim().toLowerCase())));
  const nearbyGroup = tab === 'maraudes' ? maraudes : tab === 'associations' ? associations : [];
  const mappedNearby = nearbyGroup.filter(item => locations[item.id]).length;
 
  const TABS: { key: Tab; label: string; count?: number; icon: React.ReactNode }[] = [
  { key: 'cagnottes', label: 'Cagnottes', count: cagnottes.length, icon: <Coins size={13} strokeWidth={1.8} /> },
+ { key: 'actions', label: 'Actions solidaires', count: actions.length, icon: <HandHeart size={13} strokeWidth={1.8} /> },
  { key: 'maraudes', label: 'Maraudes', count: maraudes.length, icon: <HeartHandshake size={13} strokeWidth={1.8} /> },
  { key: 'visites', label: 'Visites malades', count: visiteMalades.length, icon: <Heart size={13} strokeWidth={1.8} /> },
  { key: 'voyages', label: 'Voyages humanitaires', count: voyagesHumanitaires.length,icon: <Plane size={13} strokeWidth={1.8} /> },
@@ -331,6 +334,28 @@ export default function SolidarityClient({
  </>
  )}
 
+ {tab === 'actions' && (
+ <section id="actions" aria-label="Actions solidaires">
+ <p style={{ marginBottom: '1.1rem', color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.6 }}>
+ Des projets et services à vocation solidaire, distincts des cagnottes. Une prestation payante est signalée comme telle.
+ </p>
+ <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1rem' }}>
+ {filteredActions.map(item => (
+ <article key={item.id} data-item-id={item.id} className="card" style={{ padding: '1.25rem' }}>
+ {item.commercialOffer === true && <p style={{ color: '#543398', fontWeight: 700, fontSize: '.76rem', marginBottom: '.5rem' }}>Prestation payante · Entreprise</p>}
+ <h3 style={{ fontSize: '1rem', marginBottom: '.6rem' }}>{item.title}</h3>
+ <p style={{ fontSize: '.85rem', lineHeight: 1.6, marginBottom: '.8rem' }}>{item.description}</p>
+ <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.65rem 1rem' }}>
+ {typeof item.contactUrl === 'string' && /^https:\/\//.test(item.contactUrl) && <a href={item.contactUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontSize: '.83rem', fontWeight: 600, color: '#543398' }}>Présentation officielle <ExternalLink size={11}/></a>}
+ {item.instagramUrl && <a href={item.instagramUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontSize: '.83rem', color: '#543398' }}>Instagram de {item.organizer} <ExternalLink size={11}/></a>}
+ </div>
+ </article>
+ ))}
+ {filteredActions.length === 0 && <p>Aucune action solidaire ne correspond à la recherche.</p>}
+ </div>
+ </section>
+ )}
+ 
  {/* ─── MARAUDES ─── */}
  {tab === 'maraudes' && (
  <>

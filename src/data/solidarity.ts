@@ -29,6 +29,8 @@ export type Cagnotte = {
 };
 
 export type Initiative = {
+ instagramUrl?: string;
+ commercialOffer?: boolean;
  registrationUrl?: string;
  registrationVerified?: boolean;
  id: string;
@@ -106,6 +108,7 @@ export type CagnotteCategory =
  | 'zakat';
 
 export type InitiativeType =
+ | 'action'
  | 'maraude'
  | 'repas-solidaire'
  | 'visite-ehpad'
