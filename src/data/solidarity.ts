@@ -28,6 +28,8 @@ export type Cagnotte = {
 };
 
 export type Initiative = {
+ registrationUrl?: string;
+ registrationVerified?: boolean;
  id: string;
  title: string;
  type: InitiativeType;

@@ -319,10 +319,13 @@ export default function SolidarityClient({
  <DeptFilter value={deptFilter} onChange={setDeptFilter} />
  </div>
  <div style={{ marginBottom: '1rem', padding: '0.875rem 1rem', backgroundColor: 'rgba(239,68,68,0.06)', borderRadius: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', borderLeft: '3px solid #ef4444' }}>
- Les maraudes sont des distributions nocturnes de repas et produits d&apos;hygiène aux personnes sans-abri. Aucune compétence requise - votre présence suffit.
+ Les maraudes sont des distributions nocturnes de repas et produits d&apos;hygiène aux personnes sans-abri. Renseignez-vous auprès de l’organisateur pour connaître les modalités et le point de rendez-vous.
  </div>
  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
- {filteredMaraudes.map(ini => (
+ {filteredMaraudes.map(ini => {
+ const registration = ini.registrationVerified === true ? publicActionUrl(ini.registrationUrl) : undefined;
+ const contact = publicActionUrl(ini.contactUrl, true);
+ return (
  <div key={ini.id} data-item-id={ini.id} className="card" style={{ padding: 0, display: 'flex', overflow: 'hidden' }}>
  <div style={{ width: '130px', flexShrink: 0, overflow: 'hidden' }}>
  <img src={getUnsplashUrl(ini.imageKeyword, 280, 200)} alt={ini.title}
@@ -344,16 +347,17 @@ export default function SolidarityClient({
  Par <strong style={{ color: 'var(--text-primary)' }}>{ini.organizer}</strong>
  {ini.nextDate && ` • Prochain : ${new Date(ini.nextDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}
  </span>
- {ini.contactUrl && (
- <a href={ini.contactUrl} target="_blank" rel="noopener noreferrer"
+ {(registration || contact) && (
+ <a href={registration || contact} target="_blank" rel="noopener noreferrer"
  style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', backgroundColor: '#ef4444', color: 'white', padding: '0.4rem 0.875rem', borderRadius: '0.5rem', fontSize: '0.8rem', fontWeight: 700, textDecoration: 'none' }}>
- Participer <ExternalLink size={12} />
+ {registration ? 'Je m’inscris' : 'Informations et contact'} <ExternalLink size={12} />
  </a>
  )}
  </div>
  </div>
  </div>
- ))}
+ );
+ })}
  </div>
  </>
  )}
