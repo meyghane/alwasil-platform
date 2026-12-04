@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { distanceKm, point, type GeoPoint, type NearbyRadius } from '@/lib/nearby';
 import styles from './homeNearbyMap.module.css';
 
@@ -56,6 +56,7 @@ function displayDistance(km: number) {
 
 export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
  const [loaded, setLoaded] = useState(false);
+ const [touchPan, setTouchPan] = useState(false);
  const [selectedKinds, setKinds] = useState<MapCategory[]>(ids);
  const [selectedId, setSelectedId] = useState<string>();
  const [origin, setOrigin] = useState<GeoPoint | null>(null);
@@ -133,8 +134,27 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
   setSelectedId(pin.id);
   if (pan) setView({ center:pin, zoom:Math.max(zoom, 12) });
  }
+ function changeZoom(delta: number) {
+  const nextZoom = clamp(zoom + delta, 1, 18);
+  if (nextZoom !== zoom) setView({ center, zoom: nextZoom });
+ }
+ function navigate(e: KeyboardEvent<HTMLDivElement>) {
+  if (e.currentTarget !== e.target) return;
+  if (e.key === 'Escape' && touchPan) {
+   e.preventDefault(); setTouchPan(false); return;
+  }
+  if (e.key === '+' || e.key === '=' || e.key === '-') {
+   e.preventDefault(); changeZoom(e.key === '-' ? -1 : 1); return;
+  }
+  const dx = e.key === 'ArrowLeft' ? -80 : e.key === 'ArrowRight' ? 80 : 0;
+  const dy = e.key === 'ArrowUp' ? -80 : e.key === 'ArrowDown' ? 80 : 0;
+  if (dx || dy) {
+   e.preventDefault();
+   setView({ zoom, center:unproject(c.x+dx,c.y+dy,zoom) });
+  }
+ }
  function start(e: PointerEvent<HTMLDivElement>) {
-  if (e.button !== 0 || (e.target as HTMLElement).closest('button,a')) return;
+  if (!e.isPrimary || e.button !== 0 || (e.pointerType === 'touch' && !touchPan) || (e.target as Element).closest('button,a')) return;
   drag.current = { id:e.pointerId, x:e.clientX, y:e.clientY, cx:c.x, cy:c.y };
   e.currentTarget.setPointerCapture(e.pointerId);
  }
@@ -149,6 +169,7 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
    <p className={styles.label}>Qu’est-ce qu’il y a autour de moi ?</p>
    <h2 id="nearby-map-title">Les bonnes adresses,<br /><mark>juste à côté.</mark></h2>
    <p>Choisis les catégories qui t’intéressent. Seules les adresses exactes déjà vérifiées apparaissent sur cette carte.</p>
+   <p id="manual-map-help">Pas besoin d’activer ta position : fais glisser la carte à la souris ou utilise les flèches du clavier. Sur mobile, touche « Déplacer la carte », puis fais-la glisser. Les boutons + et − permettent de zoomer.</p>
   </header>
   <div className={styles.layout}>
    <fieldset className={styles.filters}>
@@ -164,7 +185,8 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
     {origin && <small aria-live="polite">{nearCount} dans le rayon · {visible.length-nearCount} au-delà. À vol d’oiseau.</small>}
     <p>Ta position n’est pas enregistrée par Al-Wasil. Si tu actives le fond OpenStreetMap, il reçoit les zones affichées.</p>
    </fieldset>
-   <div ref={mapRef} className={styles.map} data-map-loaded={loaded} aria-label="Carte interactive des adresses Al-Wasil"
+   <div ref={mapRef} className={styles.map} data-map-loaded={loaded} tabIndex={0} role="region" aria-label="Carte interactive des adresses Al-Wasil" aria-describedby="manual-map-help"
+     style={{ touchAction: touchPan ? 'none' : 'pan-y pinch-zoom' }} onKeyDown={navigate}
      onPointerDown={start} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onLostPointerCapture={() => { drag.current = null; }}>
      {!loaded && <div className={styles.schematic} aria-hidden="true" />}
      {tiles.map(t => <img key={zoom+'/'+t.x+'/'+t.y} className={styles.tile} alt="" draggable={false} width="256" height="256" src={`https://tile.openstreetmap.org/${zoom}/${t.tx}/${t.y}.png`} style={{ left: t.x*TILE-left, top: t.y*TILE-top }} />)}
@@ -183,8 +205,12 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
         onClick={() => select(pin)} style={{left:clamp(o.x+Math.cos(angle)*fan,14,box.w-14),top:clamp(o.y+Math.sin(angle)*fan,14,box.h-14),background:color,opacity:km!==undefined && km>radius ? .45 : 1}}><span>{square ? 'A' : groups[pin.kind][0].slice(0,1)}</span></button>;
      })}
      <div className={styles.zoom} aria-label="Zoom de la carte">
-      <button type="button" aria-label="Zoom avant" disabled={zoom>=18} onClick={() => setView({ center, zoom:Math.min(18,zoom+1) })}>+</button>
-      <button type="button" aria-label="Zoom arrière" disabled={zoom<=1} onClick={() => setView({ center, zoom:Math.max(1,zoom-1) })}>−</button>
+      <button type="button" aria-label="Zoom avant" disabled={zoom>=18} onClick={() => changeZoom(1)}>+</button>
+      <button type="button" aria-label="Zoom arrière" disabled={zoom<=1} onClick={() => changeZoom(-1)}>−</button>
+     </div>
+     <div role="group" aria-label="Navigation manuelle de la carte" style={{position:'absolute',top:10,right:10,zIndex:4,display:'flex',justifyContent:'flex-end',gap:6,flexWrap:'wrap',maxWidth:'calc(100% - 60px)'}}>
+      <button type="button" className={styles.dark} aria-pressed={touchPan} onClick={() => setTouchPan(active => !active)}>{touchPan ? 'Reprendre le défilement' : 'Déplacer la carte'}</button>
+      <button type="button" className={styles.dark} onClick={() => setView(null)}>Voir toutes les adresses</button>
      </div>
      {!loaded && <div className={styles.layerSwitch} style={{ bottom: 26 }}><span>Repères sans fond de carte</span><button type="button" className={styles.dark} onClick={() => setLoaded(true)}>Afficher le fond OpenStreetMap</button></div>}
      <a className={styles.attribution} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
