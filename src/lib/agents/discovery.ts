@@ -92,6 +92,7 @@ export async function searchGroundedSources(
   territory: string,
   departments: readonly string[],
   apiKey: string,
+  timeoutMs = 25000,
 ): Promise<GroundedSearchResult> {
   const prompt = [
     'Recherche web uniquement. Trouve des pages officielles en France, actuelles et directement publiées par l’organisme lui-même.',
@@ -113,7 +114,7 @@ export async function searchGroundedSources(
       include: ['web_search_call.action.sources'],
       max_output_tokens: 1800,
     }),
-    signal: AbortSignal.timeout(25000), cache: 'no-store',
+    signal: AbortSignal.timeout(Math.max(1, Math.min(25000, timeoutMs))), cache: 'no-store',
   });
   if (!response.ok) {
     const status = response.status;
@@ -141,3 +142,4 @@ export async function searchGroundedSources(
 
   return { urls, queries };
 }
+

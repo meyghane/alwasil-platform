@@ -16,42 +16,52 @@ export type AgentPorts = {
   rememberSource?(source: Source, department: string): Promise<string | null>;
 };
 
-export async function runAgents(ports: AgentPorts, now = new Date(), runId: string = randomUUID(), savedCursor?: number): Promise<RunReport> {
-  const started = Date.now();
+type RunLimits = { slots?: number; deadline?: number; allowGrounding?: boolean };
+const MIN_SEARCH_MS = 8500;
+const MAX_SEARCH_MS = 20000;
+const MIN_WRITE_MS = 14000;
+const SEARCH_FOLLOWUP_MS = 19000;
+
+export async function runAgents(ports: AgentPorts, now = new Date(), runId: string = randomUUID(), savedCursor?: number, limits: RunLimits = {}): Promise<RunReport> {
+  const deadline = limits.deadline ?? (Date.now() + 44000);
+  const remaining = () => deadline - Date.now();
+  const searchBudget = () => Math.min(MAX_SEARCH_MS, remaining() - SEARCH_FOLLOWUP_MS);
   const report: RunReport = { id: runId, startedAt: now.toISOString(), zones: [], categories: [], sources: [], added: 0, rejectionReasons: [], found: 0, published: 0, corrected: 0, duplicates: 0, rejected: 0, archived: 0, deferred: 0, errors: [], quotaReached: false, uncovered: [], actions: [],
     metrics: { groundingRequests: 0, searchQueries: 0, pagesAttempted: 0, pagesFetched: 0, candidates: 0, writes: 0, visiblePublications: 0 },
     cursor: { start: 0, next: 0, completedSlots: 0, totalSlots: 0 },
   };
   try {
     const sourceRegistry = await ports.sources();
-    const plan = discoverSources(sourceRegistry, DISCOVERY_CATEGORIES, 3, Math.floor(now.getTime()/86400000), savedCursor);
+    const plan = discoverSources(sourceRegistry, DISCOVERY_CATEGORIES, limits.slots ?? 3, Math.floor(now.getTime()/86400000), savedCursor);
     report.uncovered = []; report.quotaReached = false;
-    report.cursor = { start: plan.startCursor, next: plan.nextCursor, completedSlots: 0, totalSlots: plan.totalSlots };
-    report.actions.push(`Registre : ${sourceRegistry.length} source(s), ${sourceRegistry.filter(s => s.enabled && s.trust === 'trusted').length} fiable(s) activée(s), ${sourceRegistry.filter(s => s.trust === 'pending' || !s.enabled).length} en attente/désactivée(s), ${plan.slots.length} créneau(x) parcouru(s), ${plan.selected.length} source(s) enregistrée(s) exécutée(s).`);
+    report.cursor = { start: plan.startCursor, next: plan.startCursor, completedSlots: 0, totalSlots: plan.totalSlots };
+    report.actions.push(`Registre : ${sourceRegistry.length} source(s), ${sourceRegistry.filter(s => s.enabled && s.trust === 'trusted').length} fiable(s) activée(s), ${sourceRegistry.filter(s => s.trust === 'pending' || !s.enabled).length} en attente/désactivée(s), ${plan.slots.length} créneau(x) prévu(s), ${plan.selected.length} source(s) enregistrée(s) sélectionnée(s).`);
     // Server-side web discovery uses the OpenAI Responses API only. Never
     // forward credentials between providers; ChatGPT subscription access does
     // not itself configure API usage or billing.
-    const apiKey = process.env.OPENAI_API_KEY;
+    const apiKey = limits.allowGrounding === false ? undefined : process.env.OPENAI_API_KEY;
+    const groundingUnavailable = limits.allowGrounding === false ? 'recherche payante désactivée pour ce passage' : 'OPENAI_API_KEY absente';
     const usedUrls = new Set<string>();
     for (const slot of plan.slots) {
-      if (Date.now()-started>44000) { report.quotaReached=true; report.uncovered.push(`${slot.category} · ${slot.territory} : budget de temps atteint`); break; }
+      if (remaining() < (slot.source || !apiKey ? 1000 : MIN_SEARCH_MS + SEARCH_FOLLOWUP_MS)) { report.quotaReached=true; report.uncovered.push(`${slot.category} · ${slot.territory} : budget de temps atteint`); break; }
       report.cursor.completedSlots++;
-      let source = slot.source;
+      const source = slot.source;
       if (!source) {
         if (!apiKey) {
-          report.uncovered.push(`${slot.category} · ${slot.territory} : OPENAI_API_KEY absente, recherche web non lancée`);
+          report.uncovered.push(`${slot.category} · ${slot.territory} : ${groundingUnavailable}, recherche web non lancée`);
           continue;
         }
         try {
           report.zones = [...new Set([...report.zones, ...slot.departments])];
           report.categories = [...new Set([...report.categories, slot.category])];
           report.metrics.groundingRequests++;
-          const search = await searchGroundedSources(slot.category, slot.territory, slot.departments, apiKey);
+          const search = await searchGroundedSources(slot.category, slot.territory, slot.departments, apiKey, searchBudget());
           report.metrics.searchQueries += search.queries.length;
           report.actions.push(`Recherche web · ${slot.category} · ${slot.territory} : ${search.queries.length} requête(s), ${search.urls.length} page(s) source à contrôler.`);
           if (!search.urls.length) report.uncovered.push(`${slot.category} · ${slot.territory} : la recherche web n’a retourné aucune page source exploitable`);
           for (const url of search.urls) {
-            if (Date.now()-started>44000 || report.found>=50 || usedUrls.has(url)) break;
+            if (remaining() < 1000 || report.found >= 50) { report.quotaReached = true; break; }
+            if (usedUrls.has(url)) continue;
             usedUrls.add(url);
             report.metrics.pagesAttempted++;
             try {
@@ -70,15 +80,15 @@ export async function runAgents(ports: AgentPorts, now = new Date(), runId: stri
               };
               report.sources.push(url);
               const before = report.metrics.candidates;
-              await processPage(discovered, html, now, started, ports, report);
-              if (report.metrics.candidates === before && Date.now()-started <= 35000) {
+              await processPage(discovered, html, now, deadline, ports, report);
+              if (report.metrics.candidates === before && remaining() >= 5000) {
                 const related = relatedOfficialPage(html, url, slot.category);
                 if (related && !usedUrls.has(related)) {
                   usedUrls.add(related);
                   report.metrics.pagesAttempted++;
                   const relatedHtml = await ports.fetch(related);
                   report.metrics.pagesFetched++;
-                  await processPage({ ...discovered, url: related }, relatedHtml, now, started, ports, report);
+                  await processPage({ ...discovered, url: related }, relatedHtml, now, deadline, ports, report);
                   report.actions.push(`${slot.category} · page officielle liée consultée pour compléter l’extraction : ${new URL(related).hostname}${new URL(related).pathname}`);
                 }
               }
@@ -105,8 +115,8 @@ export async function runAgents(ports: AgentPorts, now = new Date(), runId: stri
         const html = await ports.fetch(source.url);
         report.metrics.pagesFetched++;
         const before = report.metrics.candidates;
-        await processPage(source, html, now, started, ports, report);
-        if (report.metrics.candidates === before && Date.now()-started <= 35000) {
+        await processPage(source, html, now, deadline, ports, report);
+        if (report.metrics.candidates === before && remaining() >= 5000) {
           const related = relatedOfficialPage(html, source.url, slot.category);
           if (related && !usedUrls.has(related)) {
             usedUrls.add(related);
@@ -114,17 +124,17 @@ export async function runAgents(ports: AgentPorts, now = new Date(), runId: stri
             try {
               const relatedHtml = await ports.fetch(related);
               report.metrics.pagesFetched++;
-              await processPage({ ...source, url: related }, relatedHtml, now, started, ports, report);
+              await processPage({ ...source, url: related }, relatedHtml, now, deadline, ports, report);
               report.actions.push(`${slot.category} · page officielle liée consultée pour compléter l’extraction : ${new URL(related).hostname}${new URL(related).pathname}`);
             } catch { report.uncovered.push(`${slot.category} · page interne officielle inaccessible, extraction de secours poursuivie`); }
           }
         }
         if (report.metrics.candidates === before) {
-          if (!apiKey) report.uncovered.push(`${slot.category} · ${slot.territory} : source enregistrée sans fiche exploitable et recherche OpenAI indisponible (clé absente)`);
-          else if (Date.now() - started <= 40000) {
+          if (!apiKey) report.uncovered.push(`${slot.category} · ${slot.territory} : source enregistrée sans fiche exploitable et recherche OpenAI indisponible (${groundingUnavailable})`);
+          else if (searchBudget() >= MIN_SEARCH_MS) {
             report.metrics.groundingRequests++;
             let search;
-            try { search = await searchGroundedSources(slot.category, slot.territory, slot.departments, apiKey); }
+            try { search = await searchGroundedSources(slot.category, slot.territory, slot.departments, apiKey, searchBudget()); }
             catch (error) {
               const detail = error instanceof Error ? error.message.slice(0, 100) : 'erreur inconnue';
               report.errors.push(`Recherche web indisponible · ${slot.category} · ${slot.territory} · ${detail}`);
@@ -135,7 +145,8 @@ export async function runAgents(ports: AgentPorts, now = new Date(), runId: stri
             report.actions.push(`Source enregistrée sans fiche exploitable · recherche web de complément · ${slot.category} · ${slot.territory} : ${search.queries.length} requête(s), ${search.urls.length} page(s).`);
             if (!search.urls.length) report.uncovered.push(`${slot.category} · ${slot.territory} : aucune page source trouvée après la source enregistrée.`);
             for (const url of search.urls) {
-              if (Date.now() - started > 44000 || usedUrls.has(url)) continue;
+              if (remaining() < 1000 || report.found >= 50) { report.quotaReached = true; break; }
+              if (usedUrls.has(url)) continue;
               usedUrls.add(url);
               report.metrics.pagesAttempted++;
               const discoveredHtml = await ports.fetch(url);
@@ -152,20 +163,24 @@ export async function runAgents(ports: AgentPorts, now = new Date(), runId: stri
                 enabled: true,
               };
               report.sources.push(url);
-              await processPage(discovered, discoveredHtml, now, started, ports, report);
+              await processPage(discovered, discoveredHtml, now, deadline, ports, report);
             }
+          } else {
+            report.quotaReached = true;
+            report.uncovered.push(`${slot.category} · ${slot.territory} : recherche de complément reportée, délai insuffisant`);
           }
         }
       } catch { sourceError = 'source_or_storage_unavailable'; report.errors.push(`${source.category} : recherche ou enregistrement indisponible.`); }
       finally { await ports.sourceChecked?.(source.id, sourceError); }
     }
     report.uncovered.push('Hajj/Omra, cagnottes, santé et justice ne sont ajoutées que lorsque leurs champs de preuve et de qualité propres à la catégorie sont vérifiés ; aucun emploi n’est recherché.');
-    report.cursor.next = (plan.startCursor + report.cursor.completedSlots) % Math.max(1, plan.totalSlots);
     if (report.published === 0) {
-      report.errors.push('Aucune nouvelle fiche publique vérifiée pendant ce lancement.');
+      report.actions.push('Aucune nouvelle fiche publique vérifiée pendant ce passage.');
       report.actions.push(`Diagnostic : ${report.sources.length} source(s) exécutée(s), ${report.found} fiche(s) trouvée(s), ${report.duplicates} doublon(s), ${report.rejected} rejet(s), ${report.deferred} fiche(s) différée(s).`);
     }
-  } catch { report.errors.push('Registre de sources indisponible.'); }
+  } catch { report.errors.push('Passage interrompu : registre ou journal des sources indisponible.'); }
+  if (report.cursor.totalSlots) report.cursor.next = (report.cursor.start + report.cursor.completedSlots) % report.cursor.totalSlots;
+  if (report.quotaReached) report.actions.push('Budget de temps ou de traitement atteint : certaines vérifications sont restées incomplètes.');
   await ports.finish(report);
   return report;
 }
@@ -174,12 +189,12 @@ function createSourceId(url: string): string {
   return createHash('sha256').update(url).digest('hex').slice(0, 20);
 }
 
-async function processPage(source: Source, html: string, now: Date, started: number, ports: AgentPorts, report: RunReport) {
+async function processPage(source: Source, html: string, now: Date, deadline: number, ports: AgentPorts, report: RunReport) {
   const candidates = extractStructured(html, source, now.toISOString());
   report.metrics.candidates += candidates.length;
   if (!candidates.length) report.actions.push(`${source.category} · ${new URL(source.url).hostname} : page consultée, aucune fiche assez structurée pour être candidate.`);
   for (const record of candidates) {
-    if (report.found >= 50 || Date.now()-started>44000) { report.quotaReached = true; return; }
+    if (report.found >= 50 || deadline - Date.now() < MIN_WRITE_MS) { report.quotaReached = true; return; }
     report.found++;
     let recordSource = source;
     let recordData = record;
@@ -214,6 +229,7 @@ async function processPage(source: Source, html: string, now: Date, started: num
       catch { deadLink = true; report.rejectionReasons.push(`Lien public inaccessible (${new URL(link).hostname})`); break; }
     }
     if (deadLink) { report.deferred++; continue; }
+    if (deadline - Date.now() < MIN_WRITE_MS) { report.quotaReached = true; report.deferred++; return; }
     if (discoveredSource) {
       const department = recordData.department;
       const qualified = await ports.rememberSource?.({ ...recordSource, departments: [department] }, department);
@@ -231,6 +247,7 @@ async function processPage(source: Source, html: string, now: Date, started: num
         continue;
       }
     }
+    if (deadline - Date.now() < MIN_WRITE_MS) { report.quotaReached = true; report.deferred++; return; }
     const saved = await ports.save(recordData, assessment);
     if (saved.blocked) {
       report.deferred++;
@@ -255,3 +272,4 @@ export function freshnessProposal(record: RecordData, reachable: boolean, now = 
   if (now.getTime()-Date.parse(record.verifiedAt)>30*86400000) return { action: 'reverify', reason: 'vérification ancienne' };
   return { action: 'none', reason: 'aucune modification démontrée' };
 }
+

@@ -3,6 +3,9 @@
     { "path": "/api/auto/cleanup", "schedule": "0 3 * * *" },
     { "path": "/api/cron/freshness", "schedule": "15 3 * * *" },
     { "path": "/api/cron/moderation-digest", "schedule": "0 8 * * *" },
-    { "path": "/api/cron/agents", "schedule": "30 7 * * *" }
+    { "path": "/api/cron/agents", "schedule": "30 7 * * *" },
+    { "path": "/api/cron/agents/midday", "schedule": "30 11 * * *" },
+    { "path": "/api/cron/agents/evening", "schedule": "30 17 * * *" }
   ]
 }
+

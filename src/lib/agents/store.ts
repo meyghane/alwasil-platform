@@ -4,6 +4,9 @@ import type { Source, RecordData, Assessment, RunReport, AgentCategory } from '.
 import { duplicateEvidence } from './policy';
 import { editorialExclusionReason } from '@/lib/editorial-exclusions';
 const client = () => neon(process.env.DATABASE_URL!);
+export const boundedAgentDb = (deadline: number) => neon(process.env.DATABASE_URL!, {
+  fetchOptions: { signal: AbortSignal.timeout(Math.max(1, Math.min(8000, deadline - Date.now()))) },
+});
 const categories: Record<string,string> = { mosquee: 'institute', institut: 'institute', evenement: 'event', association: 'solidarity', librairie: 'library', piscine: 'pool', hajj: 'hajj', cagnotte: 'solidarity', sante: 'health', justice: 'justice', emploi: 'job' };
 const subTypes: Record<string,string> = { evenement: 'event', hajj: 'package', justice: 'legal_resource', emploi: 'job_offer' };
 const sourceCategory: Record<string,AgentCategory> = {
@@ -13,15 +16,14 @@ const sourceCategory: Record<string,AgentCategory> = {
   hajj: 'hajj', cagnotte: 'cagnotte', sante: 'sante', health: 'sante',
   justice: 'justice', emploi: 'emploi', job: 'emploi',
 };
-export async function registeredSources(): Promise<Source[]> {
-  const rows = await client()`SELECT id,url,category,departments,trust,official,evidence,enabled FROM agent_sources`;
+export async function registeredSources(sql = client()): Promise<Source[]> {
+  const rows = await sql`SELECT id,url,category,departments,trust,official,evidence,enabled FROM agent_sources`;
   return rows.flatMap(row => {
     const category = sourceCategory[String(row.category).toLowerCase()];
     return category ? [{ ...row, category } as Source] : [];
   });
 }
-export async function rememberQualifiedSource(source: Source, department: string): Promise<string | null> {
-  const sql = client();
+export async function rememberQualifiedSource(source: Source, department: string, sql = client()): Promise<string | null> {
   const departments = department ? [department] : [];
   const rows = await sql`WITH prior AS (
       SELECT * FROM agent_sources WHERE url=${source.url} FOR UPDATE
@@ -41,8 +43,8 @@ export async function rememberQualifiedSource(source: Source, department: string
     RETURNING source_id`;
   return rows[0]?.source_id ? String(rows[0].source_id) : null;
 }
-export async function recordSourceCheck(id: string, errorCode: string | null) {
-  await client()`UPDATE agent_sources SET last_checked_at=now(),run_count=run_count+1,error_count=error_count+CASE WHEN ${errorCode}::text IS NULL THEN 0 ELSE 1 END,last_error_code=${errorCode} WHERE id=${id}::uuid`;
+export async function recordSourceCheck(id: string, errorCode: string | null, sql = client()) {
+  await sql`UPDATE agent_sources SET last_checked_at=now(),run_count=run_count+1,error_count=error_count+CASE WHEN ${errorCode}::text IS NULL THEN 0 ELSE 1 END,last_error_code=${errorCode} WHERE id=${id}::uuid`;
 }
 export async function saveAgentRecord(record: RecordData, assessment: Assessment, sql = client()) {
   const exclusion = editorialExclusionReason({ category: record.category, title: record.title, city: record.city, address: record.address });
@@ -124,20 +126,21 @@ export async function rollbackInvisible(id: string, sql = client()) {
   ) INSERT INTO agent_item_history(item_id,action,actor,before_snapshot,after_snapshot,reasons)
     SELECT changed.id,'publication_failed','agent:publication',to_jsonb(prior),to_jsonb(changed),'["public_visibility_failed"]'::jsonb FROM changed JOIN prior ON changed.id=prior.id`;
 }
-export async function saveAgentReport(report: RunReport) {
-  const status = report.errors.length || report.published === 0 ? 'attention' : 'complete';
-  await client()`UPDATE agent_runs SET status=${status},report=${JSON.stringify(report)}::jsonb,completed_at=now() WHERE id=${report.id}::uuid`;
+export async function saveAgentReport(report: RunReport, sql = client()) {
+  const status = report.errors.length || report.quotaReached || report.cursor.completedSlots === 0 ? 'attention' : 'complete';
+  await sql`UPDATE agent_runs SET status=${status},report=${JSON.stringify(report)}::jsonb,completed_at=now() WHERE id=${report.id}::uuid`;
 }
-export async function claimRun(key: string) {
-  const rows = await client()`INSERT INTO agent_runs(run_key) VALUES (${key}) ON CONFLICT DO NOTHING RETURNING id`;
+export async function claimRun(key: string, sql = client()) {
+  const rows = await sql`INSERT INTO agent_runs(run_key) VALUES (${key}) ON CONFLICT DO NOTHING RETURNING id`;
   return rows[0]?.id ? String(rows[0].id) : null;
 }
-export async function existingRun(key: string) {
-  const [run] = await client()`SELECT status FROM agent_runs WHERE run_key=${key}`;
+export async function existingRun(key: string, sql = client()) {
+  const [run] = await sql`SELECT status FROM agent_runs WHERE run_key=${key}`;
   return run?.status || 'unknown';
 }
-export async function lastDiscoveryCursor(): Promise<number | undefined> {
-  const [row] = await client()`SELECT report->'cursor' AS cursor FROM agent_runs WHERE report->'cursor'->>'next' IS NOT NULL ORDER BY completed_at DESC NULLS LAST LIMIT 1`;
+export async function lastDiscoveryCursor(sql = client()): Promise<number | undefined> {
+  const [row] = await sql`SELECT report->'cursor' AS cursor FROM agent_runs WHERE completed_at IS NOT NULL AND run_key NOT LIKE '%:manual' AND report->'cursor'->>'next' IS NOT NULL AND COALESCE(report->'cursor'->>'completedSlots', '0') <> '0' ORDER BY completed_at DESC LIMIT 1`;
   const next = Number(row?.cursor?.next);
   return Number.isInteger(next) && next >= 0 ? next : undefined;
 }
+

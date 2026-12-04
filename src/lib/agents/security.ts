@@ -78,7 +78,13 @@ async function resolvePublicAddress(hostname: string) {
 }
 
 async function requestOneHop(url: URL, deadline: number): Promise<{ status: number; location?: string; body?: string }> {
-  const destination = await resolvePublicAddress(url.hostname);
+  let dnsTimer: ReturnType<typeof setTimeout> | undefined;
+  const destination = await Promise.race([
+    resolvePublicAddress(url.hostname),
+    new Promise<never>((_, reject) => {
+      dnsTimer = setTimeout(() => reject(new Error('DNS source trop lent')), Math.max(1, deadline - Date.now()));
+    }),
+  ]).finally(() => clearTimeout(dnsTimer));
   const remaining = deadline - Date.now();
   if (remaining <= 0) throw new Error('Source trop lente');
 
@@ -141,8 +147,8 @@ async function requestOneHop(url: URL, deadline: number): Promise<{ status: numb
   });
 }
 
-export async function fetchOfficialPage(url: string): Promise<string> {
-  const deadline = Date.now() + TOTAL_TIMEOUT_MS;
+export async function fetchOfficialPage(url: string, timeoutMs = TOTAL_TIMEOUT_MS): Promise<string> {
+  const deadline = Date.now() + Math.max(1, Math.min(TOTAL_TIMEOUT_MS, timeoutMs));
   let current = validateUrl(url);
   for (let redirects = 0; ; redirects += 1) {
     const result = await requestOneHop(current, deadline);
@@ -158,3 +164,4 @@ export async function fetchOfficialPage(url: string): Promise<string> {
 export function adminActionAllowed(isAdmin: boolean, action: string): boolean {
   return isAdmin && ['archive', 'restore', 'rollback', 'reverify', 'merge', 'source'].includes(action);
 }
+
