@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   openGraph: { title: 'Piscines et créneaux burkini | Al-Wasil', description: 'Consultez les piscines référencées et leurs conditions d’accès.', url: 'https://al-wasil.fr/piscines', type: 'website' },
 };
 
+// Listings are maintained in Neon independently from site builds.
+export const revalidate = 300;
+
 export default async function PiscinesPage() {
   return <PiscinesClient piscines={await getPublicPools()} />;
 }

@@ -9,7 +9,8 @@ export const metadata: Metadata = {
   openGraph: { title: 'Événements musulmans en France | Al-Wasil', description: 'Rencontres, cours et événements par date, ville et format.', url: 'https://al-wasil.fr/events', type: 'website' },
 };
 
-export const revalidate = 3600;
+// Refresh directly published events without waiting for another collector run.
+export const revalidate = 300;
 
 export default async function EventsPage() {
   const events = await getEvents();

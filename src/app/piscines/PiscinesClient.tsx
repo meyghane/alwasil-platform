@@ -50,7 +50,7 @@ export default function PiscinesClient({ piscines }: { piscines: PiscineSheet[] 
 
  return (
  <div>
- <PageHeader title="Piscines Burkini" description="Créneaux réservés burkini et maillots couvrants en Île-de-France." color="#6540b5" emoji="" />
+ <PageHeader title="Piscines Burkini" description="En France, trouvez les piscines qui acceptent les maillots couvrants et les créneaux réservés aux femmes lorsqu’ils sont confirmés." color="#6540b5" emoji="" />
  <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1100px' }}>
 
  {/* Alertes importantes */}
