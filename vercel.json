@@ -28,5 +28,6 @@
       "path": "/api/cron/telegram-updates",
       "schedule": "0 20 * * *"
     }
-  ]
+  ],
+  "installCommand": "cp package-lock.json /tmp/aw-map-lock-before.json && npm install && node scripts/report-map-lock.mjs"
 }
