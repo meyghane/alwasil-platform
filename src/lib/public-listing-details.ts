@@ -143,7 +143,7 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
   const amount = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
   const raised = amount(raw.raised), goal = amount(raw.goal);
   const currency = raw.currency;
-  const fundraiser = statsDate && (raised !== undefined || goal !== undefined) &&
+  const fundraiser: PublicListingDetail['fundraiser'] = statsDate && (raised !== undefined || goal !== undefined) &&
     (currency === 'EUR' || currency === 'USD' || currency === 'GBP' || currency === 'CHF') ? { raised, goal, currency, checkedAt: statsDate } : undefined;
   return {
     id: row.id, category: row.category, title, city, department, description, address, hours, slug,
