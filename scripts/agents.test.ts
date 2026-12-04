@@ -7,6 +7,7 @@ import { runAgents, freshnessProposal, type AgentPorts } from '../src/lib/agents
 import { formatAgentReport } from '../src/lib/agents/report';
 import { publicAddress, adminActionAllowed } from '../src/lib/agents/security';
 import { editorialExclusionReason } from '../src/lib/editorial-exclusions';
+import { getMosqueCardResources } from '../src/lib/mosque-card-resources';
 import type { Source, RecordData, RunReport } from '../src/lib/agents/contracts';
 
 const now = new Date('2026-09-22T12:00:00Z');
@@ -54,6 +55,15 @@ test('exclusion permanente Clichy : bloque les variantes d’import et conserve 
   assert.equal(editorialExclusionReason({ category:'piscine', title:'Piscine municipale', city:'Noisy-le-Grand' }), null);
   assert.equal(editorialExclusionReason({ category:'mosquee', title:'Mosquée de Clichy', city:'Clichy' }), null);
 });
+test('fiche mosquée : le site officiel reste visible sans cours actuels vérifiés', () => {
+  const resources = getMosqueCardResources({
+    website:'https://mosquee-alihsane.fr/', courseUrl:undefined, convertsUrl:undefined,
+    instagram:'', facebook:'', telegram:undefined, has_courses:false,
+    cours_verified:false, cours_description:'',
+  });
+  assert.deepEqual(resources.links, [{ label:'Site officiel', href:'https://mosquee-alihsane.fr/' }]);
+  assert.equal(resources.courseDescription, '');
+});
 test('source absente, bloquée ou privée : publication bloquée', () => {
   assert.equal(assessRecord({...record,provenance:{...record.provenance,url:''}},source,false,now).decision,'blocked');
   assert.equal(assessRecord(record,{...source,trust:'blocked'},false,now).decision,'blocked');
@@ -81,8 +91,8 @@ test('erreur Vercel / visibilité : rollback et aucun faux publié', async () =>
   assert.equal(report.published,0); assert.equal(report.deferred,1); assert.equal(rolledBack,true);
 });
 test('erreur Neon enregistrée sans faux résultat', async () => {
-  const report=await runAgents(ports({save:async()=>{throw new Error('Neon unavailable');}}),now,'test-run');
-  assert.equal(report.published,0); assert.ok(report.errors.length);
+  const report=await runAgents(ports({save:async()=>{throw new Error('Neon unavailable');}}),now,'test-run',0);
+  assert.equal(report.published,0); assert.ok(report.errors.length, JSON.stringify(report));
 });
 test('rapport distingue absence de source et recherche sans résultat', async () => {
   const report=await runAgents(ports({sources:async()=>[]}),now,'test-run');

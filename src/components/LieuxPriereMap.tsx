@@ -3,6 +3,7 @@
 import { ArrowRight, LocateFixed, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import type { Mosquee } from '@/lib/sheets';
+import { getMosqueCardResources } from '@/lib/mosque-card-resources';
 
 const bounds = { north: 51.1, south: 41.2, west: -5.2, east: 9.7 };
 function point(lat: number, lng: number) {
@@ -10,21 +11,10 @@ function point(lat: number, lng: number) {
 }
 
 function VerifiedResources({ lieu }: { lieu: Mosquee }) {
-  // Seules les fiches enrichies avec des URL officielles ont ce bloc.
-  if (!lieu.courseUrl && !lieu.convertsUrl) return null;
-  const links = [
-    ['Site officiel', lieu.website], ['Programme et inscriptions', lieu.courseUrl],
-    ['Espace convertis', lieu.convertsUrl], ['Instagram', lieu.instagram],
-    ['Facebook', lieu.facebook], ['Telegram', lieu.telegram],
-  ].flatMap(([label, candidate]) => {
-    if (!label || !candidate) return [];
-    try {
-      const url = new URL(candidate);
-      return url.protocol === 'https:' && !url.username && !url.password ? [{ label, href: url.href }] : [];
-    } catch { return []; }
-  });
+  const { links, courseDescription } = getMosqueCardResources(lieu);
+  if (!links.length && !courseDescription) return null;
   return <div style={{ marginTop: '0.85rem' }}>
-    {lieu.cours_description && <details style={{ marginBottom: '.75rem' }}><summary style={{ cursor: 'pointer', fontWeight: 700 }}>Cours et accompagnement</summary><p style={{ fontSize: '.86rem', lineHeight: 1.55, color: '#57534e' }}>{lieu.cours_description}</p></details>}
+    {courseDescription && <details style={{ marginBottom: '.75rem' }}><summary style={{ cursor: 'pointer', fontWeight: 700 }}>Cours et accompagnement</summary><p style={{ fontSize: '.86rem', lineHeight: 1.55, color: '#57534e' }}>{courseDescription}</p></details>}
     <ul aria-label="Ressources de la mosquée" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: '.6rem .8rem', fontSize: '.85rem' }}>
       {links.map(({ label, href }) => <li key={label}><a href={href} target="_blank" rel="noopener noreferrer" style={{ color: '#6544b3', fontWeight: 700, textDecoration: 'underline' }}>{label}</a></li>)}
     </ul>
