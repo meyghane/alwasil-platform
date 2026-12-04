@@ -280,13 +280,6 @@ function migratePiscines(ss) {
      'TRUE','2026-01','paris,75,16e,privée,luxe',
      'Tarif élevé mais cadre exceptionnel. Politique burkini affichée sur le site.',4.4,1230],
 
-    ['p2','Centre Aquatique de Clichy-la-Garenne','municipale','1 rue Martre','Clichy-la-Garenne','92',
-     'Mercredi 14h-17h : Créneau femmes burkini | Samedi 18h-20h : Créneau femmes burkini',
-     '3,50€ (tarif municipal)','01 47 15 XX XX','','#',
-     'Piscine municipale proposant des créneaux réservés aux femmes où le burkini est autorisé. Créneau très fréquenté — arriver en avance recommandé.',
-     'TRUE','2025-11','92,clichy,créneau-femmes,municipal,abordable',
-     '',3.9,87],
-
     ['p3','Piscine des Roches — Noisy-le-Grand','municipale','1 allée de la Mare Huguet','Noisy-le-Grand','93',
      'Dimanche 9h-11h : Créneau burkini mixte | Mardi 19h30-21h : Créneau femmes burkini autorisé',
      '3€','01 43 04 XX XX','','#',
