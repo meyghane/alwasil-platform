@@ -12,7 +12,7 @@ import type { NearbyLocations } from '@/lib/nearby';
 import DeptFilter from '@/components/DeptFilter';
 import PageHeader from '@/components/PageHeader';
 
-type EducationClientProps = { instituts: Institut[]; locations: NearbyLocations };
+type EducationClientProps = { instituts: Institut[]; locations: NearbyLocations; listingLinks: Record<string, string> };
 const normalizeSearch = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr').trim();
 
 const FORMAT_LABELS = {
@@ -56,7 +56,7 @@ function forDirectory(inst: Institut): Institut {
  };
 }
 
-export default function EducationClient({ instituts: imported, locations }: EducationClientProps) {
+export default function EducationClient({ instituts: imported, locations, listingLinks }: EducationClientProps) {
  const instituts = useMemo(() => imported.map(forDirectory), [imported]);
  const nearby = useNearby(locations);
  const [search, setSearch] = useState('');
@@ -193,7 +193,7 @@ export default function EducationClient({ instituts: imported, locations }: Educ
  gap: '1rem',
  }}>
  {filtered.map(inst => (
- <InstitutCard key={inst.id} inst={inst} distance={nearby.distance(inst.id)} />
+ <InstitutCard key={inst.id} inst={inst} distance={nearby.distance(inst.id)} detailLink={listingLinks[inst.id]} />
  ))}
  </div>
  )}
@@ -241,7 +241,7 @@ const AUDIENCE_CONFIG: Record<string, { label: string; icon: LucideIcon; color: 
  mixte: { label: 'Mixte', icon: Users, color: '#543398', bg: '#faf3e0' },
 };
 
-function InstitutCard({ inst, distance }: { inst: Institut; distance?: number }) {
+function InstitutCard({ inst, distance, detailLink }: { inst: Institut; distance?: number; detailLink?: string }) {
  const cardRef = useRef<HTMLDivElement>(null);
  const descriptionRef = useRef<HTMLDivElement>(null);
  const descriptionTextRef = useRef<HTMLParagraphElement>(null);
@@ -395,7 +395,7 @@ function InstitutCard({ inst, distance }: { inst: Institut; distance?: number })
  <div style={{ padding: '1rem 1.25rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
  {/* Titre */}
  <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: 0, color: '#080808', lineHeight: 1.35 }}>
- {inst.name}
+ {detailLink ? <Link href={detailLink} style={{ textDecoration: 'underline', textUnderlineOffset: '.18em' }}>{inst.name}</Link> : inst.name}
  </h3>
  <NearbyDistance km={distance} />
 

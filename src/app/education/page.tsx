@@ -1,4 +1,5 @@
 import { getNearbyLocations } from '@/lib/public-nearby';
+import { getPublicListingLinks } from '@/lib/public-listing-details';
 import { getInstituts } from '@/lib/db-queries';
 import EducationClient from './EducationClient';
 import type { Metadata } from 'next';
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function EducationPage() {
-  const instituts = await getInstituts();
+  const [instituts, listingLinks] = await Promise.all([getInstituts(), getPublicListingLinks('institute')]);
   const locations = await getNearbyLocations('institute', instituts.map(item => item.id));
-  return <EducationClient instituts={instituts} locations={locations} />;
+  return <EducationClient instituts={instituts} locations={locations} listingLinks={listingLinks} />;
 }

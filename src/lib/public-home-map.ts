@@ -21,6 +21,7 @@ export async function getHomeMapPins(): Promise<MapPin[]> {
    rows.some(row => row.category === 'event') ? getPublicListingLinks('event') : Promise.resolve({} as Record<string,string>),
    rows.some(row => row.category === 'library') ? getPublicListingLinks('library') : Promise.resolve({} as Record<string,string>),
    rows.some(row => row.category === 'solidarity') ? getPublicListingLinks('solidarity') : Promise.resolve({} as Record<string,string>),
+   rows.some(row => row.category === 'institute') ? getPublicListingLinks('institute') : Promise.resolve({} as Record<string,string>),
   ]);
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const pins: MapPin[] = [];
@@ -39,9 +40,9 @@ export async function getHomeMapPins(): Promise<MapPin[]> {
    });
    const sub = plain(meta.subType);
    if (row.category === 'institute' && (sub === 'mosquee' || raw.type === 'mosquee')) {
-    push('mosques', '/lieux-priere');
-    if (Array.isArray(raw.courses) && raw.courses.some(course => typeof course === 'string')) push('education', '/education', 'Cours annoncés par la mosquée');
-   } else if (row.category === 'institute' && sub === 'institut' && raw.type !== 'en-ligne') push('education', '/education');
+    push('mosques', links[3][row.id] ?? '/lieux-priere');
+    if (Array.isArray(raw.courses) && raw.courses.some(course => typeof course === 'string')) push('education', links[3][row.id] ?? '/education', 'Cours annoncés par la mosquée');
+   } else if (row.category === 'institute' && sub === 'institut' && raw.type !== 'en-ligne') push('education', links[3][row.id] ?? '/education');
    else if (row.category === 'event' && links[0][row.id]) {
     const start = itemEventDate(raw, row.start);
     const end = normalizeEventDate(raw.endDate ?? raw.dateEnd ?? row.end) ?? start;
