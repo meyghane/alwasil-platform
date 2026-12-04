@@ -21,7 +21,7 @@ const selectFields = {
   id: items.id, category: items.category, status: items.status, title: items.title,
   description: items.description, city: items.city, department: items.department,
   sourceUrl: items.sourceUrl, dateStart: items.dateStart, dateEnd: items.dateEnd,
-  updatedAt: items.updatedAt, metadata: items.metadata,
+  updatedAt: items.updatedAt, lastVerifiedAt: items.lastVerifiedAt, metadata: items.metadata,
 };
 
 const composeScope = () => and(eq(items.status, 'approved'), eq(items.isSpam, false), inArray(items.category, [...categories]));
@@ -75,6 +75,7 @@ export type PublicListingDetail = {
   price: string;
   location: string;
   updatedAt: Date | null;
+  lastVerifiedAt: Date | null;
 };
 
 function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>): PublicListingDetail | null {
@@ -110,6 +111,7 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
     date, endDate, timeStart: plain(raw.timeStart), timeEnd: plain(raw.timeEnd), price,
     location: plain(raw.location) || plain(raw.venue) || plain(raw.lieu),
     updatedAt: row.updatedAt,
+    lastVerifiedAt: row.lastVerifiedAt,
   };
 }
 

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
+import { BookOpen, CalendarDays, MapPin } from 'lucide-react';
+import styles from './listing.module.css';
 import { getPublicListingDetail } from '@/lib/public-listing-details';
 
 export const dynamic = 'force-dynamic';
@@ -40,18 +42,26 @@ export default async function ListingPage({ params }: Props) {
       { '@type': 'ListItem', position: 3, name: listing.title, item: origin + listing.path },
     ],
   };
-  return <section style={{ background: '#faf9f7', padding: '2rem 1rem 4rem' }}>
-    <div className="container" style={{ maxWidth: 850 }}>
+  const VisualIcon = listing.category === 'event' ? CalendarDays : BookOpen;
+  const mapUrl = listing.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([listing.address, listing.city].join(', ')) : undefined;
+  return <section className={styles.page}>
+    <div className={styles.container}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replaceAll('<', '\\u003c') }} />
       <nav aria-label="Fil d’Ariane" style={{ color: '#543398', marginBottom: '1.2rem', lineHeight: 1.65 }}>
         <Link href="/">Al-Wasil</Link> / <Link href={listing.categoryPath}>{listing.categoryLabel}</Link>
       </nav>
-      <article style={{ border: '1px solid #e7e5e4', borderRadius: 16, background: 'white', padding: 'clamp(1.25rem, 5vw, 2.5rem)' }}>
+      <article className={styles.article}>
+        <header className={styles.banner} data-category={listing.category}>
+          <span className={styles.illustration} aria-hidden="true"><VisualIcon size={34} strokeWidth={1.6} /></span>
+          <div className={styles.headline}>
         <p style={{ fontWeight: 700, color: '#543398', margin: 0 }}>{listing.categorySingular} · {listing.city}{listing.department && listing.department !== '00' ? ' (' + listing.department + ')' : ''}</p>
-        <h1 style={{ fontSize: 'clamp(1.75rem, 5vw, 2.7rem)', margin: '.5rem 0 1rem', overflowWrap: 'anywhere' }}>{listing.title}</h1>
+        <h1>{listing.title}</h1>
+          </div>
+        </header>
+        <div className={styles.content}>
         <p style={{ lineHeight: 1.7, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{listing.description}</p>
         <h2 style={{ marginTop: '1.7rem' }}>Informations pratiques</h2>
-        <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', lineHeight: 1.55 }}>
+        <dl className={styles.details}>
           {listing.date && <div><dt><strong>Date</strong></dt><dd style={{ margin: 0 }}><time dateTime={listing.date}>{calendarDate(listing.date)}</time>{listing.endDate && listing.endDate !== listing.date ? <> au <time dateTime={listing.endDate}>{calendarDate(listing.endDate)}</time></> : null}</dd></div>}
           {listing.timeStart && <div><dt><strong>Horaire</strong></dt><dd style={{ margin: 0 }}>{listing.timeStart}{listing.timeEnd ? ' à ' + listing.timeEnd : ''}</dd></div>}
           {listing.location && <div><dt><strong>Lieu</strong></dt><dd style={{ margin: 0 }}>{listing.location}</dd></div>}
@@ -60,12 +70,16 @@ export default async function ListingPage({ params }: Props) {
           {listing.hours && <div><dt><strong>Horaires annoncés</strong></dt><dd style={{ margin: 0, whiteSpace: 'pre-line' }}>{listing.hours}</dd></div>}
           {listing.price && <div><dt><strong>Tarif annoncé</strong></dt><dd style={{ margin: 0 }}>{listing.price}</dd></div>}
         </dl>
-        <ul aria-label="Liens utiles" style={{ display: 'flex', flexWrap: 'wrap', gap: '.7rem 1.3rem', listStyle: 'none', padding: 0, fontWeight: 700, color: '#543398' }}>
-          {listing.registration && <li><a href={listing.registration} rel="noreferrer">Inscriptions et disponibilités</a></li>}
+        <ul aria-label="Liens utiles" className={styles.actions}>
+          {listing.registration && <li><a className={styles.primary} href={listing.registration} rel="noreferrer">Inscriptions et disponibilités</a></li>}
+          {mapUrl && <li><a href={mapUrl} rel="noreferrer"><MapPin size={16} aria-hidden="true" /> Voir l’itinéraire</a></li>}
           {listing.website && listing.website !== listing.source && listing.website !== listing.registration && <li><a href={listing.website} rel="noreferrer">Site de la librairie</a></li>}
           {listing.source !== listing.registration && <li><a href={listing.source} rel="noreferrer">Consulter la source</a></li>}
         </ul>
-        <p style={{ color: '#57534e', fontSize: '.86rem', lineHeight: 1.55 }}>Vérifie les informations auprès {listing.category === 'event' ? 'de l’organisateur' : 'de la librairie'} avant de te déplacer. <Link href={'/contact?type=correction&page=' + encodeURIComponent(listing.categoryLabel) + '&element=' + encodeURIComponent(listing.title)}>Signaler une correction</Link>.</p>
+        {listing.lastVerifiedAt && <p className={styles.note}>Informations vérifiées le <time dateTime={listing.lastVerifiedAt.toISOString()}>{dateFormat.format(listing.lastVerifiedAt)}</time>.</p>}
+        <p className={styles.note}>Vérifie les informations auprès {listing.category === 'event' ? 'de l’organisateur' : 'de la librairie'} avant de te déplacer. <Link href={'/contact?type=correction&page=' + encodeURIComponent(listing.categoryLabel) + '&element=' + encodeURIComponent(listing.title)}>Signaler une correction</Link>.</p>
+        <Link className={styles.back} href={listing.categoryPath}>Retour à la rubrique {listing.categoryLabel.toLocaleLowerCase('fr')}</Link>
+        </div>
       </article>
     </div>
   </section>;
