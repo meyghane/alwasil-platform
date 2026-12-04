@@ -24,6 +24,7 @@ export type Cagnotte = {
  isActive?: boolean; // vrai uniquement si la page originale confirme un état actif
  campaignStatus?: 'active' | 'closed';
  statsCheckedAt?: string;
+ campaignStatsCheckedAt?: string;
 };
 
 export type Initiative = {
@@ -72,6 +73,8 @@ export type VoyageHumanitaire = {
 };
 
 export type VisiteMalade = {
+ registrationUrl?: string;
+ registrationVerified?: boolean;
  id: string;
  title: string;
  lieu: string; // EHPAD, hôpital, domicile

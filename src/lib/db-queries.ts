@@ -141,7 +141,7 @@ function verifiedAssociationLogoUrl(row: Record<string, unknown>): string | unde
     if (url.protocol !== 'https:' || url.username || url.password || url.port ||
         !/^(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/i.test(host) ||
         /(?:^|\.)(?:localhost|local|internal|test|invalid|example)$/i.test(host) ||
-        !/\.(?:png|webp|jpe?g|avif)$/i.test(url.pathname)) return;
+        (!/\.(?:png|webp|jpe?g|avif)$/i.test(url.pathname) && url.href !== 'https://www.alm-asso.fr/logo.svg')) return;
     return url.href;
   } catch { return; }
 }

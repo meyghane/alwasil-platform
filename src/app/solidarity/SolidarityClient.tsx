@@ -39,6 +39,21 @@ const ASSOCIATION_VISUALS = {
  jeunesse: Users,
 } as const;
 
+function publicActionUrl(value?: string, allowEmail = false) {
+ if (typeof value !== 'string') return undefined;
+ if (allowEmail && /^mailto:[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(value)) return value;
+ try {
+  const url = new URL(value);
+  return url.protocol === 'https:' && url.hostname.includes('.') && !url.username && !url.password ? url.href : undefined;
+ } catch { return undefined; }
+}
+
+function checkedDate(value?: string) {
+ if (!value) return undefined;
+ const date = new Date(value);
+ return Number.isNaN(date.getTime()) ? undefined : date.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
+}
+
 function AssociationVisual({ name, domaine, officialLogoUrl }: Pick<Association, 'name' | 'domaine' | 'officialLogoUrl'>) {
  const [loaded, setLoaded] = useState(false);
  const [failed, setFailed] = useState(false);
@@ -274,11 +289,11 @@ export default function SolidarityClient({
  </div>
  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
  <span>{pct}% atteint</span>
- <span>{typeof c.backers === 'number' && Number.isFinite(c.backers) ? `${c.backers.toLocaleString()} donateurs` : ''}{typeof c.daysLeft === 'number' && Number.isFinite(c.daysLeft) ? `${typeof c.backers === 'number' && Number.isFinite(c.backers) ? ' · ' : ''}${c.daysLeft}j restants` : ''}</span>
+ <span>{typeof c.backers === 'number' && Number.isFinite(c.backers) ? `${c.backers.toLocaleString('fr-FR')} donateurs` : ''}</span>
  </div>
- {c.statsCheckedAt && <p style={{ fontSize: '.72rem', color: 'var(--text-secondary)', margin: '.25rem 0 0' }}>Données affichées selon le relevé du {new Date(c.statsCheckedAt).toLocaleDateString('fr-FR')}.</p>}
  </div>
  )}
+ {checkedDate(c.campaignStatsCheckedAt || c.statsCheckedAt) && <p style={{ fontSize: '.72rem', color: 'var(--text-secondary)', margin: '.25rem 0 1rem' }}>Chiffres relevés le {checkedDate(c.campaignStatsCheckedAt || c.statsCheckedAt)}.</p>}
 
  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
  <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
@@ -353,8 +368,11 @@ export default function SolidarityClient({
  Visiter un malade ou une personne âgée est une sunnah du Prophète ﷺ. Ces initiatives vous permettent de le faire de manière organisée, en EHPAD, hôpital, ou à domicile.
  </div>
  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' }}>
- {filteredVisites.map(v => (
- <div key={v.id} className="card" style={{ padding: '1.25rem' }}>
+ {filteredVisites.map(v => {
+ const registration = v.registrationVerified === true ? publicActionUrl(v.registrationUrl) : undefined;
+ const contact = publicActionUrl(v.contactUrl, true);
+ return (
+ <div key={v.id} data-item-id={v.id} className="card" style={{ padding: '1.25rem' }}>
  <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
  <span style={{ backgroundColor: '#f0fff8', color: '#c9b6ec', padding: '0.15rem 0.65rem', borderRadius: '4px', fontSize: '0.72rem', fontWeight: 700 }}>
  {TYPE_LIEU_LABELS[v.typeLieu]}
@@ -379,10 +397,10 @@ export default function SolidarityClient({
  <span key={tag} style={{ backgroundColor: '#f5f5f4', color: 'var(--text-secondary)', padding: '0.15rem 0.5rem', borderRadius: '4px', fontSize: '0.72rem' }}>#{tag}</span>
  ))}
  </div>
- {v.contactUrl && (
- <a href={v.contactUrl} target="_blank" rel="noopener noreferrer"
- style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '1rem', backgroundColor: '#c9b6ec', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', fontSize: '0.82rem', fontWeight: 700, textDecoration: 'none', width: 'fit-content' }}>
- Je m&apos;inscris <ExternalLink size={12} />
+ {(registration || contact) && (
+ <a href={registration || contact} target="_blank" rel="noopener noreferrer"
+ style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '1rem', backgroundColor: '#543398', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', fontSize: '0.82rem', fontWeight: 700, textDecoration: 'none', width: 'fit-content' }}>
+ {registration ? 'Je m’inscris' : 'Informations et contact'} <ExternalLink size={12} />
  </a>
  )}
  {v.phone && (
@@ -392,7 +410,8 @@ export default function SolidarityClient({
  </a>
  )}
  </div>
- ))}
+ );
+ })}
  </div>
  </>
  )}
