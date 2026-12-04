@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, ExternalLink, Search, ChevronDown, ChevronUp, AlertTriangle, Scale, FileText, Phone } from 'lucide-react';
+import { ExternalLink, Search, ChevronDown, ChevronUp, Scale, FileText } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 
 // ============================================================
@@ -132,20 +132,22 @@ Le Défenseur des Droits peut vous accompagner gratuitement dans la constitution
  id: 'islamophobie-media',
  question: 'Comment signaler des propos islamophobes dans les médias ?',
  category: 'discrimination',
- answer: `Plusieurs voies de signalement existent :
+ answer: `Choisissez la démarche adaptée au contenu :
 
-1. **ARCOM (ex-CSA)** : pour les propos tenus à la télévision ou à la radio. Signalement en ligne sur arcom.fr. L'ARCOM peut sanctionner les chaînes.
+1. **Télévision, radio ou replay** : alertez l’Arcom sur le programme concerné. Indiquez la chaîne ou la station, le titre, la date, l’heure et le passage précis. L’Arcom examine le signalement au regard de ses compétences ; il n’entraîne pas automatiquement une sanction.
 
-2. **Presse écrite** : vous pouvez saisir la Commission de la carte de presse (CCIJP) ou porter plainte pour provocation à la haine raciale (Loi Pleven, art. 24 de la loi 1881).
+2. **Article ou autre contenu journalistique** : pour une question de déontologie, le Conseil de déontologie journalistique et de médiation (CDJM) prévoit une saisine gratuite, selon ses critères, dans les trois mois suivant la première publication ou diffusion. Il rend des avis et ne prononce pas de sanction judiciaire.
 
-3. **Réseaux sociaux** : signalement directement sur la plateforme + signalement au Parquet via PHAROS (plateforme gouvernementale).
+3. **Contenu public en ligne potentiellement illicite** : utilisez le signalement de la plateforme et, si nécessaire, PHAROS, le portail officiel de la police et de la gendarmerie. Un signalement PHAROS n’est pas un dépôt de plainte.
 
-4. **CCIF (Collectif contre l'Islamophobie)** : documentation et suivi des actes islamophobes.
+4. **Discrimination vécue** : le Défenseur des droits peut vous orienter gratuitement au 39 28. En cas de danger immédiat, appelez le 17 ou le 112.
 
-Pour un impact maximal, signalez collectivement : une mobilisation de 1 000 signalements ARCOM sur le même sujet a beaucoup plus de poids qu'un signalement isolé.`,
+Conservez le lien ou la référence, la date et les passages pertinents, sans repartager le contenu.`,
  sources: [
- { label: 'Signalement ARCOM', url: 'https://www.arcom.fr/nous-contacter/adresser-une-plainte' },
- { label: 'PHAROS - Signalement internet', url: 'https://www.internet-signalement.gouv.fr' },
+ { label: 'Arcom : alerter sur un programme', url: 'https://www.arcom.fr/signaler-ou-alerter/programme-publicite' },
+ { label: 'CDJM : saisir le conseil', url: 'https://cdjm.org/saisir-le-conseil/' },
+ { label: 'PHAROS : signaler un contenu', url: 'https://internet-signalement.gouv.fr/etape/contenu' },
+ { label: 'Défenseur des droits : 39 28', url: 'https://www.defenseurdesdroits.fr/antidiscriminationsfr-39-28-494' },
  ],
  },
  // Laïcité
@@ -188,9 +190,10 @@ En cas de discrimination au travail, licenciement abusif ou harcèlement discrim
 Pour les décisions prises par des administrations publiques (refus de permis de construire une mosquée, interdiction arbitraire, etc.).
 
 **5. Associations de défense**
-Le CCIF, la LICRA et SOS Racisme peuvent vous accompagner et co-ester en justice dans certains cas.`,
+Des associations de défense des droits peuvent vous orienter selon votre situation. Pour identifier une permanence adaptée, les point-justice sont gratuits et ouverts à tous.`,
  sources: [
- { label: 'Défenseur des Droits - Saisine', url: 'https://www.defenseurdesdroits.fr/fr/saisir-le-defenseur-des-droits' },
+ { label: 'Défenseur des droits : orientation', url: 'https://www.defenseurdesdroits.fr/antidiscriminationsfr-39-28-494' },
+ { label: 'Justice.fr : trouver un point-justice', url: 'https://www.justice.fr/actu/point-justice' },
  { label: 'Code pénal - Art. 225-1 à 225-4', url: 'https://www.legifrance.gouv.fr' },
  ],
  },
@@ -220,16 +223,16 @@ const LIENS_UTILES: LienUtile[] = [
  {
  id: 'arcom',
  name: 'ARCOM - Signalement médias',
- description: 'Signaler des propos islamophobes ou discriminatoires à la télévision ou la radio. Gratuit, en ligne, 5 minutes.',
- url: 'https://www.arcom.fr/nous-contacter/adresser-une-plainte',
+ description: 'Alerter sur un passage précis à la télévision, à la radio ou dans un programme en replay.',
+ url: 'https://www.arcom.fr/signaler-ou-alerter/programme-publicite',
  type: 'signalement',
  emoji: '',
  },
  {
  id: 'pharos',
  name: 'PHAROS - Signalement Internet',
- description: 'Signaler des contenus haineux, islamophobes ou illicites sur internet. Plateforme gouvernementale officielle.',
- url: 'https://www.internet-signalement.gouv.fr',
+ description: 'Signaler un contenu public en ligne potentiellement illicite. Ce signalement ne remplace pas un dépôt de plainte.',
+ url: 'https://internet-signalement.gouv.fr/etape/contenu',
  type: 'signalement',
  emoji: '',
  },
@@ -245,8 +248,8 @@ const LIENS_UTILES: LienUtile[] = [
  {
  id: 'defenseur-droits',
  name: 'Défenseur des Droits',
- description: 'Organisme public indépendant. Saisine gratuite pour toute discrimination (emploi, logement, services). Très efficace.',
- url: 'https://www.defenseurdesdroits.fr/fr/saisir-le-defenseur-des-droits',
+ description: 'Information et orientation gratuites pour les personnes confrontées à une discrimination, notamment au 39 28.',
+ url: 'https://www.defenseurdesdroits.fr/antidiscriminationsfr-39-28-494',
  type: 'juridique',
  emoji: '',
  },
@@ -268,11 +271,19 @@ const LIENS_UTILES: LienUtile[] = [
  },
  // Associations
  {
- id: 'ccif',
- name: 'CCIF - Collectif contre l\'Islamophobie',
- description: 'Observation et documentation des actes islamophobes. Accompagnement juridique des victimes. Rapport annuel.',
- url: 'https://www.islamophobie.net',
- type: 'association',
+ id: 'cdjm',
+ name: 'CDJM : déontologie des médias',
+ description: 'Conditions et formulaire de saisine pour un contenu journalistique précis. Le conseil rend des avis.',
+ url: 'https://cdjm.org/saisir-le-conseil/',
+ type: 'signalement',
+ emoji: '',
+ },
+ {
+ id: 'point-justice',
+ name: 'Point-justice : accès au droit',
+ description: 'Trouver un point-justice ou appeler le 3039 pour une information et une orientation juridiques gratuites.',
+ url: 'https://www.justice.fr/actu/point-justice',
+ type: 'juridique',
  emoji: '',
  },
  {
@@ -348,6 +359,56 @@ const LIEN_TYPE_COLORS: Record<string, string> = {
 type MainTab = 'faq' | 'liens' | 'arcom' | 'ressources';
 type LegalResource = { id: string; name?: string; title?: string; description?: string; city?: string; serviceArea?: string; accessConditions?: string; sourceUrl?: string; website?: string; type?: string; justiceSubtype?: string };
 
+// Supported formatting is deliberately limited to paired strong text, paragraphs
+// and plain numbered/bulleted lists. CMS text is never interpreted as HTML.
+function inlineStrong(value: string) {
+ return value.split(/(\*\*[^*\n]+\*\*)/g).map((part, index) =>
+  index % 2 === 1 ? <strong key={index}>{part.slice(2, -2)}</strong> : part
+ );
+}
+
+type AnswerBlock = { type: 'paragraph'; lines: string[] } |
+ { type: 'ordered' | 'bullet'; items: { text: string; value?: number }[] };
+
+function answerBlocks(answer: string) {
+ const blocks: AnswerBlock[] = [];
+ let separated = false;
+ for (const raw of answer.split(/\r?\n/)) {
+  const line = raw.trim();
+  if (!line) { separated = true; continue; }
+  const last = blocks.at(-1);
+  const numbered = /^(\d+)\.\s+(.+)$/.exec(line);
+  const bullet = /^[•-]\s+(.+)$/.exec(line);
+  if (numbered || bullet) {
+   const type = numbered ? 'ordered' : 'bullet';
+   const item = numbered ? { text: numbered[2], value: Number(numbered[1]) } : { text: bullet![1] };
+   if (last?.type === type) last.items.push(item);
+   else blocks.push({ type, items: [item] });
+  } else if (last?.type === 'paragraph' && !separated) {
+   last.lines.push(line);
+  } else {
+   blocks.push({ type: 'paragraph', lines: [line] });
+  }
+  separated = false;
+ }
+ return blocks;
+}
+
+function FormattedAnswer({ answer }: { answer: string }) {
+ const style = { fontSize: '.88rem', color: 'var(--text-secondary)', lineHeight: 1.65 };
+ return (
+  <div style={{ ...style, display: 'grid', gap: '.72rem' }}>
+   {answerBlocks(answer).map((block, index) => {
+    if (block.type === 'paragraph') return <p key={index} style={{ margin: 0, whiteSpace: 'pre-line' }}>{block.lines.map((line, i) => <span key={i}>{i > 0 ? '\n' : ''}{inlineStrong(line)}</span>)}</p>;
+    const List = block.type === 'ordered' ? 'ol' : 'ul';
+    return <List key={index} style={{ margin: 0, paddingInlineStart: '1.4rem', listStyleType: block.type === 'ordered' ? 'decimal' : 'disc' }}>
+     {block.items.map((item, i) => <li key={i} value={item.value} style={{ marginBlockEnd: i < block.items.length - 1 ? '.4rem' : 0 }}>{inlineStrong(item.text)}</li>)}
+    </List>;
+   })}
+  </div>
+ );
+}
+
 export default function JusticePage() {
  const [mainTab, setMainTab] = useState<MainTab>('faq');
  const [faqCat, setFaqCat] = useState<FaqCategory | 'all'>('all');
@@ -374,20 +435,21 @@ export default function JusticePage() {
  <PageHeader title="Justice & Droits" titleAr="عَدْل" description="Connaître ses droits en France en tant que musulman·e. FAQ claire, liens de signalement et ressources juridiques." />
  <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1000px' }}>
 
- {/* Bannière ARCOM */}
- <div style={{ marginBottom: '1.5rem', padding: '1rem 1.25rem', backgroundColor: 'rgba(239,68,68,0.07)', borderRadius: '0.75rem', border: '1px solid rgba(239,68,68,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
- <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
- <AlertTriangle size={20} color="#ef4444" />
- <div>
- <p style={{ fontWeight: 700, fontSize: '0.9rem', color: '#ef4444', marginBottom: '0.15rem' }}>Islamophobie dans les médias ? Signalez à l'ARCOM.</p>
- <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Chaque signalement compte. Plus on est nombreux, plus l'impact est fort.</p>
- </div>
- </div>
- <a href="https://www.arcom.fr/nous-contacter/adresser-une-plainte" target="_blank" rel="noopener noreferrer"
- style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', backgroundColor: '#ef4444', color: 'white', padding: '0.55rem 1rem', borderRadius: '0.5rem', fontSize: '0.82rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>
- Signaler maintenant <ExternalLink size={13} />
- </a>
- </div>
+ <section aria-label="Démarches rapides" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1rem', marginBottom: '1.75rem' }}>
+ {[
+  { id: 'signaler', title: 'Signaler un contenu dans les médias', description: 'Arcom, PHAROS ou CDJM : trouvez le bon interlocuteur selon le contenu.', image: '/images/justice/signaler-contenu-medias.webp', accent: '#6f43bf', wash: '#f5efff', button: 'Voir les démarches', tab: 'arcom' as const },
+  { id: 'aide', title: 'Trouver une aide juridique', description: 'Repérez une permanence, un point-justice ou une structure près de chez vous.', image: '/images/justice/trouver-acces-droit.webp', accent: '#302250', wash: '#f2eef8', button: 'Voir les ressources', tab: 'ressources' as const },
+ ].map(card => (
+  <article key={card.id} style={{ border: '1px solid #e7def4', borderRadius: '1rem', overflow: 'hidden', backgroundColor: 'white', display: 'flex', flexDirection: 'column' }}>
+   <div aria-hidden="true" style={{ backgroundColor: card.wash, backgroundImage: `url("${card.image}")`, backgroundSize: 'cover', backgroundPosition: 'center', aspectRatio: '5 / 2' }} />
+   <div style={{ padding: '1rem 1.15rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', flex: 1 }}>
+    <h2 style={{ color: '#231735', fontSize: '1.05rem', margin: 0 }}>{card.title}</h2>
+    <p style={{ color: '#534865', fontSize: '.86rem', lineHeight: 1.5, margin: '.45rem 0 .85rem', flex: 1 }}>{card.description}</p>
+    <button type="button" onClick={() => { setMainTab(card.tab); setSearch(''); }} style={{ background: card.accent, color: '#fff', border: 0, borderRadius: 999, padding: '.62rem .95rem', fontWeight: 700, cursor: 'pointer' }}>{card.button}</button>
+   </div>
+  </article>
+ ))}
+ </section>
 
  {/* Tabs principaux */}
  <div style={{ display: 'flex', gap: '0', marginBottom: '1.5rem', borderBottom: '2px solid var(--border-color)' }}>
@@ -448,7 +510,7 @@ export default function JusticePage() {
  <span style={{ display: 'inline-block', backgroundColor: '#f3f0ff', color: '#7652CA', padding: '0.1rem 0.5rem', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 700, marginBottom: '0.4rem' }}>
  {FAQ_CATS.find(c => c.key === f.category)?.label ?? f.category}
  </span>
- <p style={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.4, margin: 0, color: 'var(--text-primary)' }}>{f.question}</p>
+ <p style={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.4, margin: 0, color: 'var(--text-primary)' }}>{inlineStrong(f.question)}</p>
  </div>
  <div style={{ flexShrink: 0, color: '#7652CA', marginTop: '0.25rem' }}>
  {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
@@ -458,24 +520,7 @@ export default function JusticePage() {
  {isOpen && (
  <div style={{ padding: '0 1.25rem 1.25rem', borderTop: '1px solid var(--border-color)' }}>
  <div style={{ paddingTop: '1rem' }}>
- {f.answer.split('\n').map((line, i) => {
- if (!line.trim()) return <br key={i} />;
- const isBold = line.startsWith('**') && line.includes('**');
- if (isBold) {
- const parts = line.split('**');
- return (
- <p key={i} style={{ fontSize: '0.88rem', lineHeight: 1.65, margin: '0.4rem 0', color: 'var(--text-primary)' }}>
- {parts.map((p, j) => j % 2 === 1 ? <strong key={j}>{p}</strong> : p)}
- </p>
- );
- }
- const isBullet = line.startsWith('•') || line.startsWith('-');
- return (
- <p key={i} style={{ fontSize: '0.88rem', lineHeight: 1.65, margin: '0.3rem 0', color: 'var(--text-secondary)', paddingLeft: isBullet ? '0.5rem' : 0 }}>
- {line}
- </p>
- );
- })}
+ <FormattedAnswer answer={f.answer} />
  </div>
 
  {f.sources && f.sources.length > 0 && (
@@ -543,7 +588,7 @@ export default function JusticePage() {
  <h3 style={{ fontSize: '0.95rem', fontWeight: 700, lineHeight: 1.3, margin: 0 }}>{l.name}</h3>
  </div>
  </div>
- <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: '1rem' }}>{l.description}</p>
+ <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: '1rem' }}>{inlineStrong(l.description)}</p>
  <a href={l.url} target="_blank" rel="noopener noreferrer"
  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: color, fontSize: '0.82rem', fontWeight: 600, textDecoration: 'none' }}>
  Accéder <ExternalLink size={12} />
@@ -563,7 +608,7 @@ export default function JusticePage() {
  {legalResources.filter(item => { const query = search.toLocaleLowerCase('fr-FR'); return !query || `${item.name || item.title || ''} ${item.description || ''} ${item.city || ''} ${item.serviceArea || ''}`.toLocaleLowerCase('fr-FR').includes(query); }).map(item => (
  <article key={item.id} className="card" data-item-id={item.id} style={{ padding: '1.25rem' }}>
  <h2 style={{ fontSize: '1rem', margin: '0 0 .5rem' }}>{item.name || item.title || 'Ressource juridique'}</h2>
- <p style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>{item.description}</p>
+ <p style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>{item.description ? inlineStrong(item.description) : null}</p>
  <p style={{ fontSize: '.85rem' }}>{[item.city, item.serviceArea, item.accessConditions].filter(Boolean).join(' · ')}</p>
  {(item.sourceUrl || item.website) && <a href={String(item.sourceUrl || item.website)} target="_blank" rel="noopener noreferrer" style={{ color: '#7652CA', fontWeight: 600 }}>Consulter la source officielle <ExternalLink size={12} /></a>}
  </article>
@@ -579,9 +624,9 @@ export default function JusticePage() {
  <div style={{ marginBottom: '1.5rem', padding: '1.25rem', backgroundColor: 'rgba(139,92,246,0.06)', borderRadius: '0.75rem', border: '1px solid rgba(139,92,246,0.2)' }}>
  <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem' }}> Pourquoi signaler à l'ARCOM ?</h2>
  <p style={{ fontSize: '0.87rem', color: 'var(--text-secondary)', lineHeight: 1.65 }}>
- L'ARCOM (Autorité de Régulation de la Communication Audiovisuelle et Numérique) régule toutes les chaînes de télévision et radios françaises. Elle peut les <strong>sanctionner financièrement</strong> et les obliger à diffuser un <strong>communiqué de mise en demeure</strong> en cas de manquement.
+ L’Arcom peut examiner un passage diffusé à la télévision, à la radio ou sur un service audiovisuel à la demande. Décrivez le passage, son contexte et le motif de votre alerte. Un signalement n’annonce ni ne garantit une sanction.
  <br /><br />
- Un signalement isolé a peu d'impact. Mais une <strong>mobilisation collective de centaines ou milliers de personnes</strong> sur le même sujet force l'ARCOM à agir. C'est un levier de pression légal, gratuit et efficace.
+ Pour un article de presse, un contenu sur les réseaux sociaux ou une discrimination vécue, utilisez le canal indiqué plus bas.
  </p>
  </div>
 
@@ -598,14 +643,14 @@ export default function JusticePage() {
  {
  step: '2',
  title: 'Remplissez le formulaire ARCOM',
- content: 'Rendez-vous sur arcom.fr → "Nous contacter" → "Adresser une plainte". Choisissez la catégorie "Discours de haine / Discriminations". Soyez factuel et précis.',
+ content: 'Ouvrez le formulaire officiel ci-dessous. Indiquez le passage concerné, l’heure de diffusion et le motif de votre alerte.',
  color: '#f59e0b',
- url: 'https://www.arcom.fr/nous-contacter/adresser-une-plainte',
+ url: 'https://www.arcom.fr/signaler-ou-alerter/programme-publicite',
  },
  {
  step: '3',
- title: 'Partagez et mobilisez',
- content: 'Plus le même signalement est envoyé par de nombreuses personnes, plus l\'ARCOM est contrainte d\'agir. Partagez le lien de signalement dans vos groupes et réseaux.',
+ title: 'Conservez les références',
+ content: 'Gardez le lien ou les références du programme et gardez une copie de votre signalement si vous en disposez.',
  color: '#c9b6ec',
  },
  ].map(s => (
@@ -615,11 +660,11 @@ export default function JusticePage() {
  </div>
  <div style={{ flex: 1 }}>
  <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '0.4rem' }}>{s.title}</h3>
- <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>{s.content}</p>
+ <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>{inlineStrong(s.content)}</p>
  {s.url && (
  <a href={s.url} target="_blank" rel="noopener noreferrer"
  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.75rem', backgroundColor: s.color, color: 'white', padding: '0.45rem 1rem', borderRadius: '0.5rem', fontSize: '0.82rem', fontWeight: 700, textDecoration: 'none' }}>
- Aller sur ARCOM <ExternalLink size={12} />
+ Ouvrir le formulaire Arcom <ExternalLink size={12} />
  </a>
  )}
  </div>
@@ -629,12 +674,13 @@ export default function JusticePage() {
 
  <div style={{ padding: '1.25rem', backgroundColor: '#f9fafb', borderRadius: '0.75rem', marginBottom: '1.5rem' }}>
  <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '0.75rem' }}> Autres types de signalement</h3>
+ <p style={{ margin: '0 0 .75rem', fontSize: '.8rem', color: 'var(--text-secondary)' }}>En cas de danger immédiat, appelez le <a href="tel:17">17</a> ou le <a href="tel:112">112</a>.</p>
  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
  {[
- { label: 'Propos haineux sur internet', url: 'https://www.internet-signalement.gouv.fr', desc: 'Plateforme PHAROS (Police nationale)' },
- { label: 'Discrimination dans l\'emploi', url: 'https://www.defenseurdesdroits.fr/fr/saisir-le-defenseur-des-droits', desc: 'Défenseur des Droits (gratuit)' },
- { label: 'Acte islamophobe (physique ou verbal)', url: 'https://www.islamophobie.net', desc: 'CCIF - Documentation et suivi' },
- { label: 'Plainte pénale', url: 'https://www.service-public.fr/particuliers/vosdroits/F1435', desc: 'Service-public.fr - Guide dépôt de plainte' },
+ { label: 'Propos haineux sur internet', url: 'https://internet-signalement.gouv.fr/etape/contenu', desc: 'Plateforme PHAROS (Police nationale)' },
+ { label: 'Discrimination vécue', url: 'https://www.defenseurdesdroits.fr/antidiscriminationsfr-39-28-494', desc: 'Défenseur des droits : orientation gratuite au 39 28' },
+ { label: 'Question de déontologie journalistique', url: 'https://cdjm.org/saisir-le-conseil/', desc: 'CDJM : conditions et formulaire de saisine' },
+ { label: 'Plainte pénale', url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1435', desc: 'Service-public.fr - Guide dépôt de plainte' },
  ].map(item => (
  <div key={item.url} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
  <div>
@@ -656,7 +702,7 @@ export default function JusticePage() {
  <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
  Gardez ce lien en favoris pour signaler rapidement la prochaine fois.
  </p>
- <a href="https://www.arcom.fr/nous-contacter/adresser-une-plainte" target="_blank" rel="noopener noreferrer"
+ <a href="https://www.arcom.fr/signaler-ou-alerter/programme-publicite" target="_blank" rel="noopener noreferrer"
  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', backgroundColor: '#ef4444', color: 'white', padding: '0.65rem 1.5rem', borderRadius: '0.5rem', fontSize: '0.9rem', fontWeight: 700, textDecoration: 'none' }}>
  Signaler à l'ARCOM <ExternalLink size={14} />
  </a>
