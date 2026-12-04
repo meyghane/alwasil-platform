@@ -20,6 +20,7 @@ export async function getHomeMapPins(): Promise<MapPin[]> {
   const links = await Promise.all([
    rows.some(row => row.category === 'event') ? getPublicListingLinks('event') : Promise.resolve({} as Record<string,string>),
    rows.some(row => row.category === 'library') ? getPublicListingLinks('library') : Promise.resolve({} as Record<string,string>),
+   rows.some(row => row.category === 'solidarity') ? getPublicListingLinks('solidarity') : Promise.resolve({} as Record<string,string>),
   ]);
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const pins: MapPin[] = [];
@@ -46,8 +47,8 @@ export async function getHomeMapPins(): Promise<MapPin[]> {
     const end = normalizeEventDate(raw.endDate ?? raw.dateEnd ?? row.end) ?? start;
     if (start && end && end >= today) push('events', links[0][row.id], new Date(start + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }));
    } else if (row.category === 'pool' && sub === 'piscine') push('pools', '/piscines', 'Conditions d’accès : consulter la fiche.');
-   else if (row.category === 'solidarity' && sub === 'initiative' && raw.type === 'maraude') push('maraudes', '/solidarity#maraudes');
-   else if (row.category === 'solidarity' && sub === 'association') push('associations', '/solidarity#associations');
+   else if (row.category === 'solidarity' && sub === 'initiative' && raw.type === 'maraude') push('maraudes', links[2][row.id] ?? '/solidarity#maraudes');
+   else if (row.category === 'solidarity' && sub === 'association') push('associations', links[2][row.id] ?? '/solidarity#associations');
    else if (row.category === 'library' && links[1][row.id]) push('libraries', links[1][row.id]);
    else if (row.category === 'health' && (sub === 'psy' || sub === 'medical') && raw.verified === true) push('health', '/sante');
    else if (row.category === 'justice' && sub === 'legal_resource') push('justice', '/justice');
