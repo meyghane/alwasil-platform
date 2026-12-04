@@ -1,6 +1,9 @@
 import { MetadataRoute } from 'next';
 import { getHajjPackages } from '@/lib/db-queries';
+import { getPublicListingSitemapEntries } from '@/lib/public-listing-details';
 import { articles } from '@/data/blog-articles';
+
+export const revalidate = 300;
 
 const BASE_URL = 'https://al-wasil.fr';
 
@@ -26,9 +29,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
  { url: '/annonceurs', priority: 0.6, changeFrequency: 'monthly' as const },
  ];
 
- const offers = await getHajjPackages();
+ const [offers, listings] = await Promise.all([getHajjPackages(), getPublicListingSitemapEntries()]);
  const blogRoutes = articles.map(article => ({ url: `/blog/${article.slug}`, priority: 0.65, changeFrequency: 'monthly' as const, lastModified: article.lastUpdated }));
- return [...routes, ...blogRoutes, ...offers.map(offer => ({ url: `/hajj/offres/${encodeURIComponent(offer.id)}`, priority: 0.75, changeFrequency: 'weekly' as const, lastModified: offer.lastVerifiedAt }))].map(route => {
+ const existingEntries = [...routes, ...blogRoutes, ...offers.map(offer => ({ url: `/hajj/offres/${encodeURIComponent(offer.id)}`, priority: 0.75, changeFrequency: 'weekly' as const, lastModified: offer.lastVerifiedAt }))].map(route => {
  const sitemapEntry = {
   url: `${BASE_URL}${route.url}`,
   changeFrequency: route.changeFrequency,
@@ -36,4 +39,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
  };
  return route.lastModified ? { ...sitemapEntry, lastModified: route.lastModified } : sitemapEntry;
  });
+ return [...existingEntries, ...listings];
 }

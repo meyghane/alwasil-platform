@@ -16,7 +16,7 @@ import {
 import DeptFilter from '@/components/DeptFilter';
 import PageHeader from '@/components/PageHeader';
 
-type LibrairiesClientProps = { librairies: Librairie[] };
+type LibrairiesClientProps = { librairies: Librairie[]; detailLinks: Record<string, string> };
 
 const TYPE_FILTERS: { key: LibrairieType | 'all'; label: string; icon: LucideIcon }[] = [
  { key: 'all', label: 'Toutes', icon: Globe },
@@ -46,7 +46,7 @@ const getMapsUrl = (lib: Librairie) => {
  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 };
 
-export default function LibrairiesClient({ librairies }: LibrairiesClientProps) {
+export default function LibrairiesClient({ librairies, detailLinks }: LibrairiesClientProps) {
  const [search, setSearch] = useState('');
  const [typeFilter, setTypeFilter] = useState<LibrairieType | 'all'>('all');
  const [specialiteFilter, setSpecialiteFilter] = useState<LibrairieSpecialite | 'all'>('all');
@@ -161,7 +161,7 @@ export default function LibrairiesClient({ librairies }: LibrairiesClientProps) 
  </span>
  )}
  </div>
- <h3 style={{ fontWeight: 700, fontSize: '1rem', lineHeight: 1.2, marginBottom: '0.2rem' }}>{lib.name}</h3>
+ <h3 style={{ fontWeight: 700, fontSize: '1rem', lineHeight: 1.2, marginBottom: '0.2rem' }}>{detailLinks[lib.id] ? <Link href={detailLinks[lib.id]} style={{ color: '#543398', textDecoration: 'underline', textUnderlineOffset: 3 }}>{lib.name}</Link> : lib.name}</h3>
  {lib.rating && (
  <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem' }}>
  <Star size={12} fill="#f59e0b" color="#f59e0b" />

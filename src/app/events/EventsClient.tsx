@@ -12,7 +12,7 @@ import {
 import DeptFilter from '@/components/DeptFilter';
 import PageHeader from '@/components/PageHeader';
 
-type EventsClientProps = { events: Event[] };
+type EventsClientProps = { events: Event[]; detailLinks: Record<string, string> };
 
 const CATEGORIES: { key: EventCategory | 'all'; label: string }[] = [
  { key: 'all', label: 'Tout' },
@@ -34,7 +34,7 @@ function isUpcoming(iso: string, endDate?: string): boolean {
  return new Date(`${eventDay}T23:59:59`) >= new Date();
 }
 
-export default function EventsClient({ events }: EventsClientProps) {
+export default function EventsClient({ events, detailLinks }: EventsClientProps) {
  const [search, setSearch] = useState('');
  const [selectedDept, setSelectedDept] = useState('Tout');
  const [selectedCategory, setSelectedCategory] = useState<EventCategory | 'all'>('all');
@@ -150,7 +150,7 @@ export default function EventsClient({ events }: EventsClientProps) {
  ) : (
  <div className="directory-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
  {sorted.map(ev => (
- <EventCard key={ev.id} event={ev} />
+ <EventCard key={ev.id} event={ev} detailUrl={detailLinks[ev.id]} />
  ))}
  </div>
  )}
@@ -183,7 +183,7 @@ export default function EventsClient({ events }: EventsClientProps) {
  );
 }
 
-function EventCard({ event }: { event: Event }) {
+function EventCard({ event, detailUrl }: { event: Event; detailUrl?: string }) {
  const color = EVENT_CATEGORY_COLORS[event.category];
  const fallbackImage = {
   conference: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=900&q=80',
@@ -265,7 +265,7 @@ function EventCard({ event }: { event: Event }) {
  {/* Corps */}
  <div style={{ padding: '0.75rem 1.1rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: 0, color: '#080808', lineHeight: 1.35 }}>
- {event.title}
+ {detailUrl ? <Link href={detailUrl} style={{ color: '#543398', textDecoration: 'underline', textUnderlineOffset: 3 }}>{event.title}</Link> : event.title}
  </h3>
 
  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>

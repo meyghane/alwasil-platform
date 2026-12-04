@@ -1,9 +1,10 @@
 import { getLibrairies } from '@/lib/db-queries';
+import { getPublicListingLinks } from '@/lib/public-listing-details';
 import LibrairiesClient from './LibrairiesClient';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Librairies arabes et musulmanes | Al-Wasil',
+  title: 'Librairies arabes et musulmanes',
   description: 'Trouvez une librairie arabe ou musulmane par ville, département et spécialité : Coran, livres islamiques, langue arabe et jeunesse. Vérifiez les informations avant de vous déplacer.',
   alternates: { canonical: 'https://al-wasil.fr/librairies' },
   openGraph: { title: 'Librairies arabes et musulmanes | Al-Wasil', description: 'Trouvez une librairie par ville, département et spécialité.', url: 'https://al-wasil.fr/librairies', type: 'website' },
@@ -14,6 +15,6 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function LibrairiesPage() {
-  const librairies = await getLibrairies();
-  return <LibrairiesClient librairies={librairies} />;
+  const [librairies, detailLinks] = await Promise.all([getLibrairies(), getPublicListingLinks('library')]);
+  return <LibrairiesClient librairies={librairies} detailLinks={detailLinks} />;
 }
