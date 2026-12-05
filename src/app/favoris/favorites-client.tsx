@@ -2,7 +2,9 @@
 import Link from 'next/link';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Heart } from 'lucide-react';
-import { favoriteSnapshot, readFavoriteIds, subscribeFavorites, writeFavorite } from './storage';
+import { favoriteSnapshot, readFavoriteIds, subscribeFavorites } from './storage';
+
+import { setFavorite, useFavoriteAccount } from './account-client';
 
 const serverSnapshot = () => '[]';
 const categories = new Map([
@@ -11,7 +13,9 @@ const categories = new Map([
 ]);
 
 function useSnapshot() {
-  return useSyncExternalStore(subscribeFavorites, favoriteSnapshot, serverSnapshot);
+  const local = useSyncExternalStore(subscribeFavorites, favoriteSnapshot, serverSnapshot);
+  const account = useFavoriteAccount();
+  return account.status === 'connected' ? JSON.stringify(account.ids) : local;
 }
 
 export function FavoriteButton({ id }: { id: string }) {
@@ -19,7 +23,7 @@ export function FavoriteButton({ id }: { id: string }) {
   const saved = readFavoriteIds(snapshot).includes(id.toLowerCase());
   const [message, setMessage] = useState('');
   return <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', marginBlock: '1rem' }}>
-    <button type="button" aria-pressed={saved} onClick={() => setMessage(writeFavorite(id, !saved) ?? '')}
+    <button type="button" aria-pressed={saved} onClick={async () => setMessage(await setFavorite(id, !saved) ?? '')}
       style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', minHeight: 44, padding: '0.5rem 1rem', font: 'inherit', fontWeight: 700, color: '#36216C', background: saved ? '#ECFF58' : 'white', border: '2px solid #7652CA', borderRadius: 10, cursor: 'pointer' }}>
       <Heart size={17} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
       {saved ? 'Retirer des favoris' : 'Ajouter aux favoris'}
@@ -64,7 +68,7 @@ export function FavoritesList() {
     <ul style={{ padding: 0, display: 'grid', gap: '0.75rem', listStyle: 'none' }}>
       {result.rows.map(row => <li key={row.id} style={{ border: '1px solid #DCD0F1', padding: '0.75rem 1rem', borderRadius: 12, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <div>{row.title ? <><Link href={row.path ?? '/'} prefetch={false}>{row.title}</Link><br /><small>{categories.get(row.categoryPath ?? '')}</small></> : 'Fiche indisponible pour le moment'}</div>
-        <button type="button" onClick={() => setMessage(writeFavorite(row.id, false) ?? '')}
+        <button type="button" onClick={async () => setMessage(await setFavorite(row.id, false) ?? '')}
           style={{ minHeight: 44, border: '1px solid #7652CA', borderRadius: 8, padding: '0.25rem 0.65rem', font: 'inherit', cursor: 'pointer', background: 'white' }}
           aria-label={row.title ? 'Retirer « ' + row.title + ' » des favoris' : 'Retirer cette fiche indisponible'}>Retirer</button>
       </li>)}
