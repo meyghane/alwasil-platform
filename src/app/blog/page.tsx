@@ -13,7 +13,11 @@ const CAT_COLORS: Record<string, string> = {
  'Communauté': '#543398',
 };
 
-const articles = [
+type BlogCard = {
+ slug: string; title: string; category: string; date: string; readTime: string;
+ excerpt: string; tags: string[]; featured: boolean; image?: string; imageAlt?: string;
+};
+const articles: BlogCard[] = [
  ...weeklyAgendas.map(edition => ({
   slug: agendaIssuePath(edition.week).replace(/^\/blog\//, ''), title: edition.title, category: 'Événements',
   date: edition.issued, readTime: edition.readTime, excerpt: edition.excerpt, tags: edition.tags,
