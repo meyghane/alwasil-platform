@@ -88,9 +88,9 @@ const ports = (overrides: Partial<AgentPorts> = {}): AgentPorts => ({ sources:as
 test('pipeline publie puis confirme la récupération publique', async () => {
   const report=await runAgents(ports(),now,'test-run',0); assert.equal(report.published,1); assert.equal(report.found,1);
 });
-test('erreur Vercel / visibilité : rollback et aucun faux publié', async () => {
+test('absence publique prouvée : rollback et aucun faux publié', async () => {
   let rolledBack=false;
-  const report=await runAgents(ports({verifyPublic:async()=>{throw new Error('Vercel unavailable');},rollback:async()=>{rolledBack=true;}}),now,'test-run',0);
+  const report=await runAgents(ports({verifyPublic:async()=>false,rollback:async()=>{rolledBack=true;}}),now,'test-run',0);
   assert.equal(report.published,0); assert.equal(report.deferred,1); assert.equal(rolledBack,true);
 });
 test('erreur Neon enregistrée sans faux résultat', async () => {
@@ -110,4 +110,17 @@ test('sécurité : adresses internes et permissions admin', () => {
   for (const address of ['127.0.0.1','10.0.0.1','169.254.169.254','172.16.0.1','::1','fd00::1']) assert.equal(publicAddress(address),false);
   assert.equal(publicAddress('8.8.8.8'),true);
   assert.equal(adminActionAllowed(false,'archive'),false); assert.equal(adminActionAllowed(true,'delete'),false); assert.equal(adminActionAllowed(true,'archive'),true);
+});
+
+test('visibilité indéterminée : ne retire pas la fiche', async () => {
+  let reviewed = false;
+  const report = await runAgents(ports({
+    verifyPublic: async () => { throw new Error('Vercel unavailable'); },
+    rollback: async () => assert.fail('transport uncertainty must not unpublish'),
+    flagPublicationForReview: async () => { reviewed = true; },
+  }), now, 'test-unconfirmed', 0);
+  assert.equal(report.published, 0);
+  assert.equal(report.deferred, 1);
+  assert.equal(report.outcome, 'partial');
+  assert.equal(reviewed, true);
 });

@@ -52,19 +52,22 @@ export type RecordData = {
 export type Assessment = { decision: 'automatic' | 'deferred' | 'blocked'; confidence: 'high' | 'medium' | 'low'; reasons: string[] };
 export type RunMetrics = {
   groundingRequests: number;
+  groundingSucceeded: number;
   searchQueries: number;
   pagesAttempted: number;
   pagesFetched: number;
+  officialPagesVerified: number;
   candidates: number;
   writes: number;
   visiblePublications: number;
 };
-export type DiscoveryCursor = { start: number; next: number; completedSlots: number; totalSlots: number };
+export type DiscoveryCursor = { start: number; next: number; attemptedSlots: number; completedSlots: number; totalSlots: number };
 export type RunReport = {
   id: string; startedAt: string; zones: string[]; categories: string[]; sources: string[];
   added: number; rejectionReasons: string[]; found: number; published: number; corrected: number;
   duplicates: number; rejected: number; archived: number; deferred: number; errors: string[];
   quotaReached: boolean; uncovered: string[]; actions: string[];
+  outcome: 'published' | 'empty' | 'no_work' | 'partial' | 'failed';
   metrics: RunMetrics; cursor: DiscoveryCursor;
 };
 export const AGENTS = {
