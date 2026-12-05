@@ -69,7 +69,7 @@ export default function EducationClient({ instituts: imported, locations, listin
  const [search, setSearch] = useState('');
  const [selectedCourse, setSelectedCourse] = useState<CourseType | 'all'>('all');
  const [selectedType, setSelectedType] = useState<'all' | 'institut' | 'mosquee'>('all');
- const [selectedDept, setSelectedDept] = useState(initialDepartment);
+ const [selectedDept, setSelectedDept] = useState<string>(initialDepartment);
  const [showFilters, setShowFilters] = useState(false);
 
  const deptCounts: Record<string, number> = {};
