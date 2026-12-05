@@ -1,0 +1,27 @@
+.shell { max-width: 1120px; padding: 1.65rem 1rem 3rem; }
+.hero { background: #f5f3f8; padding: clamp(2.2rem,6vw,4.6rem) 0; color: #080808; }
+.heroInner { max-width:1120px; padding-inline:1rem; }
+.kicker { margin: 0 0 .75rem; color:#543398; font-size:.75rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+.heroTitle { margin: 0; font-size:clamp(2rem,7.1vw,5.25rem); font-weight:800; line-height:1; letter-spacing:-.075em; overflow-wrap:anywhere; }
+.heroTitle mark,.dayTitle mark { display:inline; color:#080808; background:#ecff58; padding:0 .14em; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+.heroText { color:#45404b; max-width:34rem; margin:.9rem 0 0; line-height:1.55; }
+.day { background:#f5f3f8; border:1px solid #e8e1f3; border-radius:24px; padding:clamp(.85rem,3vw,1.7rem); margin:0 0 1.2rem; min-width:0; scroll-margin-top:6rem; }
+.day:nth-of-type(even) { background:#fff; }
+.dayHead { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:.65rem; margin-bottom:.95rem; }
+.dayTitle { color:#080808; font-size:clamp(1.7rem,5vw,3.8rem); margin:0; line-height:1.03; font-weight:800; letter-spacing:-.065em; overflow-wrap:anywhere; }
+.day:nth-of-type(even) .dayTitle mark { background:#7652ca; color:#fff; }
+.dayCount { margin:0; font-size:.85rem; font-weight:650; color:#45404b; }
+.list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.9rem; }
+.item { min-width:0; display:grid; }
+.item[hidden] { display:none; }
+.toggle { border:1px solid #7652ca; border-radius:999px; background:white; color:#543398; font:inherit; font-size:.85rem; font-weight:750; min-height:44px; padding:.45rem 1rem; cursor:pointer; }
+.toggle:focus-visible { outline:3px solid #513399; outline-offset:3px; }
+@media (max-width: 850px) { .list {grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media (max-width: 570px) {
+ .shell { padding-inline:.75rem; }
+ .heroInner { padding-inline:.95rem; }
+ .day { border-radius:18px; }
+ .list { grid-template-columns:minmax(0,1fr); }
+ .rail { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:min(86%,320px); overflow-x:auto; scroll-snap-type:x proximity; padding-bottom:.4rem; }
+ .rail > .item { scroll-snap-align:start; }
+}

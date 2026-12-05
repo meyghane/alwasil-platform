@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Search, Calendar, MapPin, Clock, ExternalLink, User, Star, Monitor, Shuffle, Navigation } from 'lucide-react';
 import {
@@ -12,10 +12,11 @@ import {
 import NearbyFilter, { NearbyDistance, useNearby } from '@/components/NearbyFilter';
 import type { NearbyLocations } from '@/lib/nearby';
 import DeptFilter from '@/components/DeptFilter';
-import PageHeader from '@/components/PageHeader';
+import { agendaGroups, dateParts, eventBounds, eventWindow, headingFor, parisDay, type DateFilter } from './agendaDates';
+import styles from './agenda.module.css';
 import { publicEventPrice } from '@/lib/public-event-price';
 
-type EventsClientProps = { events: Event[]; detailLinks: Record<string, string>; locations: NearbyLocations };
+type EventsClientProps = { events: Event[]; detailLinks: Record<string, string>; locations: NearbyLocations; initialDay: string };
 
 const CATEGORIES: { key: EventCategory | 'all'; label: string }[] = [
  { key: 'all', label: 'Tout' },
@@ -27,88 +28,57 @@ const CATEGORIES: { key: EventCategory | 'all'; label: string }[] = [
  { key: 'jeunesse', label: 'Jeunesse' },
  { key: 'collecte', label: 'Collecte' },
 ];
-type DateFilter = 'all' | 'today' | 'weekend' | 'week';
 const DATE_FILTERS: [DateFilter, string][] = [
  ['all','Toutes les dates'], ['today','Aujourd’hui'], ['weekend','Ce week-end'], ['week','7 prochains jours'],
 ];
 
-function eventWindow(filter: DateFilter, now = new Date()): [string, string] | null {
- if (filter === 'all') return null;
- const parts = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
- const part = (key: 'year' | 'month' | 'day') => Number(parts.find(p => p.type === key)?.value);
- const d = new Date(Date.UTC(part('year'), part('month') - 1, part('day')));
- const add = (days: number) => new Date(d.getTime() + days * 86400000).toISOString().slice(0, 10);
- if (filter === 'today') return [add(0), add(0)];
- if (filter === 'week') return [add(0), add(6)];
- const day = d.getUTCDay();
- const toSaturday = day === 0 ? 0 : (6 - day);
- return [add(toSaturday), add(day === 0 ? 0 : toSaturday + 1)];
-}
 
-function formatDate(iso: string): string {
- const d = new Date(iso);
- return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-}
+const PREVIEW_COUNT = 3;
 
-function isUpcoming(iso: string, endDate?: string): boolean {
- const eventDay = (endDate ?? iso).match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? (endDate ?? iso);
- return new Date(`${eventDay}T23:59:59`) >= new Date();
-}
-
-export default function EventsClient({ events, detailLinks, locations }: EventsClientProps) {
+export default function EventsClient({ events, detailLinks, locations, initialDay }: EventsClientProps) {
  const nearby = useNearby(locations);
  const [search, setSearch] = useState('');
  const [dateFilter, setDateFilter] = useState<DateFilter>('all');
- const window = eventWindow(dateFilter);
+ const [today, setToday] = useState(initialDay);
+ useEffect(() => {
+  const updateDay = () => setToday(parisDay(new Date()));
+  updateDay();
+  const timer = window.setInterval(updateDay, 30_000);
+  document.addEventListener('visibilitychange', updateDay);
+  return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', updateDay); };
+ }, []);
+ const period = eventWindow(dateFilter, today);
  const [selectedDept, setSelectedDept] = useState('Tout');
  const [selectedCategory, setSelectedCategory] = useState<EventCategory | 'all'>('all');
 
- // Compteurs par département
+ const upcoming = events.filter(event => {
+  const bounds = eventBounds(event);
+  return bounds && bounds[1] >= today;
+ });
  const deptCounts: Record<string, number> = {};
- events.filter(e => isUpcoming(e.date, e.endDate)).forEach(e => {
- deptCounts[e.department] = (deptCounts[e.department] ?? 0) + 1;
+ upcoming.forEach(e => {
+  deptCounts[e.department] = (deptCounts[e.department] ?? 0) + 1;
  });
-
- const filtered = events.filter(ev => {
- const q = search.toLowerCase();
- const matchSearch = !q ||
- ev.title.toLowerCase().includes(q) ||
- ev.city.toLowerCase().includes(q) ||
- ev.organizer.toLowerCase().includes(q) ||
- (Array.isArray(ev.tags) ? ev.tags : []).some(t => typeof t === 'string' && t.toLowerCase().includes(q));
- const matchDept = selectedDept === 'Tout' || ev.department === selectedDept;
- const matchCat = selectedCategory === 'all' || ev.category === selectedCategory;
- // getEvents ne renvoie que les fiches Neon approuvées et les anciennes fiches
- // statiques explicitement vérifiées. Les nouvelles fiches validées doivent
- // donc rester visibles sans dépendre d'une liste blanche historique.
- const matchTime = isUpcoming(ev.date, ev.endDate);
- const date = ev.date.slice(0, 10);
- const end = (ev.endDate || ev.date).slice(0, 10);
- const matchWindow = window === null || (date <= window[1] && end >= window[0]);
- return matchSearch && matchDept && matchCat && matchTime && matchWindow && nearby.includes(ev.id);
+ const q = search.trim().toLocaleLowerCase('fr-FR');
+ const filtered = upcoming.filter(ev => {
+  const matchSearch = !q || [ev.title, ev.city, ev.organizer, ...(Array.isArray(ev.tags) ? ev.tags : [])]
+   .some(value => typeof value === 'string' && value.toLocaleLowerCase('fr-FR').includes(q));
+  return matchSearch && (selectedDept === 'Tout' || ev.department === selectedDept)
+   && (selectedCategory === 'all' || ev.category === selectedCategory) && nearby.includes(ev.id);
  });
-
- const sorted = [...filtered].sort((a, b) => nearby.compare(a.id, b.id) || new Date(a.date).getTime() - new Date(b.date).getTime());
- const upcoming = events.filter(event => isUpcoming(event.date, event.endDate));
-
- const grouped: Record<string, Event[]> = {};
- sorted.forEach(ev => {
- const key = ev.date;
- if (!grouped[key]) grouped[key] = [];
- grouped[key].push(ev);
- });
+ const dates = agendaGroups(filtered, today, period, nearby.active ? (a,b) => nearby.compare(a.id,b.id) : undefined);
+ const resultCount = new Set(dates.flatMap(day => day.items.map(event => event.id))).size;
 
  return (
  <div style={{ backgroundColor: '#ffffff', minHeight: '100vh' }}>
- <PageHeader
- title="Événements musulmans en France"
- titleAr="لِقَاء"
- description="L'agenda communautaire : conférences, séminaires, et rencontres en France."
- color="#7652CA"
- emoji=""
- />
-
- <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1000px' }}>
+ <header className={styles.hero}>
+  <div className={`container ${styles.heroInner}`}>
+   <p className={styles.kicker}>Sortir · apprendre · se retrouver</p>
+   <h1 className={styles.heroTitle}>Agenda des<br/><mark>événements musulmans</mark></h1>
+   <p className={styles.heroText}>Conférences, ateliers et rencontres près de chez toi ou en ligne. Parcours les dates ou filtre selon tes envies.</p>
+  </div>
+ </header>
+ <div className={`container ${styles.shell}`}>
 
  <p style={{ margin: '0 0 1.25rem', color: '#57534e', fontSize: '.9rem', lineHeight: 1.6 }}>Retrouve les conférences, ateliers et rencontres à venir. Choisis une ville ou un département, puis ouvre la fiche pour vérifier la date, le lieu et l’inscription auprès de l’organisateur. Le <Link href="/blog/trouver-conference-evenement-musulman" style={{ color: '#6540b5', fontWeight: 700 }}>guide pour trouver une conférence ou un événement près de chez toi</Link> explique où chercher. Pour aider sur le terrain, découvre aussi les <Link href="/solidarity#maraudes" style={{ color: '#6540b5', fontWeight: 700 }}>maraudes et équipes bénévoles</Link>.</p>
 
@@ -127,6 +97,7 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
  <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#a8a29e' }} />
  <input
  type="text"
+ aria-label="Rechercher un événement"
  placeholder="Ville, organisateur, mot-clé..."
  value={search}
  onChange={e => setSearch(e.target.value)}
@@ -153,7 +124,7 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
  const isActive = selectedCategory === cat.key;
  return (
  <button
- key={cat.key} data-aw-filter="category"
+ key={cat.key} type="button" aria-pressed={isActive} data-aw-filter="category"
  onClick={() => setSelectedCategory(cat.key)}
  style={{
  padding: '0.4rem 0.8rem',
@@ -174,21 +145,18 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
  </div>
  </div>
 
- {/* Results - grille 3 colonnes */}
- {sorted.length === 0 && !search.trim() && !nearby.active && <i hidden data-aw-results-empty="" />}
-  {sorted.length === 0 ? (
- <div style={{ textAlign: 'center', padding: '5rem 0', color: '#a8a29e' }}>
- <Calendar size={48} style={{ margin: '0 auto 1.5rem', opacity: 0.2 }} />
- <p style={{ fontSize: '1.1rem', fontWeight: 500 }}>{nearby.active ? 'Aucun événement géolocalisé dans ce rayon' : 'Aucun événement trouvé'}</p>
- <p style={{ fontSize: '0.9rem', marginTop: '0.5rem' }}>Essayez de modifier vos filtres de recherche.</p>
- </div>
- ) : (
- <div className="directory-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
- {sorted.map(ev => (
- <EventCard key={ev.id} event={ev} detailUrl={detailLinks[ev.id]} distance={nearby.distance(ev.id)} />
- ))}
- </div>
- )}
+ {/* Agenda, chronologique même quand les résultats sont filtrés autour de soi. */}
+ <p aria-live="polite" style={{ fontSize: '.86rem', color:'#57534e', margin: '0 0 .85rem' }}>
+  {resultCount} événement{resultCount > 1 ? 's' : ''}
+ </p>
+ {dates.length === 0 && !search.trim() && !nearby.active && <i hidden data-aw-results-empty="" />}
+ {dates.length === 0 ? (
+  <div style={{ textAlign: 'center', padding: '4rem 0', color: '#57534e' }}>
+   <Calendar aria-hidden size={40} style={{ margin: '0 auto 1rem' }} />
+   <p>{nearby.active ? 'Aucun événement géolocalisé dans ce rayon' : 'Aucun événement pour ces filtres'}</p>
+   <p>Essaie une autre date, un autre département ou un autre rayon.</p>
+  </div>
+ ) : dates.map(({day,items}) => <AgendaDay key={day} day={day} today={today} items={items} detailLinks={detailLinks} distance={nearby.distance}/>)}
 
  {/* CTA */}
  <div style={{
@@ -218,7 +186,30 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
  );
 }
 
-function EventCard({ event, detailUrl, distance }: { event: Event; detailUrl?: string; distance?: number }) {
+function AgendaDay({day,today,items,detailLinks,distance}: {day:string; today:string; items:Event[]; detailLinks:Record<string,string>; distance:(id:string)=>number|undefined}) {
+ const [expanded, setExpanded] = useState(false);
+ const heading = headingFor(day,today);
+ const limit = expanded ? items.length : PREVIEW_COUNT;
+ return <section className={styles.day} aria-labelledby={`agenda-title-${day}`} id={`jour-${day}`}>
+  <div className={styles.dayHead}>
+   <div>
+    {day === today && <p className={styles.kicker}>Aujourd’hui</p>}
+    <h2 className={styles.dayTitle} id={`agenda-title-${day}`}><mark><time dateTime={day}>{heading}</time></mark></h2>
+   </div>
+   <div style={{ display:'flex', alignItems:'center', flexWrap:'wrap', gap:'.7rem' }}>
+    <p className={styles.dayCount}>{items.length} événement{items.length > 1 ? 's' : ''}</p>
+    {items.length > PREVIEW_COUNT && <button className={styles.toggle} type="button" aria-expanded={expanded} aria-controls={`agenda-cards-${day}`} aria-label={`${expanded ? 'Replier les événements' : 'Voir tous les événements'} du ${heading.toLocaleLowerCase('fr-FR')}`} onClick={() => setExpanded(value => !value)}>{expanded ? 'Voir moins' : 'Voir plus'}</button>}
+   </div>
+  </div>
+  <div id={`agenda-cards-${day}`} className={`${styles.list} ${!expanded && items.length > 1 ? styles.rail : ''}`}>
+   {items.map((ev,i) => <div key={ev.id} className={styles.item} hidden={i >= limit}>
+    <EventCard event={ev} day={day} detailUrl={detailLinks[ev.id]} distance={distance(ev.id)} />
+   </div>)}
+  </div>
+ </section>;
+}
+
+function EventCard({ event, day, detailUrl, distance }: { event: Event; day: string; detailUrl?: string; distance?: number }) {
  const color = EVENT_CATEGORY_COLORS[event.category];
  const fallbackImage = {
   conference: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=900&q=80',
@@ -234,14 +225,13 @@ function EventCard({ event, detailUrl, distance }: { event: Event; detailUrl?: s
  // Neon peut renvoyer imageUrl vide : seule une URL non vide remplace
  // l’illustration générique de la catégorie.
  const imageUrl = event.imageUrl?.trim() || fallbackImage;
- const past = !isUpcoming(event.date);
  const price = publicEventPrice(event.price, event.isFree);
  const address = event.format === 'presentiel' || event.format === 'hybride' ? event.address?.trim() : undefined;
  const mapUrl = address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address) : undefined;
  const actionStyle: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: '.35rem', backgroundColor: '#080808', color: 'white', padding: '.5rem .875rem', borderRadius: '8px', fontSize: '.78rem', fontWeight: 700, textDecoration: 'none' };
- const d = new Date(event.date);
- const dayNum = d.toLocaleDateString('fr-FR', { day: 'numeric' });
- const monthStr = d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '');
+ const displayDay = dateParts(day);
+ const bounds = eventBounds(event);
+ const multiDay = bounds && bounds[1] > bounds[0] ? bounds : null;
 
  return (
  <div data-item-id={event.id} style={{
@@ -253,7 +243,6 @@ function EventCard({ event, detailUrl, distance }: { event: Event; detailUrl?: s
  display: 'flex',
  flexDirection: 'column',
  boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
- opacity: past ? 0.6 : 1,
  }}>
  <div style={{ height: 150, background: `linear-gradient(180deg, transparent 35%, ${color}cc 100%), url(${imageUrl}) center/cover`, position: 'relative' }}>
   <span style={{ position: 'absolute', left: '0.9rem', bottom: '0.7rem', color: 'white', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>{event.organizer}</span>
@@ -287,15 +276,15 @@ function EventCard({ event, detailUrl, distance }: { event: Event; detailUrl?: s
  backgroundColor: color, display: 'flex', flexDirection: 'column',
  alignItems: 'center', justifyContent: 'center',
  }}>
- <span style={{ color: 'white', fontSize: '1rem', fontWeight: 800, lineHeight: 1 }}>{dayNum}</span>
- <span style={{ color: 'white', fontSize: '0.6rem', fontWeight: 600, textTransform: 'uppercase', opacity: 0.85 }}>{monthStr}</span>
+ <span style={{ color: 'white', fontSize: '1rem', fontWeight: 800, lineHeight: 1 }}>{displayDay.day}</span>
+ <span style={{ color: 'white', fontSize: '0.6rem', fontWeight: 600, textTransform: 'uppercase', opacity: 0.85 }}>{displayDay.month}</span>
  </div>
  <div>
  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#080808' }}>
- {event.timeStart}{event.timeEnd ? ` - ${event.timeEnd}` : ''}
+ {multiDay ? 'Événement sur plusieurs jours' : (event.timeStart || 'Horaire à vérifier')}{!multiDay && event.timeEnd ? ` - ${event.timeEnd}` : ''}
  </div>
  <div style={{ fontSize: '0.72rem', color: '#a8a29e', marginTop: '1px', textTransform: 'capitalize' }}>
- {d.toLocaleDateString('fr-FR', { weekday: 'long' })}
+ {multiDay ? `Du ${headingFor(multiDay[0],day)} au ${headingFor(multiDay[1],day)}` : displayDay.weekday}
  </div>
  </div>
  </div>
@@ -335,7 +324,7 @@ function EventCard({ event, detailUrl, distance }: { event: Event; detailUrl?: s
  {/* Footer */}
  <div style={{ padding: '0 1.1rem 1rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
  {price && <span style={{ fontSize: '.75rem', fontWeight: 700, color: price === 'Gratuit' ? '#7652CA' : '#b45309' }}>{price}</span>}
- {past ? <span style={{ fontSize: '.72rem', color: '#a8a29e' }}>Événement passé</span> : detailUrl ? (
+ {detailUrl ? (
  <Link href={detailUrl} style={actionStyle}>Voir la fiche</Link>
  ) : mapUrl ? (
  <a data-aw-action="directions" href={mapUrl} target="_blank" rel="noopener noreferrer" style={actionStyle}>Itinéraire <MapPin size={12} /></a>
