@@ -1,3 +1,4 @@
+import BeforeAfter from '@/components/home/BeforeAfter';
 import { ADVERTISER_PAGE_PUBLIC } from '@/lib/public-features';
 import HomeNearbyMap from '@/components/home/HomeNearbyMap';
 import { getHomeMapPins } from '@/lib/public-home-map';
@@ -229,6 +230,8 @@ export default async function Home() {
       {/* Les témoignages seront affichés après collecte et vérification réelles. */}
 
       {/* ─── COMMENT ÇA MARCHE ──────────────────────────────── */}
+      <BeforeAfter />
+
       <section className="how-it-works">
         <div className="how-it-works__head">
           <span>Comment ça marche</span>
