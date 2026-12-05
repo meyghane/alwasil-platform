@@ -64,7 +64,7 @@ function isPastOffer(pkg: PublicOmraOffer): boolean {
  return month < new Date().getMonth();
 }
 
-export default function HajjClient({ hajjPackages }: HajjClientProps) {
+export default function HajjClient({ hajjPackages, editorial }: HajjClientProps & { editorial?: import('react').ReactNode }) {
  const [tab, setTab] = useState<Tab>('packages');
  const [typeFilter, setTypeFilter] = useState<VoyageType | 'all'>('all');
  const [starsFilter, setStarsFilter] = useState<StarRating | 0>(0);
@@ -92,7 +92,7 @@ export default function HajjClient({ hajjPackages }: HajjClientProps) {
 
  return (
  <div>
- <PageHeader title="Hajj & Omra" titleAr="الحج والعمرة" description="Comparez les offres disponibles et contactez Al-Wasil pour demander une mise en relation avec l’agence concernée." color="#7652CA" emoji="" />
+ <PageHeader title="Hajj & Omra" titleAr="الحج والعمرة" description="Repérez des dates et des budgets pour votre Omra, ou consultez les démarches du Hajj 2027." color="#7652CA" emoji="" />
  <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1200px' }}>
 
  <section aria-labelledby="projet-omra-titre" style={{ background: '#f0ebfa', borderRadius: '1.25rem', padding: 'clamp(1rem, 3vw, 1.75rem)', marginBottom: '1.5rem' }}>
@@ -118,6 +118,8 @@ export default function HajjClient({ hajjPackages }: HajjClientProps) {
  {/* ─── COMPARATEUR PACKAGES ─── */}
  {tab === 'packages' && (
  <>
+ {editorial}
+ {currentPackages.length > 0 && <>
  {/* Filters */}
  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.875rem' }}>
  {TYPE_FILTERS.map(f => {
@@ -167,15 +169,9 @@ export default function HajjClient({ hajjPackages }: HajjClientProps) {
  <strong style={{ color: 'var(--text-primary)' }}>{sorted.length}</strong> offre{sorted.length > 1 ? 's' : ''} trouvée{sorted.length > 1 ? 's' : ''}
  </p>
 
- {typeFilter === 'hajj' && sorted.length === 0 && (
- <div style={{ marginBottom: '1.25rem', padding: '1rem 1.1rem', borderRadius: '0.75rem', border: '1px solid #7652CA55', backgroundColor: '#7652CA0d', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
- <strong style={{ color: '#543398' }}>Hajj 2027 : offres à venir.</strong>{' '}
- Pour le Hajj direct, utilisez le canal officiel <a href="https://hajj.nusuk.sa/" style={{ color: '#543398', textDecoration: 'underline' }}>Nusuk Hajj</a> pour vous inscrire et consulter les forfaits lorsqu’ils ouvrent.
- </div>
- )}
 
  {/* Package cards */}
- <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '1.25rem' }}>
+ <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: '1.25rem' }}>
  {sorted.map(pkg => {
  const typeColor = VOYAGE_TYPE_COLORS[pkg.type];
  const placesRatio = pkg.placesRestantes && pkg.places ? pkg.placesRestantes / pkg.places : 1;
@@ -286,6 +282,7 @@ export default function HajjClient({ hajjPackages }: HajjClientProps) {
  <p>Aucune offre ne correspond à vos critères.</p>
  </div>
  )}
+ </>}
  <section aria-labelledby="hajj-faq" style={{ marginTop: '2rem', maxWidth: '820px' }}>
   <h2 id="hajj-faq" style={{ fontSize: '1.35rem', marginBottom: '0.75rem' }}>Questions fréquentes</h2>
   {[
