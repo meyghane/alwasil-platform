@@ -22,8 +22,8 @@ jobs:
     env:
       CI: 'true'
       NEXT_TELEMETRY_DISABLED: '1'
-      # Non-secret, deliberately unreachable. No production service access.
-      DATABASE_URL: postgresql://ci:ci@localhost:1/ci
+      # Non-secret sentinel consumed by the CI-local empty-data fixture.
+      DATABASE_URL: postgresql://ci:ci@ci.example.invalid/ci
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,5 +40,9 @@ jobs:
           LINT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
-      - run: npm run test:smoke
+      - name: Build and verify public routes with CI fixture
+        env:
+          NODE_OPTIONS: --import=./scripts/ci-empty-neon.mjs
+        run: |
+          npm run build
+          npm run test:smoke
