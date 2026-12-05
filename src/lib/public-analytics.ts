@@ -3,11 +3,11 @@ export const TRACK_EVENT = 'alwasil:track';
 export const ANALYTICS_EVENT = 'alwasil:analytics-event';
 
 const listingCategories = ['event', 'institute', 'library'] as const;
-const pages = ['home', 'events', 'education', 'libraries', 'prayer_places', 'listing_event', 'listing_institute', 'listing_library'] as const;
+const pages = ['home', 'events', 'education', 'libraries', 'prayer_places', 'blog', 'pools', 'listing_event', 'listing_institute', 'listing_library'] as const;
 const sections = ['services', 'events', 'nearby_map'] as const;
 const actions = ['website', 'directions', 'register', 'programme', 'instagram', 'facebook', 'source'] as const;
 const filters = ['date', 'category', 'course', 'type', 'format', 'department', 'reset'] as const;
-const pinKinds = ['events', 'education', 'mosques', 'libraries', 'pools'] as const;
+export const pinKinds = ['events', 'education', 'mosques', 'libraries', 'pools'] as const;
 export type PublicPage = typeof pages[number];
 type ListingCategory = typeof listingCategories[number];
 
@@ -22,7 +22,10 @@ export function publicAnalyticsPage(pathname: string, listingCategory?: unknown)
     case '/education': return 'education';
     case '/librairies': return 'libraries';
     case '/lieux-priere': return 'prayer_places';
+    case '/blog': return 'blog';
+    case '/piscines': return 'pools';
     default:
+      if (pathname.startsWith('/blog/')) return 'blog';
       if (/^\/fiches\/[a-f0-9-]{36}\/[^/]+$/i.test(pathname) && member(listingCategories, listingCategory)) return `listing_${listingCategory}`;
   }
 }
