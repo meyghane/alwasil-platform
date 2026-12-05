@@ -55,13 +55,16 @@ export async function createUserToken(session: UserSession): Promise<string> {
 
 export async function verifyUserToken(token: string): Promise<UserSession | null> {
  if (SECRET.length < 32) return null;
- const [payload, sig] = token.split('.');
- if (!payload || !sig) return null;
+ if (token.length > 8192) return null;
+ const [payload, sig, unexpected] = token.split('.');
+ if (!payload || !sig || unexpected !== undefined || !/^[0-9a-f]{64}$/.test(sig)) return null;
  if (!(await verifySignature(payload, sig))) return null;
  try {
  const data = JSON.parse(atob(payload));
  if (!Number.isFinite(data.ts) || data.ts > Date.now() || Date.now() - data.ts > MAX_AGE * 1000 || !['admin','modo'].includes(data.role)) return null;
- return { id: data.id, email: data.email, role: data.role, name: data.name, permissions: data.permissions };
+ if (typeof data.id !== 'string' || typeof data.name !== 'string' || !normalEmail(data.email)) return null;
+ if (data.role === 'admin' && !trustedAdminEmail(data.email)) return null;
+ return { id: data.id, email: data.email, role: data.role, name: data.name, permissions: allowedPermissions(data.permissions) };
  } catch {
  return null;
  }
@@ -98,7 +101,9 @@ export function getModoAccountsFromEnv(): ModoAccount[] {
  try {
  const raw = process.env.MODO_ACCOUNTS;
  if (!raw) return [];
- return JSON.parse(raw) as ModoAccount[];
+ const accounts: unknown = JSON.parse(raw);
+ if (!Array.isArray(accounts)) return [];
+ return accounts.filter((entry): entry is ModoAccount => Boolean(entry && typeof entry.id === 'string' && normalEmail(entry.email) && typeof entry.name === 'string' && typeof entry.password === 'string' && ['admin', 'modo'].includes(entry.role) && typeof entry.actif === 'boolean'));
  } catch {
  return [];
  }
@@ -125,57 +130,65 @@ async function sha256(str: string): Promise<string> {
  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// ── Authentifier un utilisateur ──────────────────────────────────
-// Comptes permanents - hash SHA-256 uniquement (le mot de passe en clair n'est pas stocké)
-// Admin : al-wasil@hotmail.com / salamaleykoum
-// Modo test : test@gmail.com / test
+const permissions = new Set<Permission>(['all','piscine','events','mosquees','emploi','instituts','cagnottes','hajj','librairies','psy','hijama','roqya']);
+function allowedPermissions(values: unknown): Permission[] {
+ return Array.isArray(values) ? values.filter((x): x is Permission => typeof x === 'string' && permissions.has(x as Permission)) : [];
+}
+function normalEmail(value: unknown): string {
+ if (typeof value !== 'string') return '';
+ const email = value.trim().toLowerCase();
+ return email.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(email) ? email : '';
+}
+function trustedAdminEmail(value: string) {
+ const email = normalEmail(value);
+ return !!email && (email === normalEmail(process.env.ADMIN_EMAIL) ||
+  getModoAccountsFromEnv().some(account => account.actif && account.role === 'admin' && normalEmail(account.email) === email));
+}
+function safeEqual(a: string, b: string): boolean {
+ if (a.length !== b.length) return false;
+ let delta = 0;
+ for (let i = 0; i < a.length; i++) delta |= a.charCodeAt(i) ^ b.charCodeAt(i);
+ return delta === 0;
+}
+function passwordMatches(configured: string, password: string, hashed: string): boolean {
+ if (!configured) return false;
+ if (/^[0-9a-f]{64}$/i.test(configured)) return safeEqual(configured.toLowerCase(), hashed);
+ return safeEqual(configured, password);
+}
+
 export async function authenticateUser(email: string, password: string): Promise<UserSession | null> {
- if (SECRET.length < 32 || typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password || password.length > 1024) return null;
- email = email.trim().toLowerCase();
+ if (SECRET.length < 32 || typeof password !== 'string' || !password || password.length > 1024) return null;
+ email = normalEmail(email);
+ if (!email) return null;
  const hashed = await sha256(password);
-
- // 2. Admin depuis env vars (compatibilité ancienne config)
- if (email === process.env.ADMIN_EMAIL) {
- const adminPwd = process.env.ADMIN_PASSWORD || '';
- if (adminPwd && (password === adminPwd || hashed === adminPwd)) {
- return { id: 'admin', email, role: 'admin', name: 'Admin', permissions: ['all'] };
- }
+ if (email === normalEmail(process.env.ADMIN_EMAIL)) {
+  return passwordMatches(process.env.ADMIN_PASSWORD || '', password, hashed)
+   ? { id: 'admin', email, role: 'admin', name: 'Admin', permissions: ['all'] } : null;
  }
 
- // 2. Comptes modo depuis MODO_ACCOUNTS env var (test + fallback)
- const envAccounts = getModoAccountsFromEnv();
- const envUser = envAccounts.find(u =>
- u.email.trim().toLowerCase() === email && (u.password === password || u.password.toLowerCase() === hashed) && u.actif
- );
- if (envUser) {
- return { id: envUser.id, email: envUser.email, role: envUser.role, name: envUser.name, permissions: envUser.permissions };
- }
+ const envUser = getModoAccountsFromEnv().find(u => u.actif && normalEmail(u.email) === email && passwordMatches(u.password, password, hashed));
+ if (envUser) return { id: envUser.id, email, role: envUser.role, name: envUser.name, permissions: allowedPermissions(envUser.permissions) };
+ if (trustedAdminEmail(email)) return null;
 
- // 3. Comptes modo depuis Apps Script (Google Sheet "Comptes")
- // Envoie le hash SHA-256 - Apps Script ne voit jamais le mot de passe en clair
+ // A legacy provider may authenticate moderators, but never mint an administrator session.
  const url = process.env.APPS_SCRIPT_WEBHOOK_URL;
  if (url) {
- try {
- const res = await fetch(url, {
- method: 'POST',
- headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify({ action: 'login', email, password: hashed }),
- signal: AbortSignal.timeout(8000),
- });
- if (res.ok) {
- const data = await res.json();
- if (data.success && data.user) {
- return {
- id: data.user.id,
- email: data.user.email,
- role: data.user.role,
- name: data.user.name,
- permissions: data.user.permissions || ['all'],
- };
+  try {
+   const res = await fetch(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'login', email, password: hashed }),
+    cache: 'no-store', signal: AbortSignal.timeout(8000),
+   });
+   if (res.ok) {
+    const data = await res.json();
+    const user = data?.user;
+    if (data?.success === true && user?.role === 'modo' && typeof user.id === 'string' &&
+        typeof user.name === 'string' && normalEmail(user.email) === email) {
+     const permissions = allowedPermissions(user.permissions).filter(value => value !== 'all');
+     return { id: user.id, email, role: 'modo', name: user.name, permissions };
+    }
+   }
+  } catch { /* Provider unavailable; do not authenticate. */ }
  }
- }
- } catch { /* Apps Script indisponible */ }
- }
-
  return null;
 }
