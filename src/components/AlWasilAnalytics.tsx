@@ -29,8 +29,9 @@ function ship(payload: Record<string, string | number>) {
   }).catch(() => undefined);
 
   window.dispatchEvent(new CustomEvent(ANALYTICS_EVENT, { detail: { ...payload } }));
-  if (document.documentElement.dataset.alwasilGtm === 'on') {
-    (window as Window & { dataLayer?: unknown[] }).dataLayer?.push({ ...payload, event: 'aw_' + payload.event });
+  if (document.documentElement.dataset.alwasilGtm === 'on' && window.location.pathname === '/' && !window.location.search
+    && payload.page_group === 'home' && ['page_view', 'section_view', 'scroll_depth'].includes(String(payload.event))) {
+    (window as Window & { dataLayer?: unknown[] }).dataLayer?.push({ event: 'aw_' + payload.event });
   }
 }
 
@@ -57,10 +58,11 @@ export default function AlWasilAnalytics() {
 
     function start() {
       sectionObserver?.disconnect();
-      if (!hasConsent() || !page()) return;
+      const group = page();
+      if (!hasConsent() || !group) return;
       send({ event: 'page_view' }, 'view');
-      if (publicListingCategory(page()!)) send({ event: 'listing_open' }, 'listing');
-      if (page() !== 'home' || !('IntersectionObserver' in window)) return;
+      if (publicListingCategory(group)) send({ event: 'listing_open' }, 'listing');
+      if (group !== 'home' || !('IntersectionObserver' in window)) return;
       sectionObserver = new IntersectionObserver(entries => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
@@ -99,6 +101,13 @@ export default function AlWasilAnalytics() {
       else if (event.detail.event === 'filter_apply') send({ event: 'filter_apply', filter: event.detail.filter });
     }
 
+    const emptyResultObserver = new MutationObserver(() => {
+      if (document.querySelector('[data-aw-results-empty]')) send({ event: 'results_empty' }, 'empty');
+    });
+    if (page() === 'events' || page() === 'education') {
+      const container = document.querySelector('main');
+      if (container) emptyResultObserver.observe(container, { childList: true, subtree: true });
+    }
     start();
     document.addEventListener('click', interact, true);
     document.addEventListener(TRACK_EVENT, custom);
@@ -108,6 +117,7 @@ export default function AlWasilAnalytics() {
     window.addEventListener('scroll', scroll, { passive: true });
 
     return () => {
+      emptyResultObserver.disconnect();
       sectionObserver?.disconnect();
       window.cancelAnimationFrame(frame);
       document.removeEventListener('click', interact, true);
