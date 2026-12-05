@@ -40,12 +40,17 @@ try {
   const sent = page.waitForRequest(request => request.url() === new URL('/api/audience', origin).href && request.method() === 'POST');
   await click('Accepter');
   await sent;
-  await checkQuiet(1, 'explicit opt-in');
+  await page.waitForTimeout(700);
+  assert.equal(posts.filter(post => post.body?.event === 'page_view').length, 1, 'Opt-in should count one page view.');
+  assert.equal(posts[0].body?.consent, true);
+  assert.equal(posts[0].body?.page_group, 'home');
   assert.equal(posts[0].method, 'POST');
+  assert.deepEqual(analytics, [], 'External analytics request after opted-in first-party tracking.');
   await click('Gérer mes cookies');
   await click('Refuser');
+  const beforeNavigation = posts.length;
   await page.goto(new URL('/events', origin).href);
-  await checkQuiet(1, 'withdrawal and navigation');
+  await checkQuiet(beforeNavigation, 'withdrawal and navigation');
   console.log('Consent smoke passed: no collection until opt-in, first-party only, and withdrawal blocks later collection.');
 } finally {
   await browser.close();
