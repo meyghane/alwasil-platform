@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
 import { BookOpen, CalendarDays, HeartHandshake, MapPin } from 'lucide-react';
 import styles from './listing.module.css';
+import { FavoriteButton } from '../../../favoris/favorites-client';
 import { getPublicListingDetail } from '@/lib/public-listing-details';
 
 export const dynamic = 'force-dynamic';
@@ -66,6 +67,7 @@ export default async function ListingPage({ params }: Props) {
           </div>
         </header>
         <div className={styles.content}>
+        <FavoriteButton id={listing.id} />
         <p style={{ lineHeight: 1.7, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{listing.description}</p>
         {hasPracticalDetails && <><h2 style={{ marginTop: '1.7rem' }}>Informations pratiques</h2>
         <dl className={styles.details}>
