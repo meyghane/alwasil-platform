@@ -32,3 +32,8 @@ test('Nearby sorting never moves dates out of calendar order', () => {
  const result = agendaGroups([event('near','2026-12-06'),event('far','2026-12-05')],'2026-12-05',null,(a,b)=>a.id==='near'?-1:1);
  assert.deepEqual(result.map(g=>g.items[0].id),['far','near']);
 });
+
+test('Events with an absent or null starting time remain visible after timed events', () => {
+ const agenda = agendaGroups([{...event('missing','2026-12-05'),timeStart:undefined}, {...event('null','2026-12-05'),timeStart:null}, event('timed','2026-12-05','9h30')],'2026-12-05',null);
+ assert.deepEqual(agenda[0]?.items.map(e=>e.id),['timed','missing','null']);
+});

@@ -1,6 +1,6 @@
 export type DateFilter = 'all' | 'today' | 'weekend' | 'week';
 type Window = [string, string];
-type DatedEvent = { date: string; endDate?: string; timeStart: string };
+type DatedEvent = { date: string; endDate?: string; timeStart?: string | null };
 const DAY_MS = 86400000;
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
 const fromDay = (day: string) => new Date(day + 'T12:00:00Z');
@@ -9,6 +9,7 @@ const parisDate = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', y
 const headingDate = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' });
 const cardDate = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric' });
 const dayOf = (value: string) => {
+ if (typeof value !== 'string') return null;
  const day = value.slice(0, 10);
  const parsed = fromDay(day);
  return dayPattern.test(day) && Number.isFinite(parsed.getTime()) && isoDay(parsed) === day ? day : null;
@@ -41,7 +42,8 @@ export function dateParts(day: string) {
  const parts = cardDate.formatToParts(fromDay(day));
  return { day: parts.find(p => p.type === 'day')?.value, month: parts.find(p => p.type === 'month')?.value, weekday: parts.find(p => p.type === 'weekday')?.value };
 }
-function minutes(value: string) {
+function minutes(value?: string | null) {
+ if (typeof value !== 'string') return Infinity;
  const match = /^(\d{1,2})\s*(?:[:hH]\s*(\d{0,2}))?$/.exec(value.trim());
  if (!match) return Infinity;
  const hour = Number(match[1]), minute = Number(match[2] || 0);
