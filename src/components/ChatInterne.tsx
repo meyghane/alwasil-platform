@@ -3,19 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import Pusher from 'pusher-js';
 import { Send, X, MessageCircle, Users, Lock } from 'lucide-react';
+import { CHAT_REALTIME_CHANNEL, type ChatChannel, type ChatMessage as Message } from '@/lib/chat-access';
 
 const VIOLET = '#7652CA';
 const DARK = '#0f0225';
-
-type Message = {
- id: string;
- text: string;
- author: string;
- role: 'admin' | 'modo';
- createdAt: string;
-};
-
-type ChatChannel = 'general' | 'admin';
 
 export default function ChatInterne({
  currentUser,
@@ -25,79 +16,87 @@ export default function ChatInterne({
  currentRole: 'admin' | 'modo';
 }) {
  const [open, setOpen] = useState(false);
- const [activeChannel, setChannel] = useState<ChatChannel>('general');
+ const [selectedChannel, setChannel] = useState<ChatChannel>('general');
+ const activeChannel = currentRole === 'admin' ? selectedChannel : 'general';
  const [messages, setMessages] = useState<Record<ChatChannel, Message[]>>({ general: [], admin: [] });
  const [input, setInput] = useState('');
  const [sending, setSending] = useState(false);
  const [unread, setUnread] = useState<Record<ChatChannel, number>>({ general: 0, admin: 0 });
  const [connected, setConnected] = useState(false);
- const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
+ const [sendError, setSendError] = useState(false);
+ const [historyFailed, setHistoryFailed] = useState<Record<ChatChannel, boolean>>({ general: false, admin: false });
  const bottomRef = useRef<HTMLDivElement>(null);
- const pusherRef = useRef<Pusher | null>(null);
+ const viewing = useRef({ open, activeChannel });
+ viewing.current = { open, activeChannel };
 
- // Charger l'historique
- async function loadHistory(ch: ChatChannel) {
+ async function loadHistory(ch: ChatChannel, signal?: AbortSignal) {
  try {
- const res = await fetch(`/api/chat-interne?channel=${ch}`);
- if (res.ok) {
- const data = await res.json();
- setMessages(prev => ({ ...prev, [ch]: data.messages || [] }));
+  const res = await fetch(`/api/chat-interne?channel=${ch}`, { cache: 'no-store', signal });
+  if (signal?.aborted) return;
+  if (res.status === 401 || res.status === 403) {
+   setMessages(prev => ({ ...prev, [ch]: [] }));
+  }
+  if (!res.ok) {
+   setHistoryFailed(prev => ({ ...prev, [ch]: true }));
+   return;
+  }
+  const data = await res.json();
+  if (signal?.aborted) return;
+  setHistoryFailed(prev => ({ ...prev, [ch]: false }));
+  setMessages(prev => ({ ...prev, [ch]: data.messages as Message[] }));
+ } catch {
+  if (!signal?.aborted) setHistoryFailed(prev => ({ ...prev, [ch]: true }));
  }
- } catch { /* ignore */ }
  }
 
  useEffect(() => {
  const key = process.env.NEXT_PUBLIC_PUSHER_KEY;
  const cluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER || 'eu';
+ if (currentRole !== 'admin') {
+  setChannel('general');
+  setMessages(prev => ({ ...prev, admin: [] }));
+  setUnread(prev => ({ ...prev, admin: 0 }));
+ }
  if (!key) return;
 
  const pusher = new Pusher(key, {
- cluster,
- channelAuthorization: { endpoint: '/api/pusher-auth', transport: 'ajax' },
+  cluster,
+  channelAuthorization: { endpoint: '/api/pusher-auth', transport: 'ajax' },
  });
- pusherRef.current = pusher;
-
+ const history = new AbortController();
  pusher.connection.bind('connected', () => setConnected(true));
  pusher.connection.bind('disconnected', () => setConnected(false));
 
- // Presence channel pour voir qui est en ligne (modos seulement, pas l'admin)
- const presenceCh = pusher.subscribe('presence-modo-general');
- presenceCh.bind('pusher:subscription_succeeded', (members: { each: (fn: (m: { info: { name: string; visible: boolean } }) => void) => void }) => {
- const online: string[] = [];
- members.each((member) => { if (member.info.visible) online.push(member.info.name); });
- setOnlineUsers(online);
- });
- presenceCh.bind('pusher:member_added', (member: { info: { name: string; visible: boolean } }) => {
- if (member.info.visible) setOnlineUsers(prev => [...prev.filter(n => n !== member.info.name), member.info.name]);
- });
- presenceCh.bind('pusher:member_removed', (member: { info: { name: string; visible: boolean } }) => {
- setOnlineUsers(prev => prev.filter(n => n !== member.info.name));
- });
+ const generalCh = pusher.subscribe(CHAT_REALTIME_CHANNEL.general);
+ const adminCh = currentRole === 'admin' ? pusher.subscribe(CHAT_REALTIME_CHANNEL.admin) : null;
 
- const generalCh = pusher.subscribe('modo-general');
- const adminCh = pusher.subscribe('modo-admin');
-
- const handleMsg = (ch: ChatChannel) => (msg: Message) => {
- setMessages(prev => ({ ...prev, [ch]: [...prev[ch].slice(-49), msg] }));
- if (!open || activeChannel !== ch) {
- setUnread(prev => ({ ...prev, [ch]: prev[ch] + 1 }));
- }
+ const handleChange = (ch: ChatChannel) => () => {
+  if (!viewing.current.open || viewing.current.activeChannel !== ch) {
+   setUnread(prev => ({ ...prev, [ch]: prev[ch] + 1 }));
+  } else {
+   void loadHistory(ch, history.signal);
+  }
  };
 
- generalCh.bind('new-message', handleMsg('general'));
- adminCh.bind('new-message', handleMsg('admin'));
-
- // Charger l'historique au démarrage
- loadHistory('general');
- loadHistory('admin');
+ generalCh.bind('chat-changed', handleChange('general'));
+ adminCh?.bind('chat-changed', handleChange('admin'));
 
  return () => {
- pusher.unsubscribe('presence-modo-general');
- pusher.unsubscribe('modo-general');
- pusher.unsubscribe('modo-admin');
- pusher.disconnect();
+  history.abort();
+  pusher.unsubscribe(CHAT_REALTIME_CHANNEL.general);
+  if (adminCh) pusher.unsubscribe(CHAT_REALTIME_CHANNEL.admin);
+  pusher.disconnect();
  };
- }, []);
+ }, [currentRole]);
+
+ useEffect(() => {
+ if (!open) return;
+ const history = new AbortController();
+ const refresh = () => { void loadHistory(activeChannel, history.signal); };
+ refresh();
+ const periodicRefresh = setInterval(refresh, 30000);
+ return () => { history.abort(); clearInterval(periodicRefresh); };
+ }, [open, activeChannel]);
 
  // Scroll en bas à chaque nouveau message
  useEffect(() => {
@@ -113,13 +112,20 @@ export default function ChatInterne({
  e.preventDefault();
  if (!input.trim() || sending) return;
  setSending(true);
+ setSendError(false);
  try {
- await fetch('/api/chat-interne', {
+ const response = await fetch('/api/chat-interne', {
  method: 'POST',
  headers: { 'Content-Type': 'application/json' },
  body: JSON.stringify({ message: input, channel: activeChannel }),
  });
- setInput('');
+ if (response.ok) {
+  setInput('');
+  void loadHistory(activeChannel);
+ }
+ else setSendError(true);
+ } catch {
+ setSendError(true);
  } finally {
  setSending(false);
  }
@@ -184,12 +190,7 @@ export default function ChatInterne({
  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
  <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: connected ? '#4ade80' : '#9ca3af' }} />
  <span style={{ color: 'white', fontWeight: 700, fontSize: '0.875rem' }}>Chat Al-Wasil</span>
- {/* Modos en ligne (visible uniquement pour l'admin) */}
- {currentRole === 'admin' && onlineUsers.length > 0 && (
- <span style={{ fontSize: '0.62rem', backgroundColor: 'rgba(74,222,128,0.2)', color: '#4ade80', padding: '1px 6px', borderRadius: '99px', border: '1px solid rgba(74,222,128,0.3)' }}>
- {onlineUsers.length} en ligne
- </span>
- )}
+
  </div>
  <button onClick={() => setOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.5)', display: 'flex' }}>
  <X size={16} strokeWidth={2} />
@@ -201,7 +202,7 @@ export default function ChatInterne({
  {([
  { key: 'general' as ChatChannel, label: 'Équipe', icon: Users },
  { key: 'admin' as ChatChannel, label: 'Admin', icon: Lock },
- ]).map(({ key, label, icon: Icon }) => (
+ ]).filter(({ key }) => key === 'general' || currentRole === 'admin').map(({ key, label, icon: Icon }) => (
  <button key={key} onClick={() => { setChannel(key); setUnread(prev => ({ ...prev, [key]: 0 })); }}
  style={{
  flex: 1, padding: '0.4rem 0.5rem',
@@ -224,27 +225,17 @@ export default function ChatInterne({
  </div>
  </div>
 
- {/* Description canal + présence */}
+ {/* Description du canal */}
  <div style={{ padding: '0.5rem 1rem', backgroundColor: '#f9fafb', borderBottom: '1px solid #f3f4f6' }}>
- <div style={{ fontSize: '0.68rem', color: '#9ca3af', marginBottom: onlineUsers.length > 0 && currentRole === 'admin' ? '0.35rem' : 0 }}>
- {activeChannel === 'general' ? ' Canal ouvert à toute l\'équipe de modération' : ' Messages entre modérateurs et admin uniquement'}
+ <div style={{ fontSize: '0.68rem', color: '#9ca3af' }}>
+ {activeChannel === 'general' ? 'Canal de l’équipe de modération' : 'Canal réservé à l’administration'}
  </div>
- {/* Liste des modos en ligne - visible uniquement pour l'admin */}
- {currentRole === 'admin' && activeChannel === 'general' && onlineUsers.length > 0 && (
- <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
- {onlineUsers.map(name => (
- <span key={name} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.62rem', backgroundColor: '#f0fdf4', color: '#7652CA', padding: '1px 7px', borderRadius: '99px', border: '1px solid #e2d7f5' }}>
- <span style={{ width: 5, height: 5, borderRadius: '50%', backgroundColor: '#4ade80', display: 'inline-block' }} />
- {name}
- </span>
- ))}
- </div>
- )}
  </div>
 
  {/* Messages */}
  <div style={{ flex: 1, overflowY: 'auto', padding: '0.875rem', display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
- {currentMessages.length === 0 && (
+ {historyFailed[activeChannel] && <p role="status" style={{ fontSize: '0.78rem' }}>Historique indisponible pour le moment.</p>}
+ {!historyFailed[activeChannel] && currentMessages.length === 0 && (
  <div style={{ textAlign: 'center', color: '#9ca3af', fontSize: '0.78rem', marginTop: '2rem', lineHeight: 1.6 }}>
  <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}></div>
  <p style={{ margin: 0 }}>Aucun message pour l&apos;instant.</p>
@@ -290,9 +281,11 @@ export default function ChatInterne({
  </div>
 
  {/* Input */}
+ {sendError && <p role="alert" style={{ padding: '0 0.75rem', fontSize: '0.75rem' }}>Message non envoyé. Réessaie.</p>}
  <form onSubmit={sendMessage} style={{ padding: '0.75rem', borderTop: '1px solid #f3f4f6', display: 'flex', gap: '0.5rem' }}>
  <input
  value={input}
+ maxLength={2000}
  onChange={e => setInput(e.target.value)}
  placeholder="Écrire un message..."
  style={{ flex: 1, padding: '0.6rem 0.875rem', border: '1.5px solid #f0ebfa', borderRadius: '12px', fontSize: '0.85rem', outline: 'none', fontFamily: 'Poppins, sans-serif', backgroundColor: '#faf9ff' }}

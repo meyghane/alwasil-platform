@@ -1,49 +1,35 @@
-// Endpoint d'authentification pour les Pusher Presence Channels
-// Permet à Pusher de vérifier l'identité de l'utilisateur
-// et de partager sa présence avec les autres membres du canal
-
 import { NextRequest, NextResponse } from 'next/server';
-import { isAdminLoggedIn } from '@/lib/admin-auth';
-import { getUserSession } from '@/lib/user-auth';
 import Pusher from 'pusher';
+import { canAuthorizeChatSubscription } from '@/lib/chat-access';
+import { getChatSession } from '@/lib/chat-session';
+
+const headers = { 'Cache-Control': 'private, no-store' };
 
 export async function POST(req: NextRequest) {
- const oldAdmin = await isAdminLoggedIn();
- const session = await getUserSession();
- if (!oldAdmin && !session) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
+ const session = await getChatSession();
+ if (!session) return NextResponse.json({ error: 'Non autorisé' }, { status: 401, headers });
 
- const body = await req.text();
- const params = new URLSearchParams(body);
+ const params = new URLSearchParams(await req.text());
  const socketId = params.get('socket_id') || '';
- const channelName = params.get('channel_name') || '';
-
- const name = session?.name || 'Admin';
- const role = session?.role || 'admin';
-
- const pusher = new Pusher({
- appId: process.env.PUSHER_APP_ID || '',
- key: process.env.NEXT_PUBLIC_PUSHER_KEY || '',
- secret: process.env.PUSHER_SECRET || '',
- cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER || 'eu',
- useTLS: true,
- });
-
- // Pour les presence channels, on partage les infos de l'utilisateur
- // L'admin est marqué "invisible" pour que les modos ne le voient pas en ligne
- const presenceData = {
- user_id: `${role}-${name.replace(/\s+/g, '-').toLowerCase()}`,
- user_info: {
- name,
- role,
- // L'admin est "fantôme" : visible uniquement pour lui-même côté serveur
- visible: role !== 'admin',
- },
- };
+ const channelName = params.get('channel_name');
+ if (params.getAll('socket_id').length !== 1 || params.getAll('channel_name').length !== 1 ||
+     !/^\d{1,24}\.\d{1,24}$/.test(socketId)) {
+  return NextResponse.json({ error: 'Requête invalide' }, { status: 400, headers });
+ }
+ if (channelName === null || !canAuthorizeChatSubscription(session.role, channelName)) {
+  return NextResponse.json({ error: 'Canal non autorisé' }, { status: 403, headers });
+ }
 
  try {
- const auth = pusher.authorizeChannel(socketId, channelName, presenceData);
- return NextResponse.json(auth);
- } catch (e) {
- return NextResponse.json({ error: String(e) }, { status: 500 });
+  const pusher = new Pusher({
+   appId: process.env.PUSHER_APP_ID || '',
+   key: process.env.NEXT_PUBLIC_PUSHER_KEY || '',
+   secret: process.env.PUSHER_SECRET || '',
+   cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER || 'eu',
+   useTLS: true,
+  });
+  return NextResponse.json(pusher.authorizeChannel(socketId, channelName), { headers });
+ } catch {
+  return NextResponse.json({ error: 'Service indisponible' }, { status: 503, headers });
  }
 }

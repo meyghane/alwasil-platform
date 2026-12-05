@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { UserPlus, Shield, User, Copy, Check, Mail, ToggleLeft, ToggleRight, ChevronDown, ChevronUp } from 'lucide-react';
+import { UserPlus, Copy, Check, Mail, ToggleLeft, ToggleRight, ChevronDown, ChevronUp } from 'lucide-react';
 
 const VIOLET = '#7652CA';
 
@@ -28,7 +28,7 @@ export default function ComptesClient() {
  const [expandedId, setExpanded] = useState<string | null>(null);
 
  const [form, setForm] = useState({
- email: '', name: '', role: 'modo' as 'modo' | 'admin',
+ email: '', name: '', role: 'modo' as const,
  permissions: ['all'] as string[],
  });
 
@@ -123,20 +123,6 @@ export default function ComptesClient() {
  <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#374151', marginBottom: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Prénom (optionnel)</label>
  <input type="text" placeholder="Linda" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
  style={{ width: '100%', padding: '0.7rem 0.875rem', border: '2px solid #f0ebfa', borderRadius: '8px', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box', fontFamily: 'Poppins, sans-serif' }} />
- </div>
- </div>
-
- {/* Rôle */}
- <div style={{ marginBottom: '1rem' }}>
- <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#374151', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Rôle</label>
- <div style={{ display: 'flex', gap: '0.5rem' }}>
- {(['modo', 'admin'] as const).map(role => (
- <button key={role} type="button" onClick={() => setForm(f => ({ ...f, role }))}
- style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: `2px solid ${form.role === role ? VIOLET : '#f0ebfa'}`, backgroundColor: form.role === role ? VIOLET : 'white', color: form.role === role ? 'white' : '#374151', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem', fontFamily: 'Poppins, sans-serif' }}>
- {role === 'admin' ? <Shield size={13} strokeWidth={2} /> : <User size={13} strokeWidth={2} />}
- {role === 'admin' ? 'Administrateur' : 'Modérateur'}
- </button>
- ))}
  </div>
  </div>
 

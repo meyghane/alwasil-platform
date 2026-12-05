@@ -88,9 +88,9 @@ const ports = (overrides: Partial<AgentPorts> = {}): AgentPorts => ({ sources:as
 test('pipeline publie puis confirme la récupération publique', async () => {
   const report=await runAgents(ports(),now,'test-run',0); assert.equal(report.published,1); assert.equal(report.found,1);
 });
-test('erreur Vercel / visibilité : rollback et aucun faux publié', async () => {
+test('absence publique prouvée : rollback et aucun faux publié', async () => {
   let rolledBack=false;
-  const report=await runAgents(ports({verifyPublic:async()=>{throw new Error('Vercel unavailable');},rollback:async()=>{rolledBack=true;}}),now,'test-run',0);
+  const report=await runAgents(ports({verifyPublic:async()=>false,rollback:async()=>{rolledBack=true;}}),now,'test-run',0);
   assert.equal(report.published,0); assert.equal(report.deferred,1); assert.equal(rolledBack,true);
 });
 test('erreur Neon enregistrée sans faux résultat', async () => {
@@ -110,4 +110,61 @@ test('sécurité : adresses internes et permissions admin', () => {
   for (const address of ['127.0.0.1','10.0.0.1','169.254.169.254','172.16.0.1','::1','fd00::1']) assert.equal(publicAddress(address),false);
   assert.equal(publicAddress('8.8.8.8'),true);
   assert.equal(adminActionAllowed(false,'archive'),false); assert.equal(adminActionAllowed(true,'delete'),false); assert.equal(adminActionAllowed(true,'archive'),true);
+});
+
+test('visibilité indéterminée : ne retire pas la fiche', async () => {
+  let reviewed = false;
+  const report = await runAgents(ports({
+    verifyPublic: async () => { throw new Error('Vercel unavailable'); },
+    rollback: async () => assert.fail('transport uncertainty must not unpublish'),
+    flagPublicationForReview: async () => { reviewed = true; },
+  }), now, 'test-unconfirmed', 0);
+  assert.equal(report.published, 0);
+  assert.equal(report.deferred, 1);
+  assert.equal(report.outcome, 'partial');
+  assert.equal(reviewed, true);
+});
+
+test('collecte directe : deux sources officielles maximum et pas de recherche payante si la seconde aboutit', async t => {
+  const priorKey = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = 'test-fixture';
+  t.after(() => {
+    if (priorKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = priorKey;
+  });
+  const alternate = { ...source, id: 'alternate', url: 'https://alternate.example.org/' };
+  const expectedSources = [source.url, alternate.url];
+  const checked: Array<[string, string | null]> = [];
+  const fetched: string[] = [];
+  const report = await runAgents(ports({
+    sources: async () => [
+      { ...source, id: 'pending', url: 'https://pending.example.org/', trust: 'pending' },
+      source,
+      alternate,
+      { ...source, id: 'third', url: 'https://third.example.org/' },
+    ],
+    fetch: async url => {
+      fetched.push(url);
+      if (url === source.url) throw new Error('test server unavailable');
+      return html;
+    },
+    sourceChecked: async (id, error) => { checked.push([id, error]); },
+    reserveGrounding: async () => assert.fail('paid search should not be reserved'),
+    search: async () => assert.fail('paid search should not be called'),
+  }), now, 'test-direct-fallback', 0, { slots: 1 });
+  assert.deepEqual(fetched, expectedSources);
+  assert.deepEqual(checked, [[source.id, 'source_unavailable'], [alternate.id, null]]);
+  assert.equal(report.metrics.groundingRequests, 0);
+  assert.equal(report.outcome, 'published');
+  assert.equal(report.cursor.completedSlots, 1);
+});
+
+test('collecte directe : une mise à jour confirmée garde son type', async () => {
+  const confirmed: Array<[string, boolean]> = [];
+  const report = await runAgents(ports({
+    save: async () => ({ id: 'test-update', duplicate: false, published: true, updated: true }),
+    verifyPublic: async (id, updated) => { confirmed.push([id, updated]); return true; },
+  }), now, 'test-update', 0, { slots: 1, allowGrounding: false });
+  assert.deepEqual(confirmed, [['test-update', true]]);
+  assert.equal(report.published, 1);
 });

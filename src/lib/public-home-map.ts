@@ -1,11 +1,12 @@
 import 'server-only';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { items } from '@/db/schema';
 import { editorialExclusionReason } from '@/lib/editorial-exclusions';
 import { itemEventDate, normalizeEventDate } from '@/lib/event-dates';
 import { getPublicListingLinks } from '@/lib/public-listing-details';
 import { point } from '@/lib/nearby';
+import { collectHomeMapRows } from '@/lib/home-map-pagination';
 import type { MapCategory, MapPin } from '@/components/home/HomeNearbyMap';
 
 const object = (value: unknown) => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -13,10 +14,12 @@ const plain = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 
 export async function getHomeMapPins(): Promise<MapPin[]> {
  try {
-  const rows = await db.select({ id: items.id, category: items.category, title: items.title, city: items.city, metadata: items.metadata, start: items.dateStart, end: items.dateEnd })
+  const rows = await collectHomeMapRows(async (after, limit) => db.select({ id: items.id, category: items.category, title: items.title, city: items.city, metadata: items.metadata, start: items.dateStart, end: items.dateEnd })
    .from(items).where(and(eq(items.status, 'approved'), eq(items.isSpam, false),
     inArray(items.category, ['institute', 'event', 'pool', 'solidarity', 'library', 'health', 'justice']),
-    sql`${items.metadata} #>> '{futureMap,status}' = 'verified'`)).limit(400);
+    sql`${items.metadata} #>> '{futureMap,status}' = 'verified'`,
+    after === undefined ? undefined : gt(items.id, after)))
+   .orderBy(asc(items.id)).limit(limit));
   const links = await Promise.all([
    rows.some(row => row.category === 'event') ? getPublicListingLinks('event') : Promise.resolve({} as Record<string,string>),
    rows.some(row => row.category === 'library') ? getPublicListingLinks('library') : Promise.resolve({} as Record<string,string>),
