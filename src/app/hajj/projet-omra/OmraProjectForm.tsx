@@ -80,7 +80,7 @@ export default function OmraProjectForm() {
         <label style={{ display: 'flex', gap: '.5rem', alignItems: 'baseline', marginTop: '.45rem' }}><input type="checkbox" checked={unknownBudget} onChange={event => setUnknownBudget(event.target.checked)} />Mon budget reste à définir</label>
       </div>
       <label style={{ display: 'flex', gap: '.5rem', alignItems: 'baseline' }}><input name="consent" type="checkbox" required />J’accepte qu’Al-Wasil me recontacte au sujet de ce projet. Aucun partage avec une agence sans mon accord ultérieur.</label>
-      <p style={{ margin: 0, fontSize: '.85rem' }}><Link href="/confidentialite" style={{ color: '#543398', textDecoration: 'underline' }}>Politique de confidentialité</Link></p>
+      <p style={{ margin: 0, fontSize: '.85rem' }}><Link href="/legal#confidentialite" style={{ color: '#543398', textDecoration: 'underline' }}>Politique de confidentialité</Link></p>
       {error && <p role="alert" style={{ margin: 0, color: '#932521', fontWeight: 600 }}>{error}</p>}
       <button type="submit" disabled={status === 'sending'} style={{ minHeight: 48, border: '1px solid #080808', borderRadius: '999px', background: '#ECFF58', color: '#080808', font: 'inherit', fontWeight: 700, padding: '.6rem 1rem', cursor: status === 'sending' ? 'wait' : 'pointer' }}>
         {status === 'sending' ? 'Envoi en cours…' : 'Envoyer mon projet'}
