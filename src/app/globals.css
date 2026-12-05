@@ -564,7 +564,7 @@ a {
   .upcoming-events__controls button:first-child, .upcoming-events__controls span { display: none; }
   .service-navigator { padding-left: 10px; padding-right: 10px; }
   .service-navigator__head { padding: 0 8px; }
-  .service-navigator__head h2 { font-size: clamp(49px, 16vw, 76px); }
+  .service-navigator__head h2 { font-size: clamp(31px, 11vw, 76px); line-height: .96; overflow-wrap: anywhere; }
   .service-navigator__priorities, .service-navigator__services { grid-template-columns: 1fr; gap: 10px; }
   .how-it-works { padding-left: 12px; padding-right: 12px; }
   .how-it-works__steps { grid-template-columns: 1fr; }

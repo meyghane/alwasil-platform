@@ -78,9 +78,8 @@ export default function MosqueInteractiveMap({ points, renderPreview }: {
         map = new lib.Map({
           container: target!, style: 'https://tiles.openfreemap.org/styles/positron', center: FRANCE,
           zoom: FRANCE_ZOOM, minZoom: 2, maxZoom: 18, scrollZoom: false,
-          dragRotate: false, pitchWithRotate: false, cooperativeGestures: true,
+          dragRotate: false, pitchWithRotate: false, cooperativeGestures: false,
           attributionControl: { compact: true },
-          locale: { 'CooperativeGesturesHandler.MobileHelp': 'Déplace la carte avec deux doigts' },
         });
         map.touchZoomRotate.disableRotation();
         mapRef.current = map;
@@ -173,7 +172,7 @@ export default function MosqueInteractiveMap({ points, renderPreview }: {
       </div>}
       {!ready && <p className={styles.status} role="status">{failed ? 'Le fond de carte n’a pas chargé. Les fiches restent disponibles ci-dessous.' : 'Chargement de la carte OpenFreeMap…'}</p>}
     </div>
-    <p id="prayer-map-help" className={styles.mapHint}>Glisse la carte à la souris ou avec deux doigts sur mobile. Zoome avec + et − ou en pinçant sur la carte. Ta position n’est pas enregistrée ; OpenFreeMap reçoit la zone affichée.</p>
+    <p id="prayer-map-help" className={styles.mapHint}>Glisse la carte à la souris ou avec un doigt sur mobile. Zoome avec + et − ou en pinçant sur la carte. Ta position n’est pas enregistrée ; OpenFreeMap reçoit la zone affichée.</p>
     {message && <p className={styles.mapHint} role="status">{message}</p>}
     {selected && <div className={styles.preview} aria-live="polite">{renderPreview(selected)}</div>}
   </section>;

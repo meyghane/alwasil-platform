@@ -33,6 +33,7 @@
 .mapHeader p,.mapHint,.preview p { margin:.3rem 0 0; color:#57534e; font-size:.86rem; }
 .mapZone { position:relative; height:clamp(350px,53vh,535px); background:#eeeaf3; }
 .mapHost { position:absolute; inset:0; }
+.mapHost[data-map-ready=true],.mapHost[data-map-ready=true] :global(.maplibregl-canvas-container) { touch-action:none; }
 .controls { position:absolute; z-index:2; top:12px; left:12px; display:grid; gap:5px; }
 .controls button { width:42px; height:42px; border:1px solid #d5ccdf; background:white; border-radius:12px; font-size:1.2rem; cursor:pointer; box-shadow:0 2px 6px #21132f22; }
 .buttons { display:flex; flex-wrap:wrap; gap:.4rem; }

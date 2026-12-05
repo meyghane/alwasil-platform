@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { distanceKm, point, type GeoPoint, type NearbyRadius } from '@/lib/nearby';
 import styles from './homeNearbyMap.module.css';
 import { loadMapLibre } from './loadMapLibre';
+import { TILE, world, clamp, project, unproject, border, localView, zoomBetween, touchFrame, type ScreenPoint, type View } from './mapCamera';
 
 type MapCamera = { center: [number, number]; zoom: number };
 type Basemap = { resize(): void; jumpTo(camera: MapCamera): void; once(event: string, handler: () => void): void; getCanvas(): HTMLCanvasElement; remove(): void };
@@ -16,27 +17,6 @@ const groups = {
 export type MapCategory = keyof typeof groups;
 export type MapPin = GeoPoint & { id: string; itemId: string; kind: MapCategory; path: string; title: string; city: string; address: string; note: string };
 const ids = Object.keys(groups) as MapCategory[];
-const TILE = 256;
-const rad = Math.PI / 180;
-const world = (z: number) => TILE * 2 ** z;
-const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-function project(p: GeoPoint, z: number) {
- const s = world(z), lat = clamp(p.lat, -85.051, 85.051) * rad;
- return { x: (p.lng + 180) / 360 * s, y: (1 - Math.asinh(Math.tan(lat)) / Math.PI) / 2 * s };
-}
-function unproject(x: number, y: number, z: number): GeoPoint {
- const s = world(z);
- return { lng: ((x / s * 360 + 360) % 360) - 180, lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * clamp(y, 0, s) / s))) / rad };
-}
-function border(p: GeoPoint, km: number, z: number) {
- const lat = p.lat * rad, lng = p.lng * rad, d = km / 6371.0088;
- return Array.from({ length: 64 }, (_, i) => {
-  const b = i * 2 * Math.PI / 64;
-  const lat2 = Math.asin(Math.sin(lat) * Math.cos(d) + Math.cos(lat) * Math.sin(d) * Math.cos(b));
-  const lng2 = lng + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(lat), Math.cos(d) - Math.sin(lat) * Math.sin(lat2));
-  return project({ lat: lat2 / rad, lng: lng2 / rad }, z);
- });
-}
 function fitPlaces(places: MapPin[], box: { w: number; h: number }) {
  if (!places.length) return { center: { lat: 46.6, lng: 2.4 }, zoom: 6 };
  const pixels = places.map(p => project(p, 0));
@@ -65,14 +45,14 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
  const [tileError, setTileError] = useState(false);
  const [basemapReady, setBasemapReady] = useState(false);
  const loaded = background && readyToLoad;
- const [touchPan, setTouchPan] = useState(false);
+ const [touchPan, setTouchPan] = useState(true);
  const [selectedKinds, setKinds] = useState<MapCategory[]>(ids);
  const [selectedId, setSelectedId] = useState<string>();
  const [origin, setOrigin] = useState<GeoPoint | null>(null);
  const [radius, setRadius] = useState<NearbyRadius>(10);
  const [waiting, setWaiting] = useState(false);
  const [message, setMessage] = useState('');
- const [view, setView] = useState<{ center: GeoPoint; zoom: number } | null>(null);
+ const [view, setView] = useState<View | null>(null);
  const [box, setBox] = useState({ w: 600, h: 460 });
  const mapRef = useRef<HTMLDivElement>(null);
  const basemapRef = useRef<HTMLDivElement>(null);
@@ -80,6 +60,11 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
  const req = useRef(0);
  const wheelPinch = useRef({ delta: 0, at: 0 });
  const drag = useRef<{ id: number; x: number; y: number; cx: number; cy: number } | null>(null);
+ const touches = useRef(new Map<number, ScreenPoint>());
+ const touchBase = useRef<{ view: View; frame: NonNullable<ReturnType<typeof touchFrame>> } | null>(null);
+ const wantedRadius = useRef<NearbyRadius>(10);
+ const size = useRef(box);
+ size.current = box;
  const validPins = useMemo(() => pins.filter(p => point(p.lat,p.lng)), [pins]);
  const visible = useMemo(() => validPins.filter(p => selectedKinds.includes(p.kind)), [validPins, selectedKinds]);
  const selection = visible.find(p => p.id === selectedId);
@@ -100,10 +85,10 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
   return (x - left) + ',' + (p.y - top);
  }).join(' ') : '';
  const here = origin ? xy(origin) : null;
- const camera = useRef({ center, zoom });
+ const camera = useRef<View>({ center, zoom });
+ camera.current = { center, zoom };
 
  useEffect(() => {
-  camera.current = { center, zoom };
   const map = basemap.current;
   if (map) {
    map.resize();
@@ -172,9 +157,7 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
     const start = current ?? fit;
     const target = clamp(start.zoom + step, 1, 18);
     if (target === start.zoom) return current;
-    const centerAtStart = project(start.center, start.zoom);
-    const scale = 2 ** (target - start.zoom);
-    return { zoom: target, center: unproject((centerAtStart.x + ox) * scale - ox, (centerAtStart.y + oy) * scale - oy, target) };
+    return zoomBetween(start, {x:ox,y:oy}, {x:ox,y:oy}, step);
    });
   }
   function onPinch(event: WheelEvent) {
@@ -194,11 +177,14 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
   function onWebKitStart(event: Event) {
    if (!event.cancelable) return;
    event.preventDefault();
+   if (touches.current.size) return;
    webkitScale = 1;
    webkitAt = event.timeStamp;
   }
   function onWebKitChange(event: Event) {
-   if (webkitScale === null || !event.cancelable) return;
+   if (!event.cancelable) return;
+   if (touches.current.size) { event.preventDefault(); return; }
+   if (webkitScale === null) return;
    event.preventDefault();
    webkitAt = event.timeStamp;
    const gesture = event as Event & {scale?:number;clientX?:number;clientY?:number};
@@ -224,6 +210,7 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
  useEffect(() => {
   const el = mapRef.current;
   if (!el) return;
+  if (typeof ResizeObserver !== 'function') { setBox({w:el.clientWidth,h:el.clientHeight}); return; }
   const observer = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight }));
   observer.observe(el);
   return () => observer.disconnect();
@@ -239,15 +226,20 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
    setWaiting(false);
    const p = point(coords.latitude, coords.longitude);
    if (!p) { setMessage('Position indisponible.'); return; }
-   setOrigin(p); setView({ center:p, zoom:radius === 20 ? 10 : radius === 10 ? 11 : 12 });
+   setOrigin(p); setView(localView(p, wantedRadius.current, size.current));
+   if (window.matchMedia('(max-width: 600px)').matches) mapRef.current?.scrollIntoView({block:'nearest'});
   }, error => {
    if (attempt !== req.current) return;
    setWaiting(false); setMessage(error.code === 1 ? 'Position non autorisée. Tu peux toujours déplacer la carte.' : 'Position indisponible. Tu peux toujours déplacer la carte.');
   }, { timeout: 10000, maximumAge: 60000 });
  }
  function chooseRadius(km: NearbyRadius) {
+  wantedRadius.current = km;
   setRadius(km);
-  if (origin) setView({ center:origin, zoom:km === 20 ? 10 : km === 10 ? 11 : 12 });
+  if (origin) {
+   setView(localView(origin, km, size.current));
+   if (window.matchMedia('(max-width: 600px)').matches) mapRef.current?.scrollIntoView({block:'nearest'});
+  }
  }
  function toggleKind(kind: MapCategory) {
   setKinds(values => values.includes(kind) ? values.filter(k => k !== kind) : [...values, kind]);
@@ -276,12 +268,42 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
    setView({ zoom, center:unproject(c.x+dx,c.y+dy,zoom) });
   }
  }
+ function resetTouchBase() {
+  const frame = touchFrame([...touches.current.values()]);
+  touchBase.current = frame ? {view:camera.current,frame} : null;
+ }
+ function touchOffset(e: PointerEvent<HTMLDivElement>) {
+  const bounds = e.currentTarget.getBoundingClientRect();
+  return {x:e.clientX-bounds.left-bounds.width/2,y:e.clientY-bounds.top-bounds.height/2};
+ }
+ function stop(e: PointerEvent<HTMLDivElement>) {
+  if (touches.current.delete(e.pointerId)) resetTouchBase();
+  if (drag.current?.id === e.pointerId) drag.current = null;
+ }
  function start(e: PointerEvent<HTMLDivElement>) {
-  if (!e.isPrimary || e.button !== 0 || (e.pointerType === 'touch' && !touchPan) || (e.target as Element).closest('button,a')) return;
+  if ((e.target as Element).closest('button,a')) return;
+  if (e.pointerType === 'touch') {
+   if (!touchPan || touches.current.size >= 2) return;
+   touches.current.set(e.pointerId, touchOffset(e));
+   resetTouchBase();
+   e.currentTarget.setPointerCapture(e.pointerId);
+   return;
+  }
+  if (!e.isPrimary || e.button !== 0) return;
   drag.current = { id:e.pointerId, x:e.clientX, y:e.clientY, cx:c.x, cy:c.y };
   e.currentTarget.setPointerCapture(e.pointerId);
  }
  function move(e: PointerEvent<HTMLDivElement>) {
+  if (touches.current.has(e.pointerId) && touchBase.current) {
+   touches.current.set(e.pointerId,touchOffset(e));
+   const start = touchBase.current, end = touchFrame([...touches.current.values()]);
+   if (!end) return;
+   const step = start.frame.span > 0 && end.span > 0 ? Math.log2(end.span/start.frame.span) : 0;
+   const next = zoomBetween(start.view,start.frame.offset,end.offset,step);
+   camera.current = next;
+   setView(next);
+   return;
+  }
   const d = drag.current;
   if (d?.id === e.pointerId) setView({ zoom, center:unproject(d.cx - (e.clientX - d.x), d.cy - (e.clientY - d.y), zoom) });
  }
@@ -297,8 +319,8 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
   </header>
   <div className={styles.layout}>
    <div ref={mapRef} className={styles.map} data-map-loaded={basemapReady && background} tabIndex={0} role="region" aria-label="Carte interactive des adresses Al-Wasil" aria-describedby="manual-map-help"
-     style={{ touchAction: touchPan ? 'none' : 'pan-y pinch-zoom' }} onKeyDown={navigate}
-     onPointerDown={start} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onLostPointerCapture={() => { drag.current = null; }}>
+     style={{ touchAction: touchPan ? 'none' : 'pan-y' }} onKeyDown={navigate}
+     onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>
      <div className={styles.schematic} aria-hidden="true" />
      {loaded && <div ref={basemapRef} aria-hidden="true" style={{position:'absolute',inset:0,pointerEvents:'none',opacity:basemapReady ? 1 : 0}} />}
      {here && <svg className={styles.overlay} width={box.w} height={box.h} aria-hidden="true"><polygon points={circlePoints} fill="#6840B720" stroke="#5734a2" strokeWidth="2"/><circle cx={here.x} cy={here.y} r="7" fill="#135cc2" stroke="white" strokeWidth="3" /></svg>}
@@ -346,7 +368,7 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
     <p>Position non enregistrée. OpenFreeMap reçoit la zone affichée.</p>
     <details className={styles.help}>
      <summary>Aide et confidentialité</summary>
-     <p>Fais glisser la carte à la souris ou utilise les flèches du clavier. Sur mobile, active « Déplacer la carte ». Zoome avec + et − ou en pinçant le trackpad.</p>
+     <p>Sur mobile, fais glisser la carte avec un doigt et pince avec deux doigts pour zoomer. Pour défiler la page depuis la carte, choisis « Reprendre le défilement ». À la souris ou au clavier, utilise le glisser, les flèches ou les boutons de zoom.</p>
      <p>Tu peux masquer le fond de carte avant de te géolocaliser pour ne pas envoyer la zone affichée à OpenFreeMap.</p>
     </details>
    </fieldset>
