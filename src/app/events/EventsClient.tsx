@@ -175,7 +175,8 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
  </div>
 
  {/* Results - grille 3 colonnes */}
- {sorted.length === 0 ? (
+ {sorted.length === 0 && !search.trim() && !nearby.active && <i hidden data-aw-results-empty="" />}
+  {sorted.length === 0 ? (
  <div style={{ textAlign: 'center', padding: '5rem 0', color: '#a8a29e' }}>
  <Calendar size={48} style={{ margin: '0 auto 1.5rem', opacity: 0.2 }} />
  <p style={{ fontSize: '1.1rem', fontWeight: 500 }}>{nearby.active ? 'Aucun événement géolocalisé dans ce rayon' : 'Aucun événement trouvé'}</p>
