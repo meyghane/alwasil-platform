@@ -14,7 +14,14 @@ const normalize = (value: unknown) => typeof value === 'string'
 
 /** Durable editorial exclusions used by discovery, import, persistence and public reads. */
 export function editorialExclusionReason(subject: ExclusionSubject): string | null {
-  if (!['pool', 'piscine'].includes((subject.category || '').toLowerCase())) return null;
+  const category = (subject.category || '').toLowerCase();
+  const rawTitle = subject.title || subject.name;
+  const topic = typeof rawTitle === 'string' ? rawTitle.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase() : '';
+  if (['event', 'evenement', 'institute', 'institut', 'solidarity'].includes(category) &&
+      /\b(?:soufisme|sufisme|sufism|tasawwuf|(?:chants?|meditations?|danses?|confreries?|rituels?|voies?|spiritualite|traditions?|pratiques?|poesie|musiques?)\s+(?:soufi(?:e?s?)|sufi(?:e?s?)))\b/.test(topic)) {
+    return 'Hors du périmètre éditorial Al-Wasil : activité explicitement consacrée au soufisme.';
+  }
+  if (!['pool', 'piscine'].includes(category)) return null;
 
   const title = normalize(subject.title || subject.name);
   const city = normalize(subject.city || subject.ville);
