@@ -139,9 +139,22 @@ export async function getCagnottes() {
 }
 export async function getInitiatives() {
   // A past date is not evidence of a new occurrence; never generate one from prose.
-  return (await getRaw<Initiative>('solidarity', 'initiative')).map(row => ({
-    ...row, instagramUrl: officialInstagramUrl(row.instagramUrl),
-  }));
+  const [initiatives, events] = await Promise.all([
+    getRaw<Initiative>('solidarity', 'initiative'),
+    getRaw<Record<string, unknown>>('event', 'event'),
+  ]);
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  // One event, one canonical page, also shown in Solidarité when explicitly classified.
+  const crossListed = events.filter(row => row.solidarityType === 'maraude' && row.category === 'maraude' &&
+    typeof row.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.date) && row.date >= today)
+    .map((row): Initiative => ({
+      id: String(row.id), type: 'maraude', title: String(row.title), description: String(row.description),
+      organizer: String(row.organizer ?? ''), city: String(row.city ?? ''), department: String(row.department ?? ''),
+      nextDate: String(row.date), recurring: false, imageKeyword: 'volunteer food distribution',
+      tags: Array.isArray(row.tags) ? row.tags.filter((tag): tag is string => typeof tag === 'string') : [],
+      contactUrl: typeof row.contactUrl === 'string' ? row.contactUrl : undefined,
+    }));
+  return [...initiatives.map(row => ({ ...row, instagramUrl: officialInstagramUrl(row.instagramUrl) })), ...crossListed];
 }
 export const getVisiteMalades = () => getRaw<VisiteMalade>('solidarity', 'visite_malade');
 export const getVoyagesHumanitaires = () =>

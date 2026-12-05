@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function SolidarityPage() {
-  const [cagnottes, initiatives, visiteMalades, voyagesHumanitaires, associations, listingLinks] =
+  const [cagnottes, initiatives, visiteMalades, voyagesHumanitaires, associations, listings, eventListings] =
     await Promise.all([
       getCagnottes(),
       getInitiatives(),
@@ -29,9 +29,14 @@ export default async function SolidarityPage() {
       getVoyagesHumanitaires(),
       getAssociations(),
       getPublicListingLinks('solidarity'),
+      getPublicListingLinks('event'),
     ]);
 
-  const locations = await getNearbyLocations('solidarity', [...initiatives.filter(item => item.type === 'maraude'), ...associations].map(item => item.id));
+  const maraudes = initiatives.filter(item => item.type === 'maraude');
+  const [solidarityLocations, eventLocations] = await Promise.all([
+    getNearbyLocations('solidarity', [...maraudes, ...associations].map(item => item.id)),
+    getNearbyLocations('event', maraudes.filter(item => Boolean(eventListings[item.id])).map(item => item.id)),
+  ]);
   return (
     <SolidarityClient
       cagnottes={cagnottes}
@@ -39,8 +44,8 @@ export default async function SolidarityPage() {
       visiteMalades={visiteMalades}
       voyagesHumanitaires={voyagesHumanitaires}
       associations={associations}
-      locations={locations}
-      listingLinks={listingLinks}
+      locations={{ ...solidarityLocations, ...eventLocations }}
+      listingLinks={{ ...eventListings, ...listings }}
     />
   );
 }

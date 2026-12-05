@@ -46,7 +46,11 @@ export async function getHomeMapPins(): Promise<MapPin[]> {
    else if (row.category === 'event' && links[0][row.id]) {
     const start = itemEventDate(raw, row.start);
     const end = normalizeEventDate(raw.endDate ?? raw.dateEnd ?? row.end) ?? start;
-    if (start && end && end >= today) push('events', links[0][row.id], new Date(start + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }));
+    if (start && end && end >= today) {
+      const note = new Date(start + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
+      push('events', links[0][row.id], note);
+      if (raw.category === 'maraude' && raw.solidarityType === 'maraude') push('maraudes', links[0][row.id], note);
+    }
    } else if (row.category === 'pool' && sub === 'piscine') push('pools', '/piscines', 'Conditions d’accès : consulter la fiche.');
    else if (row.category === 'solidarity' && sub === 'initiative' && raw.type === 'maraude') push('maraudes', links[2][row.id] ?? '/solidarity#maraudes');
    else if (row.category === 'solidarity' && sub === 'association') push('associations', links[2][row.id] ?? '/solidarity#associations');
