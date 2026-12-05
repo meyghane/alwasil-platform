@@ -1,10 +1,11 @@
 import { getHajjPackages } from '@/lib/db-queries';
 import { toPublicOmraOffer } from '@/lib/public-omra-offer';
 import HajjClient from './HajjClient';
+import OmraDepartures from './OmraDepartures';
 
 export const metadata = {
   title: 'Offres Hajj 2027 et Omra 2026-2027 en France | Al-Wasil',
-  description: 'Comparez des offres Hajj et Omra depuis la France : périodes, départs, prix et prestations. Contactez Al-Wasil pour demander une mise en relation.',
+  description: 'Repérez des départs Omra depuis la France : dates et prix indicatifs. Décrivez votre projet à Al-Wasil ou retrouvez le portail officiel du Hajj 2027.',
   alternates: { canonical: 'https://al-wasil.fr/hajj' },
   openGraph: { title: 'Offres Hajj 2027 et Omra en France | Al-Wasil', description: 'Comparez les offres Hajj et Omra puis contactez Al-Wasil pour être mis en relation.', url: 'https://al-wasil.fr/hajj', type: 'website' },
 };
@@ -31,5 +32,5 @@ export default async function HajjPage() {
       ...hajjPackages.slice(0, 50).map(pkg => ({ '@type': 'Product', name: pkg.name, description: pkg.description, offers: { '@type': 'Offer', price: pkg.price, priceCurrency: 'EUR', url: `https://al-wasil.fr/hajj/offres/${pkg.id}` } })),
     ],
   };
-  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} /><HajjClient hajjPackages={hajjPackages} /></>;
+  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} /><HajjClient hajjPackages={hajjPackages} editorial={<OmraDepartures />} /></>;
 }
