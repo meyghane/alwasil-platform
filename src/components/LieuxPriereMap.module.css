@@ -1,0 +1,29 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-height: 36px;
+  padding: .25rem .55rem;
+  border: 1px solid #e1dbe8;
+  border-radius: 999px;
+  background: #fff;
+  color: #24202b;
+  font-size: .79rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.action svg { flex: 0 0 auto; }
+.instagram { background: #fbf0fb; color: #822052; border-color: #ebd6e5; }
+.facebook { background: #eef4ff; color: #17448a; border-color: #d7e3f7; }
+.action:hover { border-color: currentColor; text-decoration: underline; }
+.action:focus-visible { outline: 2px solid #6544b3; outline-offset: 2px; }
+@media (pointer: coarse) {
+  .action { min-height: 44px; }
+}
