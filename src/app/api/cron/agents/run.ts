@@ -1,6 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import { runAgents } from '@/lib/agents/pipeline';
-import { boundedAgentDb, registeredSources, saveAgentRecord, rollbackInvisible, saveAgentReport, claimRun, recordSourceCheck, existingRun, lastDiscoveryCursor, rememberQualifiedSource } from '@/lib/agents/store';
+import { boundedAgentDb, registeredSources, saveAgentRecord, rollbackInvisible, saveAgentReport, claimRun, recordSourceCheck, existingRun, lastDiscoveryCursor, rememberQualifiedSource, reserveGrounding, confirmAgentPublication, flagInterruptedPublications } from '@/lib/agents/store';
 import { fetchOfficialPage } from '@/lib/agents/security';
 import { deliverOnce } from '@/lib/delivery-ledger';
 import { telegramStore } from '@/lib/telegram-delivery';
@@ -20,19 +20,23 @@ export async function handleAgents(request: Request, phase: 'morning' | 'midday'
     const date = `${dateParts.find(part => part.type === 'year')?.value}-${dateParts.find(part => part.type === 'month')?.value}-${dateParts.find(part => part.type === 'day')?.value}`;
     const key = `agents:${date}${manual ? ':manual' : phase === 'morning' ? '' : `:${phase}`}`;
     const workDb = () => boundedAgentDb(workDeadline);
-    const id = await claimRun(key, workDb());
-    if (!id) {
-      const status = await existingRun(key, workDb());
-      return Response.json({ ok: status !== 'running', alreadyRun: true, status }, { status: status === 'running' ? 409 : 200 });
+    const lease = await claimRun(key, workDb());
+    if (!lease) {
+      const prior = await existingRun(key, workDb());
+      const busy = !prior || prior.status === 'running';
+      return Response.json({ ok: !busy, alreadyRun: !!prior, status: busy ? 'busy' : (prior?.status ?? 'unknown'), outcome: prior?.outcome ?? null }, busy ? { status: 409, headers: { 'Retry-After': '120' } } : { status: 200 });
     }
+    const { id } = lease;
+    const recovered = await flagInterruptedPublications(lease, workDb());
     const cursor = await lastDiscoveryCursor(workDb());
     const publicChanges = new Set<string>();
     const report = await runAgents({
       sources: () => registeredSources(workDb()),
       fetch: url => fetchOfficialPage(url, Math.min(5000, Math.max(1, workDeadline - Date.now() - 1000))),
-      save: (record, assessment) => saveAgentRecord(record, assessment, workDb()),
-      sourceChecked: (sourceId, code) => recordSourceCheck(sourceId, code, boundedAgentDb(reportDeadline)),
-      rememberSource: (source, department) => rememberQualifiedSource(source, department, workDb()),
+      save: (record, assessment) => saveAgentRecord(record, assessment, workDb(), lease),
+      reserveGrounding: () => reserveGrounding(lease, workDb()),
+      sourceChecked: (sourceId, code) => recordSourceCheck(sourceId, code, boundedAgentDb(reportDeadline), lease),
+      rememberSource: (source, department) => rememberQualifiedSource(source, department, workDb(), lease),
       async verifyPublic(itemId) {
         const deadline = Math.min(reportDeadline - 4000, Date.now() + 6500);
         const read = (url: string) => fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())) });
@@ -51,20 +55,22 @@ export async function handleAgents(request: Request, phase: 'morning' | 'midday'
         if (!page.ok) return false;
         const rendered = await page.text();
         const displayed = rendered.includes(`data-item-id="${itemId}"`) || rendered.includes(`data-item-id='${itemId}'`);
+        if (displayed) await confirmAgentPublication(itemId, lease, boundedAgentDb(reportDeadline));
         if (displayed && /^\/[a-z-]+$/.test(visibleItem.categoryPath)) publicChanges.add(visibleItem.categoryPath);
         return displayed;
       },
-      rollback: itemId => rollbackInvisible(itemId, boundedAgentDb(reportDeadline)),
-      finish: report => saveAgentReport(report, boundedAgentDb(reportDeadline + 3000)),
+      rollback: itemId => rollbackInvisible(itemId, boundedAgentDb(reportDeadline), lease),
+      finish: async report => {
+        if (recovered > 0) report.actions.push(`Reprise : ${recovered} fiche(s) sans contrôle de visibilité ont été marquées à revérifier, sans les retirer.`);
+        if (lease.attempt > 1) report.actions.push(`Reprise d’un passage interrompu (tentative ${lease.attempt}).`);
+        // Optional read-only checks finish before the single fenced report.
+        if (!manual && phase === 'morning' && Date.now() < now.getTime() + 31500) {
+          try { report.actions.push(...await reviewAgentFreshness(4000)); } catch { /* Optional. */ }
+        }
+        await saveAgentReport(report, lease, boundedAgentDb(reportDeadline + 3000));
+      },
     }, now, id, cursor, { slots: 1, deadline: workDeadline, allowGrounding: !manual });
 
-    // The durable report is already saved. Optional work must not hold up the collector.
-    if (!manual && phase === 'morning' && Date.now() < now.getTime() + 31500) {
-      try {
-        report.actions.push(...await reviewAgentFreshness(4000));
-        await saveAgentReport(report, boundedAgentDb(now.getTime() + 38000));
-      } catch { /* Leave the already-saved report intact. */ }
-    }
     // Report verified public changes only. A dry run is not an alert.
     const recipient = report.published > 0 ? moderationChatId() : null;
     if (recipient) {
@@ -83,6 +89,6 @@ export async function handleAgents(request: Request, phase: 'morning' | 'midday'
       } catch { /* Telegram does not determine persistence of the collector. */ }
       finally { clearTimeout(timer); }
     }
-    return Response.json({ ok: !report.errors.length, report });
+    return Response.json({ ok: report.outcome === 'published' || report.outcome === 'empty', status: report.outcome === 'published' || report.outcome === 'empty' ? 'complete' : 'attention', outcome: report.outcome, report });
   } catch { return Response.json({ error: 'Veille indisponible. Vérifier le journal administrateur.' }, { status: 503 }); }
 }
