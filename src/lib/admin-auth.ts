@@ -37,8 +37,8 @@ export async function createSessionToken(): Promise<string> {
 
 export async function verifySessionToken(token: string): Promise<boolean> {
  if (SECRET.length < 32) return false;
- const [payload, sig] = token.split('.');
- if (!payload || !sig) return false;
+ const [payload, sig, unexpected] = token.split('.');
+ if (token.length > 8192 || !payload || !sig || unexpected !== undefined || !/^[0-9a-f]{64}$/.test(sig)) return false;
  if (!(await verify(payload, sig))) return false;
  try {
  const { ts } = JSON.parse(atob(payload));
@@ -80,8 +80,8 @@ export async function createValidationToken(data: object): Promise<string> {
 
 export async function verifyValidationToken(token: string): Promise<{ data: Record<string, unknown> } | null> {
  if (SECRET.length < 32) return null;
- const [payload, sig] = token.split('.');
- if (!payload || !sig) return null;
+ const [payload, sig, unexpected] = token.split('.');
+ if (token.length > 8192 || !payload || !sig || unexpected !== undefined || !/^[0-9a-f]{64}$/.test(sig)) return null;
  if (!(await verify(payload, sig))) return null;
  try {
  const padded = payload.replace(/-/g, '+').replace(/_/g, '/');
