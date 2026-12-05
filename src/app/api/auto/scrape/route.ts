@@ -4,6 +4,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminLoggedIn } from '@/lib/admin-auth';
+import { editorialExclusionReason } from '@/lib/editorial-exclusions';
 
 const GEMINI_KEY = process.env.GEMINI_API_KEY || '';
 const APPS_URL = process.env.APPS_SCRIPT_WEBHOOK_URL || '';
@@ -44,7 +45,7 @@ const CATEGORIES: Record<string, CatConfig> = {
 
  piscines: {
  sheetTab: 'soumissions_piscines',
- prompt: `Find 3 swimming pools in France that offer burkini-friendly or women-only sessions (creneaux feminins, burkini accepte, maillots couvrants). Search across all France. Return ONLY a JSON array. Each object: nom, adresse, ville, departement, horaires_burkini, tarif, phone, website, description, url_source, type_creneau (burkini/femmes/mixte-couvert).`,
+ prompt: `Find 3 swimming pools in France that offer burkini-friendly or women-only sessions (creneaux feminins, burkini accepte, maillots couvrants). Search across all France, but NEVER include the Centre Aquatique de Clichy-la-Garenne (Clichy, 1 rue Martre): its manager confirmed it does not offer women-only sessions. Return ONLY a JSON array. Each object: nom, adresse, ville, departement, horaires_burkini, tarif, phone, website, description, url_source, type_creneau (burkini/femmes/mixte-couvert).`,
  dedup: 'nom',
  },
 
@@ -172,7 +173,19 @@ export async function GET(req: NextRequest) {
  }
 
  // 4. Filtrer les doublons
+ const excluded = cat === 'piscines' ? items.filter(item => editorialExclusionReason({
+  category: 'pool',
+  title: item.nom || item.name || item.title,
+  city: item.ville || item.city,
+  address: item.adresse || item.address,
+ })).length : 0;
  const filtered = items.filter(item => {
+  if (cat === 'piscines' && editorialExclusionReason({
+   category: 'pool',
+   title: item.nom || item.name || item.title,
+   city: item.ville || item.city,
+   address: item.adresse || item.address,
+  })) return false;
  const val = String(item[config.dedup] || '').toLowerCase();
  return val && !existing.includes(val);
  });
@@ -214,5 +227,5 @@ export async function GET(req: NextRequest) {
  notify(` Wassil [${cat}] : ${written} nouvelle(s) fiche(s)\n${sample}\n\n https://al-wasil.fr/admin/soumissions`);
  }
 
- return NextResponse.json({ ok: true, cat, found: items.length, written, today });
+ return NextResponse.json({ ok: true, cat, found: items.length, excluded, written, today });
 }

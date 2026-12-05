@@ -34,11 +34,11 @@ export function editorialExclusionReason(subject: ExclusionSubject): string | nu
   const address = normalize(subject.address || subject.adresse);
   const isClichyLaGarenne = city === 'clichy' || city.startsWith('clichylagarenne') || city.startsWith('clichy92');
   const isClichyPoolByName = title.includes('clichy') && !city.startsWith('clichysousbois') && /(pisc|aquatiqu|centreaquatique)/.test(title);
-  const isClichyPoolByCity = isClichyLaGarenne;
-  const isClichyPoolByAddress = address.includes('1ruemartre');
+  const isNamedAquaticCenterInClichy = isClichyLaGarenne && title.includes('centreaquatique');
+  const isClichyPoolByAddress = address.includes('1ruemartre') && (!city || isClichyLaGarenne);
 
-  // Keep the permanent exclusion effective across renamed listings and city/address variants.
-  if (isClichyPoolByName || isClichyPoolByCity || isClichyPoolByAddress) {
+  // Match this facility across renamed listings without excluding unrelated pools in the city.
+  if (isClichyPoolByName || isNamedAquaticCenterInClichy || isClichyPoolByAddress) {
     return 'Exclusion permanente : le gestionnaire municipal a confirmé que le Centre aquatique de Clichy ne propose pas de créneau exclusivement féminin. Ne pas réimporter.';
   }
   return null;
