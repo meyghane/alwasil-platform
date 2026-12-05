@@ -2,7 +2,9 @@ import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const port = '4317';
-const origin = 'http://127.0.0.1:' + port;
+// Match the loopback hostname normalized by Next when it builds Request.url.
+const host = 'localhost';
+const origin = `http://${host}:${port}`;
 if (process.env.CI !== 'true' || process.env.DATABASE_URL !== 'postgresql://ci:ci@ci.example.invalid/ci') {
   throw new Error('Public and staff smoke checks require the isolated CI fixture.');
 }
@@ -17,7 +19,7 @@ const serverEnv = {
   STAFF_SHARED_LOGIN_RATE: '0',
   MODO_ACCOUNTS: JSON.stringify([{ ...fixtureModerator, id: 'ci-moderator', name: 'CI Modérateur', role: 'modo', permissions: [], actif: true }]),
 };
-const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', port], { stdio: 'inherit', env: serverEnv });
+const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', host, '-p', port], { stdio: 'inherit', env: serverEnv });
 const run = (path, init = {}) => fetch(origin + path, { redirect: 'manual', signal: AbortSignal.timeout(12000), ...init });
 async function ready() {
   const deadline = Date.now() + 30000;
