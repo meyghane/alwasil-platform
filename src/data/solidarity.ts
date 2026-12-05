@@ -31,6 +31,7 @@ export type Cagnotte = {
 export type Initiative = {
  instagramUrl?: string;
  commercialOffer?: boolean;
+ actionThemes?: ('eau-puits' | 'plantation-arbres')[];
  registrationUrl?: string;
  registrationVerified?: boolean;
  id: string;

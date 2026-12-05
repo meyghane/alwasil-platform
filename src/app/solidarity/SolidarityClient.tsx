@@ -6,7 +6,7 @@ import {
  HandHeart, ExternalLink, Search, MapPin, Heart,
  Globe, Users, Plane, Building2, Phone, Coins,
  AlertTriangle, Droplets, BookOpen, Baby, Landmark,
- Activity, HeartHandshake, Flag,
+ Activity, HeartHandshake, Flag, TreeDeciduous,
 } from 'lucide-react';
 import {
  CAGNOTTE_CAT_LABELS,
@@ -122,6 +122,14 @@ const CAGNOTTE_CATS: { key: CagnotteCategory | 'all'; label: string; icon: React
  { key: 'afrique', label: 'Afrique', icon: <Globe size={11} strokeWidth={1.8} /> },
 ];
 
+const ACTION_THEMES = [
+ { key: 'all', label: 'Tout', icon: Globe },
+ { key: 'eau-puits', label: 'Eau & Puits', icon: Droplets },
+ { key: 'plantation-arbres', label: 'Plantation d’arbres', icon: TreeDeciduous },
+] as const;
+type ActionTheme = typeof ACTION_THEMES[number]['key'];
+const ACTION_GRID_STYLE = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1rem' };
+
 const TYPE_LIEU_LABELS: Record<string, string> = {
  ehpad: ' EHPAD',
  hopital: ' Hôpital',
@@ -164,10 +172,42 @@ export default function SolidarityClient({
  const [catFilter, setCatFilter] = useState<CagnotteCategory | 'all'>('all');
  const [deptFilter, setDeptFilter] = useState('Tout');
  const [search, setSearch] = useState('');
+ const [actionTheme, setActionTheme] = useState<ActionTheme>('all');
 
  const maraudes = initiatives.filter(item => item.type === 'maraude');
  const actions = initiatives.filter(item => ['action', 'repas-solidaire', 'aide-familles', 'collecte', 'bénévolat'].includes(item.type));
- const filteredActions = actions.filter(item => !search.trim() || [item.title, item.organizer, item.description].some(value => String(value ?? '').toLowerCase().includes(search.trim().toLowerCase())));
+ const filteredActions = actions.filter(item =>
+   (actionTheme === 'all' || (Array.isArray(item.actionThemes) && item.actionThemes.includes(actionTheme))) &&
+   (!search.trim() || [item.title, item.organizer, item.description].some(value => String(value ?? '').toLowerCase().includes(search.trim().toLowerCase())))
+ );
+ const thematicProviders = filteredActions.filter(item => item.commercialOffer === true &&
+   Array.isArray(item.actionThemes) && item.actionThemes.some(theme => theme === 'eau-puits' || theme === 'plantation-arbres'));
+ const hasThematicProviders = actions.some(item => item.commercialOffer === true &&
+   Array.isArray(item.actionThemes) && item.actionThemes.some(theme => theme === 'eau-puits' || theme === 'plantation-arbres'));
+ const themeFilters = (
+   <div role="group" aria-label="Thème des actions solidaires" style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem', margin: '0 0 1rem' }}>
+     {ACTION_THEMES.map(({ key, label, icon: Icon }) => (
+       <button key={key} type="button" aria-pressed={actionTheme === key} onClick={() => setActionTheme(key)}
+         style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', border: '1px solid #6c48b7', borderRadius: '999px', padding: '.45rem .8rem', fontWeight: 700, cursor: 'pointer', color: actionTheme === key ? '#fff' : '#543398', backgroundColor: actionTheme === key ? '#6c48b7' : '#fff' }}>
+         <Icon size={14} aria-hidden="true" />{label}
+       </button>
+     ))}
+   </div>
+ );
+ const renderActionCard = (item: Initiative) => (
+ <article key={item.id} data-item-id={item.id} className="card" style={{ padding: '1.25rem' }}>
+ {item.commercialOffer === true && <p style={{ color: '#543398', fontWeight: 700, fontSize: '.76rem', marginBottom: '.5rem' }}>Prestation payante · Entreprise</p>}
+ <h3 style={{ fontSize: '1rem', marginBottom: '.6rem' }}>{listingTitle(item.id, item.title)}</h3>
+ {Array.isArray(item.actionThemes) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.4rem', marginBottom: '.65rem' }}>
+ {ACTION_THEMES.filter(({ key }) => key !== 'all' && item.actionThemes?.includes(key)).map(({ key, label }) => <span key={key} style={{ backgroundColor: '#f3edff', color: '#543398', borderRadius: '999px', padding: '.15rem .5rem', fontSize: '.72rem', fontWeight: 600 }}>{label}</span>)}
+ </div>}
+ <p style={{ fontSize: '.85rem', lineHeight: 1.6, marginBottom: '.8rem' }}>{item.description}</p>
+ <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.65rem 1rem' }}>
+ {typeof item.contactUrl === 'string' && /^https:\/\//.test(item.contactUrl) && <a href={item.contactUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontSize: '.83rem', fontWeight: 600, color: '#543398' }}>Présentation officielle <ExternalLink size={11}/></a>}
+ {item.instagramUrl && <a href={item.instagramUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontSize: '.83rem', color: '#543398' }}>Instagram de {item.organizer} <ExternalLink size={11}/></a>}
+ </div>
+ </article>
+ );
  const nearbyGroup = tab === 'maraudes' ? maraudes : tab === 'associations' ? associations : [];
  const mappedNearby = nearbyGroup.filter(item => locations[item.id]).length;
 
@@ -344,18 +384,9 @@ export default function SolidarityClient({
  <p style={{ marginBottom: '1.1rem', color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.6 }}>
  Des projets et services à vocation solidaire, distincts des cagnottes. Une prestation payante est signalée comme telle.
  </p>
- <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1rem' }}>
- {filteredActions.map(item => (
- <article key={item.id} data-item-id={item.id} className="card" style={{ padding: '1.25rem' }}>
- {item.commercialOffer === true && <p style={{ color: '#543398', fontWeight: 700, fontSize: '.76rem', marginBottom: '.5rem' }}>Prestation payante · Entreprise</p>}
- <h3 style={{ fontSize: '1rem', marginBottom: '.6rem' }}>{listingTitle(item.id, item.title)}</h3>
- <p style={{ fontSize: '.85rem', lineHeight: 1.6, marginBottom: '.8rem' }}>{item.description}</p>
- <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.65rem 1rem' }}>
- {typeof item.contactUrl === 'string' && /^https:\/\//.test(item.contactUrl) && <a href={item.contactUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontSize: '.83rem', fontWeight: 600, color: '#543398' }}>Présentation officielle <ExternalLink size={11}/></a>}
- {item.instagramUrl && <a href={item.instagramUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontSize: '.83rem', color: '#543398' }}>Instagram de {item.organizer} <ExternalLink size={11}/></a>}
- </div>
- </article>
- ))}
+ {themeFilters}
+ <div style={ACTION_GRID_STYLE}>
+ {filteredActions.map(renderActionCard)}
  {filteredActions.length === 0 && <p>Aucune action solidaire ne correspond à la recherche.</p>}
  </div>
  </section>
@@ -529,8 +560,19 @@ export default function SolidarityClient({
  {tab === 'associations' && (
  <>
  <div style={{ marginBottom: '1rem', padding: '0.875rem 1rem', backgroundColor: 'rgba(107,114,128,0.06)', borderRadius: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', borderLeft: '3px solid #6b7280' }}>
- Associations, ONG et plateformes où vous pouvez vous engager, donner ou participer. Liens directs vers leurs pages officielles.
+ Associations et ONG où vous pouvez vous engager, donner ou participer. Liens directs vers leurs pages officielles.
  </div>
+ {hasThematicProviders && (
+ <section aria-labelledby="thematic-providers" style={{ marginBottom: '1.75rem' }}>
+ <h2 id="thematic-providers" style={{ fontSize: '1.1rem', marginBottom: '.35rem' }}>Prestataires solidaires</h2>
+ <p style={{ color: 'var(--text-secondary)', margin: '0 0 .85rem', fontSize: '.85rem' }}>Des entreprises qui proposent des actions à prix fixe, à distinguer des associations et des collectes de dons.</p>
+ {themeFilters}
+ <div style={ACTION_GRID_STYLE}>
+ {thematicProviders.map(renderActionCard)}
+ {thematicProviders.length === 0 && <p>Aucun prestataire ne correspond à la recherche.</p>}
+ </div>
+ </section>
+ )}
  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
  {filteredAssociations.map(a => (
  <div key={a.id} data-item-id={a.id} className="card" style={{ padding: 0, overflow: 'hidden' }}>
