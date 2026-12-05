@@ -21,7 +21,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const listing = await getDetail(id);
   if (!listing) return { title: 'Fiche introuvable', robots: { index: false, follow: false } };
-  const title = !listing.city || listing.title.toLocaleLowerCase('fr').includes(listing.city.toLocaleLowerCase('fr')) ? listing.title : listing.title + ' à ' + listing.city;
+  const title = listing.verifiedLibraryOutlet
+    ? 'Librairie musulmane à ' + listing.city + ' : ' + listing.title
+    : !listing.city || listing.title.toLocaleLowerCase('fr').includes(listing.city.toLocaleLowerCase('fr')) ? listing.title : listing.title + ' à ' + listing.city;
   const description = listing.description.replace(/\s+/g, ' ');
   const summary = description.length > 160 ? description.slice(0, 157).replace(/\s+\S*$/, '') + '…' : description;
   const url = origin + listing.path;
@@ -61,7 +63,7 @@ export default async function ListingPage({ params }: Props) {
         <header className={styles.banner} data-category={listing.category}>
           <span className={styles.illustration} aria-hidden="true"><VisualIcon size={34} strokeWidth={1.6} /></span>
           <div className={styles.headline}>
-        <p style={{ fontWeight: 700, color: '#543398', margin: 0 }}>{listing.categorySingular}{listing.city ? ' · ' + listing.city : ''}{listing.city && listing.department && listing.department !== '00' ? ' (' + listing.department + ')' : ''}</p>
+        <p style={{ fontWeight: 700, color: '#543398', margin: 0 }}>{listing.verifiedLibraryOutlet ? 'Librairie musulmane' : listing.categorySingular}{listing.city ? ' · ' + listing.city : ''}{listing.city && listing.department && listing.department !== '00' ? ' (' + listing.department + ')' : ''}</p>
         <h1>{listing.title}</h1>
           </div>
         </header>

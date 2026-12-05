@@ -212,6 +212,7 @@ export default function LibrairiesClient({ librairies, detailLinks }: Librairies
 
  {/* Actions */}
  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+ {detailLinks[lib.id] && <Link href={detailLinks[lib.id]} aria-label={`Voir la fiche : ${lib.name}`} className="btn btn-primary" style={{ minHeight: 40, display: 'inline-flex', alignItems: 'center', padding: '.45rem .75rem', borderRadius: '.5rem', fontSize: '.8rem', fontWeight: 700, textDecoration: 'none' }}>Voir la fiche</Link>}
  {lib.website && lib.website !== '#' && (
  <a href={lib.website} target="_blank" rel="noopener noreferrer"
  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', backgroundColor: ACCENT, color: 'white', padding: '0.45rem 0.75rem', borderRadius: '0.5rem', fontSize: '0.8rem', fontWeight: 700, textDecoration: 'none' }}>

@@ -108,6 +108,7 @@ export type PublicListingDetail = {
   department: string;
   description: string;
   address: string;
+  verifiedLibraryOutlet?: boolean;
   hours: string;
   slug: string;
   path: string;
@@ -153,6 +154,8 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
     ? map.status === 'verified' && (map.precision === 'building' || map.precision === 'address') &&
       point(map.latitude, map.longitude) ? plain(map.address) || plain(map.adresse) : ''
     : plain(raw.address) || plain(raw.adresse);
+  const verifiedLibraryOutlet = row.category === 'library' && Boolean(address && city && /^(?!en ligne$|france$)/i.test(city) &&
+    listingValues(raw.format).some(value => /^(?:boutique(?: physique)?|magasin)$/i.test(value.trim())));
   const site = httpsUrl(raw.website) ?? (isSolidarity && sub === 'association' ? httpsUrl(raw.url) : undefined);
   const publicSource = isInstitute ? [httpsUrl(row.sourceUrl), site].find(url => url && isInstituteSource(url)) : httpsUrl(row.sourceUrl) ?? site;
   if (isSolidarity && sub === 'cagnotte') {
@@ -200,7 +203,7 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
   const fundraiser: PublicListingDetail['fundraiser'] = statsDate && (raised !== undefined || goal !== undefined) &&
     (currency === 'EUR' || currency === 'USD' || currency === 'GBP' || currency === 'CHF') ? { raised, goal, currency, checkedAt: statsDate } : undefined;
   return {
-    id: row.id, category: row.category, title, city, department, description, address, hours, slug,
+    id: row.id, category: row.category, title, city, department, description, address, verifiedLibraryOutlet, hours, slug,
     path: '/fiches/' + row.id + '/' + slug,
     categoryPath: section.path, categoryLabel: section.label, categorySingular: singular,
     source, website: isInstitute && site && !isInstituteSource(site) ? undefined : site, education, organizer: plain(raw.organizer) || plain(raw.organisateur),
