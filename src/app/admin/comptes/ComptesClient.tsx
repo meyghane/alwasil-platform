@@ -97,7 +97,7 @@ export default function ComptesClient() {
  {/* Header */}
  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2rem' }}>
  <div>
- <h1 style={{ fontWeight: 900, fontSize: '1.5rem', color: '#0f0225', margin: 0, fontFamily: 'Poppins, sans-serif' }}>Gérer l'équipe</h1>
+ <h1 style={{ fontWeight: 900, fontSize: '1.5rem', color: '#0f0225', margin: 0, fontFamily: 'Poppins, sans-serif' }}>Gérer l’équipe</h1>
  <p style={{ color: '#6b7280', fontSize: '0.85rem', margin: '0.25rem 0 0' }}>Inviter et gérer les droits des modérateurs</p>
  </div>
  <button onClick={() => { setShowForm(!showForm); setInviteLink(''); }}
@@ -157,7 +157,7 @@ export default function ComptesClient() {
  {inviteLink && (
  <div style={{ marginTop: '1.25rem', padding: '1rem', backgroundColor: '#f0fdf4', border: '1px solid #e2d7f5', borderRadius: '12px' }}>
  <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#543398', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
- Invitation envoyée ! Lien de secours si l'email n'arrive pas :
+ Invitation envoyée ! Lien de secours si l’email n’arrive pas :
  </div>
  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
  <code style={{ flex: 1, fontSize: '0.72rem', color: '#374151', backgroundColor: 'white', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #f0ebfa', wordBreak: 'break-all', lineHeight: 1.4 }}>
@@ -180,7 +180,7 @@ export default function ComptesClient() {
  <div style={{ textAlign: 'center', padding: '3rem', backgroundColor: 'white', borderRadius: '16px', border: '1px solid #f0ebfa', color: '#9ca3af' }}>
  <UserPlus size={36} color="#e2d7f5" strokeWidth={1.4} style={{ display: 'block', margin: '0 auto 1rem' }} />
  <p style={{ margin: 0, fontFamily: 'Poppins, sans-serif' }}>Aucun modérateur encore.</p>
- <p style={{ fontSize: '0.8rem', marginTop: '0.4rem' }}>Clique "Inviter un modo" pour commencer.</p>
+ <p style={{ fontSize: '0.8rem', marginTop: '0.4rem' }}>Clique sur « Inviter un modo » pour commencer.</p>
  </div>
  ) : (
  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
