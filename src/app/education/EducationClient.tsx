@@ -10,6 +10,7 @@ import { COURSE_LABELS, type Institut, type CourseType } from '@/data/institutes
 import NearbyFilter, { NearbyDistance, useNearby } from '@/components/NearbyFilter';
 import type { NearbyLocations } from '@/lib/nearby';
 import DeptFilter from '@/components/DeptFilter';
+import cardStyles from './EducationClient.module.css';
 import PageHeader from '@/components/PageHeader';
 
 type EducationClientProps = { instituts: Institut[]; locations: NearbyLocations; listingLinks: Record<string, string> };
@@ -483,17 +484,18 @@ function InstitutCard({ inst, distance, detailLink }: { inst: Institut; distance
  </div>
 
  {/* Footer - CTA */}
- <div style={{ padding: '0 1.25rem 1.25rem', display: 'flex', gap: '0.5rem' }}>
+ <div className={cardStyles.actions}>
+ {detailLink && <Link href={detailLink} className={cardStyles.detail} aria-label={`Voir la fiche : ${inst.name}`}>Voir la fiche</Link>}
  {inst.website && inst.website !== '#' ? (
  <a href={inst.website} target="_blank" rel="noopener noreferrer" style={{
  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
- padding: '0.65rem', borderRadius: '10px', width: '100%',
+ padding: '0.65rem', borderRadius: '10px', minWidth: 0, flex: '1 1 124px',
  backgroundColor: '#080808', color: 'white',
  fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none',
  }}>
  Voir le site <ExternalLink size={13} />
  </a>
- ) : (inst.address || inst.city) ? (
+ ) : !isOnline && (inst.address || inst.city) ? (
  <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([inst.name, inst.address, inst.city].filter(Boolean).join(', '))}`} target="_blank" rel="noopener noreferrer" style={{
  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
  padding: '0.65rem', borderRadius: '10px', width: '100%',

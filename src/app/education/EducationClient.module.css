@@ -1,0 +1,4 @@
+.actions { padding:0 1.25rem 1.25rem; display:flex; flex-wrap:wrap; gap:.5rem; }
+.detail { display:flex; flex:1 1 124px; align-items:center; justify-content:center; min-height:42px; border-radius:10px; padding:.55rem .65rem; background:#6544b3; color:white; font-size:.85rem; font-weight:750; text-decoration:none; }
+.detail:hover { background:#4d3291; text-decoration:underline; }
+.detail:focus-visible { outline:2px solid #6544b3; outline-offset:3px; }

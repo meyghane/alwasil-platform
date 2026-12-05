@@ -48,3 +48,19 @@
 .preview { border-top:1px solid #e9e3ed; padding:.85rem 1rem; }
 .preview p { margin-bottom:.65rem; }
 .profileLink { display:inline-block; margin-top:.65rem; color:#6544b3; font-weight:700; text-decoration:underline; text-underline-offset:.2em; }
+
+.detailAction {
+  margin-top:.75rem;
+  display:inline-flex;
+  align-items:center;
+  min-height:40px;
+  padding:.48rem .8rem;
+  border-radius:10px;
+  background:#6544b3;
+  color:#fff;
+  font-size:.84rem;
+  font-weight:750;
+  text-decoration:none;
+}
+.detailAction:hover { background:#4d3291; text-decoration:underline; }
+.detailAction:focus-visible { outline:2px solid #6544b3; outline-offset:3px; }
