@@ -3,6 +3,7 @@ import { MetadataRoute } from 'next';
 import { getHajjPackages } from '@/lib/db-queries';
 import { getPublicListingSitemapEntries } from '@/lib/public-listing-details';
 import { articles } from '@/data/blog-articles';
+import { agendaIssuePath, agendaPath, weeklyAgendas } from '@/data/weekly-agenda';
 
 export const revalidate = 300;
 
@@ -32,7 +33,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
  const [offers, listings] = await Promise.all([getHajjPackages(), getPublicListingSitemapEntries()]);
  const blogRoutes = articles.map(article => ({ url: `/blog/${article.slug}`, priority: 0.65, changeFrequency: 'monthly' as const, lastModified: article.lastUpdated }));
- const existingEntries = [...routes, ...blogRoutes, ...offers.map(offer => ({ url: `/hajj/offres/${encodeURIComponent(offer.id)}`, priority: 0.75, changeFrequency: 'weekly' as const, lastModified: offer.lastVerifiedAt }))].map(route => {
+ const weeklyAgendaRoutes = [
+    { url: agendaPath, priority: 0.75, changeFrequency: 'weekly' as const, lastModified: weeklyAgendas[0]?.issued },
+    ...weeklyAgendas.map(edition => ({ url: agendaIssuePath(edition.week), priority: 0.65, changeFrequency: 'monthly' as const, lastModified: edition.issued })),
+  ];
+  const existingEntries = [...routes, ...blogRoutes, ...weeklyAgendaRoutes, ...offers.map(offer => ({ url: `/hajj/offres/${encodeURIComponent(offer.id)}`, priority: 0.75, changeFrequency: 'weekly' as const, lastModified: offer.lastVerifiedAt }))].map(route => {
  const sitemapEntry = {
   url: `${BASE_URL}${route.url}`,
   changeFrequency: route.changeFrequency,
