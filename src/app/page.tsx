@@ -1,3 +1,4 @@
+import { ADVERTISER_PAGE_PUBLIC } from '@/lib/public-features';
 import HomeNearbyMap from '@/components/home/HomeNearbyMap';
 import { getHomeMapPins } from '@/lib/public-home-map';
 import type { Metadata } from 'next';
@@ -209,7 +210,7 @@ export default async function Home() {
             </div>
             <div className="hajj-showcase__actions">
               <Link href="/hajj">Découvrir les offres <ArrowRight size={17} /></Link>
-              <Link href="/annonceurs">Vous êtes une agence ?</Link>
+              {ADVERTISER_PAGE_PUBLIC && <Link href="/annonceurs">Vous êtes une agence ?</Link>}
             </div>
           </div>
           <div className="hajj-showcase__visual">

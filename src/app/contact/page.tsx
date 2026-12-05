@@ -188,7 +188,7 @@ const FORM_CONFIG: Record<FormType, {
  },
  annonceur: {
  title: 'Partenariat & publicité', emoji: '', color: '#7652CA',
- description: 'Intéressé par un emplacement publicitaire ou un partenariat ? Consultez notre page annonceurs.',
+ description: 'Vous souhaitez proposer un partenariat à Al-Wasil ? Décrivez votre projet via ce formulaire.',
  fields: [
  { name: 'nom', label: 'Votre nom / Organisation', type: 'text', required: true },
  { name: 'email', label: 'Email professionnel', type: 'email', required: true },

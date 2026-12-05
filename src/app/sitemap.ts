@@ -1,3 +1,4 @@
+import { ADVERTISER_PAGE_PUBLIC } from '@/lib/public-features';
 import { MetadataRoute } from 'next';
 import { getHajjPackages } from '@/lib/db-queries';
 import { getPublicListingSitemapEntries } from '@/lib/public-listing-details';
@@ -26,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
  { url: '/contact', priority: 0.5, changeFrequency: 'monthly' as const },
  { url: '/legal', priority: 0.3, changeFrequency: 'yearly' as const },
  { url: '/justice', priority: 0.8, changeFrequency: 'monthly' as const },
- { url: '/annonceurs', priority: 0.6, changeFrequency: 'monthly' as const },
+ ...(ADVERTISER_PAGE_PUBLIC ? [{ url: '/annonceurs', priority: 0.6, changeFrequency: 'monthly' as const }] : []),
  ];
 
  const [offers, listings] = await Promise.all([getHajjPackages(), getPublicListingSitemapEntries()]);
