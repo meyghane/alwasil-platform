@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { CONSENT_EVENT, TRACK_EVENT, ANALYTICS_EVENT, publicAnalyticsPage, publicAnalyticsPayload, publicListingCategory } from '@/lib/public-analytics';
+import { CONSENT_EVENT, TRACK_EVENT, publicAnalyticsPage, publicAnalyticsPayload, publicListingCategory } from '@/lib/public-analytics';
 
 const key = 'alwasil-cookie-consent';
 const expiresKey = 'alwasil-cookie-consent-at';
@@ -28,10 +28,13 @@ function ship(payload: Record<string, string | number>) {
     keepalive: true,
   }).catch(() => undefined);
 
-  window.dispatchEvent(new CustomEvent(ANALYTICS_EVENT, { detail: { ...payload } }));
-  if (document.documentElement.dataset.alwasilGtm === 'on' && window.location.pathname === '/' && !window.location.search
+  if (document.documentElement.dataset.alwasilGtm === 'on' && window.location.pathname === '/' && !window.location.search && !window.location.hash
     && payload.page_group === 'home' && ['page_view', 'section_view', 'scroll_depth'].includes(String(payload.event))) {
-    (window as Window & { dataLayer?: unknown[] }).dataLayer?.push({ event: 'aw_' + payload.event });
+    const gtmEvent = { event: 'aw_' + payload.event,
+      ...(payload.event === 'section_view' ? { section: payload.section } : {}),
+      ...(payload.event === 'scroll_depth' ? { depth_pct: payload.depth_pct } : {}),
+    };
+    (window as Window & { dataLayer?: unknown[] }).dataLayer?.push(gtmEvent);
   }
 }
 
@@ -44,6 +47,7 @@ export default function AlWasilAnalytics() {
     const seen = navigation.current.seen;
     let sectionObserver: IntersectionObserver | undefined;
     let frame = 0;
+    let allowedFilterUsed = false;
     const page = () => window.location.pathname === pathname
       ? publicAnalyticsPage(pathname, document.querySelector<HTMLElement>('[data-aw-listing-category]')?.dataset.awListingCategory)
       : undefined;
@@ -91,20 +95,24 @@ export default function AlWasilAnalytics() {
       if (!signal) return;
       const { awAction, awFilter, awPin } = signal.dataset;
       if (awAction) send({ event: 'listing_action', action: awAction });
-      else if (awFilter) send({ event: 'filter_apply', filter: awFilter });
+      else if (awFilter && publicAnalyticsPayload(page(), { event: 'filter_apply', filter: awFilter })) {
+        allowedFilterUsed = hasConsent();
+        send({ event: 'filter_apply', filter: awFilter });
+      }
       else if (awPin) send({ event: 'map_pin_select', pinKind: awPin });
     }
 
     function custom(event: Event) {
       if (!(event instanceof CustomEvent) || !event.detail || typeof event.detail !== 'object') return;
-      if (event.detail.event === 'results_empty') send({ event: 'results_empty' }, 'empty');
+      if (event.detail.event === 'results_empty' && allowedFilterUsed) send({ event: 'results_empty' }, 'empty');
       else if (event.detail.event === 'filter_apply') send({ event: 'filter_apply', filter: event.detail.filter });
     }
 
     const emptyResultObserver = new MutationObserver(() => {
-      if (document.querySelector('[data-aw-results-empty]')) send({ event: 'results_empty' }, 'empty');
+      if (allowedFilterUsed && document.querySelector('[data-aw-results-empty]')) send({ event: 'results_empty' }, 'empty');
+      if (pathname.startsWith('/fiches/') && !seen.has('view') && page()) start();
     });
-    if (page() === 'events' || page() === 'education') {
+    if (page() === 'events' || page() === 'education' || pathname.startsWith('/fiches/')) {
       const container = document.querySelector('main');
       if (container) emptyResultObserver.observe(container, { childList: true, subtree: true });
     }
