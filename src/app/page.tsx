@@ -163,7 +163,7 @@ export default async function Home() {
       <PrayerTimesBar />
 
       {/* ─── NAVIGATEUR DE SERVICES ─────────────────────────── */}
-      <section className="service-navigator" aria-labelledby="service-navigator-title">
+      <section data-aw-section="services" className="service-navigator" aria-labelledby="service-navigator-title">
         <div className="service-navigator__head">
           <span>La communauté, à portée de main</span>
           <h2 id="service-navigator-title">Que cherches-tu<br/>aujourd&apos;hui ?</h2>
@@ -178,7 +178,7 @@ export default async function Home() {
       </section>
 
       {/* ─── ÉVÉNEMENTS (priorité n°1) ───────────────────────── */}
-      <section id="evenements" className="events-showcase">
+      <section data-aw-section="events" id="evenements" className="events-showcase">
         <div style={{ maxWidth: 1540, margin: '0 auto' }}>
           <div className="events-showcase__label" aria-hidden="true">ÉVÉNEMENTS</div>
           <h2 className="events-showcase__agenda-title"><Link href="/events"><mark>Agenda des événements musulmans</mark></Link></h2>
