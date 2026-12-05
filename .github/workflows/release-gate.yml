@@ -46,3 +46,38 @@ jobs:
         run: |
           npm run build
           npm run test:smoke
+
+  consent:
+    name: Al-Wasil browser consent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      DATABASE_URL: postgresql://ci:ci@ci.example.invalid/ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Install isolated Playwright and Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/aw-playwright" playwright@1.58.2
+          node "$RUNNER_TEMP/aw-playwright/node_modules/playwright/cli.js" install chromium
+      - name: Test consent with an empty-data localhost fixture
+        env:
+          NODE_OPTIONS: --import=./scripts/ci-empty-neon.mjs
+        run: |
+          npm run build
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 4317 > "$RUNNER_TEMP/aw-next.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true; cat "$RUNNER_TEMP/aw-next.log"' EXIT
+          for i in {1..60}; do
+            if curl -sf http://127.0.0.1:4317/robots.txt >/dev/null; then break; fi
+            sleep 0.5
+          done
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/aw-playwright/node_modules/playwright/index.mjs" node scripts/smoke-consent-browser.mjs
