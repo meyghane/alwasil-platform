@@ -1,4 +1,5 @@
-import { getHajjAgences, getHajjPackages } from '@/lib/db-queries';
+import { getHajjPackages } from '@/lib/db-queries';
+import { toPublicOmraOffer } from '@/lib/public-omra-offer';
 import HajjClient from './HajjClient';
 
 export const metadata = {
@@ -14,14 +15,11 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export default async function HajjPage() {
-  const [hajjAgences, hajjPackages] = await Promise.all([
-    getHajjAgences(),
-    getHajjPackages(),
-  ]);
+  const hajjPackages = (await getHajjPackages()).map(toPublicOmraOffer);
   const faq = [
     { '@type': 'Question', name: 'Comment choisir une offre Hajj ou Omra ?', acceptedAnswer: { '@type': 'Answer', text: 'Comparez le départ, les dates, le prix par personne, les hôtels, la distance du Haram, les prestations incluses et la date de mise à jour de l’offre.' } },
     { '@type': 'Question', name: 'Al-Wasil est-il une agence de voyage ?', acceptedAnswer: { '@type': 'Answer', text: 'Non. Al-Wasil présente des offres et organise, sur demande, une mise en relation avec l’agence concernée. Le contrat et le paiement sont conclus avec l’agence.' } },
-    { '@type': 'Question', name: 'Comment demander une mise en relation ?', acceptedAnswer: { '@type': 'Answer', text: 'Contactez Al-Wasil depuis la fiche de l’offre. Al-Wasil étudie votre demande et organise la mise en relation avec l’agence concernée. Les coordonnées directes des agences ne sont pas affichées sur le site.' } },
+    { '@type': 'Question', name: 'Comment demander une mise en relation ?', acceptedAnswer: { '@type': 'Answer', text: 'Décrivez votre projet Omra, même sans offre sélectionnée. Al-Wasil étudie votre demande et vous demande votre accord avant toute transmission à une agence.' } },
     { '@type': 'Question', name: 'Comment les offres sont-elles vérifiées ?', acceptedAnswer: { '@type': 'Answer', text: 'Chaque fiche conserve sa source, sa date de vérification et les informations disponibles. Les prix, places, documents et conditions restent à confirmer avec le professionnel avant toute réservation.' } },
     { '@type': 'Question', name: 'Les places restantes sont-elles garanties ?', acceptedAnswer: { '@type': 'Answer', text: 'Les places affichées correspondent à la dernière information disponible et doivent être confirmées avant toute réservation.' } },
   ];
@@ -33,5 +31,5 @@ export default async function HajjPage() {
       ...hajjPackages.slice(0, 50).map(pkg => ({ '@type': 'Product', name: pkg.name, description: pkg.description, offers: { '@type': 'Offer', price: pkg.price, priceCurrency: 'EUR', url: `https://al-wasil.fr/hajj/offres/${pkg.id}` } })),
     ],
   };
-  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} /><HajjClient hajjAgences={hajjAgences} hajjPackages={hajjPackages} /></>;
+  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} /><HajjClient hajjPackages={hajjPackages} /></>;
 }

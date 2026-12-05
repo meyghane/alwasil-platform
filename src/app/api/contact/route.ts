@@ -4,11 +4,11 @@ import { Resend } from 'resend';
 import { db } from '@/db';
 import { automationErrors, formSubmissions, leadEvents, leads, reports } from '@/db/schema';
 import { and, eq, gt } from 'drizzle-orm';
-import { validateContactFields } from '@/lib/contact-validation';
+import { OMRA_PROJECT_TYPE, validateContactFields } from '@/lib/contact-validation';
 import { getHajjPackages } from '@/lib/db-queries';
 import { deliverRecordedEmail } from '@/lib/email-delivery';
 
-const FORM_TYPES = new Set(['initiative', 'evenement', 'cagnotte', 'librairie', 'revendiquer-librairie', 'piscine', 'correction', 'question-juridique', 'hajj-devis', 'avis', 'mosquee', 'suggestion', 'annonceur', 'general']);
+const FORM_TYPES = new Set(['initiative', 'evenement', 'cagnotte', 'librairie', 'revendiquer-librairie', 'piscine', 'correction', 'question-juridique', 'hajj-devis', 'avis', 'mosquee', 'suggestion', 'annonceur', 'general', OMRA_PROJECT_TYPE]);
 const MAX_FIELDS = 40;
 
 type ContactBody = {
@@ -38,6 +38,9 @@ export async function POST(req: NextRequest) {
     const originalError = validateContactFields(type, fields);
     if (originalError) return NextResponse.json({ error: originalError }, { status: 400 });
     const requestedOfferId = clean(body.offerId, 80);
+    if (type === OMRA_PROJECT_TYPE && (body.offerId !== undefined || body.partnerId !== undefined)) {
+      return NextResponse.json({ error: 'Un projet Omra ne doit pas référencer une offre ou une agence.' }, { status: 400 });
+    }
     const selectedOffer = type === 'hajj-devis' && requestedOfferId ? (await getHajjPackages()).find(offer => offer.id === requestedOfferId) : undefined;
     if (type === 'hajj-devis' && requestedOfferId && !selectedOffer) return NextResponse.json({ error: 'Cette offre n’est plus disponible. Recharge la page ou envoie une demande générale.' }, { status: 422 });
     if (type === 'hajj-devis' && body.partnerId && (!selectedOffer || clean(body.partnerId, 80) !== selectedOffer.agenceId)) return NextResponse.json({ error: 'Agence non vérifiée pour cette offre.' }, { status: 422 });
@@ -62,6 +65,7 @@ export async function POST(req: NextRequest) {
       clean(normalized.ville_depart || normalized.depart).toLowerCase(),
       clean(normalized.titre).toLowerCase(),
       clean(normalized.message).toLowerCase(),
+      ...(type === OMRA_PROJECT_TYPE ? [clean(normalized.periode).toLowerCase(), clean(normalized.personnes)] : []),
     ].join('|'));
     const recent = new Date(Date.now() - 30 * 60 * 1000);
     const [duplicate] = await db.select({ id: formSubmissions.id }).from(formSubmissions).where(and(eq(formSubmissions.fingerprint, fingerprint), gt(formSubmissions.createdAt, recent))).limit(1);
@@ -78,7 +82,7 @@ export async function POST(req: NextRequest) {
     if (type === 'correction') {
       await db.insert(reports).values({ type, page: clean(normalized.page, 120) || undefined, element: clean(normalized.element, 240) || undefined, message: clean(normalized.correction, 2000) || clean(normalized.message, 2000) || undefined, email: email || undefined });
     }
-    if (type === 'hajj-devis') {
+    if (type === 'hajj-devis' || type === OMRA_PROJECT_TYPE) {
       // Les anciennes cartes utilisent encore des identifiants lisibles comme
       // « pkg6 »/« a5 ». Ils ne sont pas des UUID Neon : on ne les injecte pas
       // dans les colonnes relationnelles, mais on conserve l’offre dans
@@ -89,7 +93,7 @@ export async function POST(req: NextRequest) {
       // anciennes cartes (pkg1, a1, db-hajj-...). Ne pas les convertir en
       // UUID : cela supprimait le rattachement de l’offre au ticket.
       const ticketReference = `AW-${new Date().getFullYear()}-${randomUUID().slice(0, 6).toUpperCase()}`;
-      const [lead] = await db.insert(leads).values({ ticketReference, offerId: legacyOfferId || undefined, partnerId: legacyPartnerId || undefined, name: clean(normalized.nom, 120), email, phone: clean(normalized.phone, 40) || undefined, travelType: clean(normalized.type, 80), qualification: { ...normalized, offerId: legacyOfferId || undefined, partnerId: legacyPartnerId || undefined }, source: 'hajj-offer', utm, consentFollowUp: true }).returning({ id: leads.id });
+      const [lead] = await db.insert(leads).values({ ticketReference, offerId: legacyOfferId || undefined, partnerId: legacyPartnerId || undefined, name: clean(normalized.nom, 120), email, phone: clean(normalized.phone, 40) || undefined, travelType: type === OMRA_PROJECT_TYPE ? 'Omra' : clean(normalized.type, 80), qualification: { ...normalized, offerId: legacyOfferId || undefined, partnerId: legacyPartnerId || undefined }, source: type === OMRA_PROJECT_TYPE ? 'omra-project' : 'hajj-offer', utm, consentFollowUp: true }).returning({ id: leads.id });
       leadId = lead.id;
       await db.insert(leadEvents).values({ leadId, event: 'created', actor: 'public_form', payload: { submissionId: submission.id, page: clean(provenance.page, 240) } });
     }

@@ -1,15 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import type { PublicOmraOffer } from '@/lib/public-omra-offer';
 import { Plane, ExternalLink, Search, Star, CheckCircle, XCircle, Globe, Users, BookOpen, Moon, Zap, type LucideIcon } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import {
  VOYAGE_TYPE_LABELS, VOYAGE_TYPE_COLORS,
- type HajjAgence, type HajjPackage,
  type VoyageType, type StarRating, type DepartCity,
 } from '@/data/hajj';
 
-type HajjClientProps = { hajjAgences: HajjAgence[]; hajjPackages: HajjPackage[] };
+type HajjClientProps = { hajjPackages: PublicOmraOffer[] };
 
 type Tab = 'packages' | 'guide';
 
@@ -51,27 +52,7 @@ function StarsDisplay({ count }: { count: number }) {
  );
 }
 
-function offerQualityScore(pkg: HajjPackage, agence: HajjAgence | undefined): number {
- if (typeof pkg.qualityScore === 'number') return Math.max(0, Math.min(100, pkg.qualityScore));
- const fields = [
-  pkg.description.length >= 120,
-  pkg.includes.length >= 3,
-  pkg.excludes.length > 0,
-  Boolean(pkg.departure),
-  Boolean(pkg.sourceUrl),
-  Boolean(pkg.hotelMakkah),
-  Boolean(pkg.hotelMadinah),
-  Boolean(pkg.distanceMasjidHaram || pkg.distanceMasjidNabawi),
-  pkg.verificationStatus === 'verified',
- ];
- const completeness = fields.filter(Boolean).length / fields.length;
- const rating = agence ? Math.min(5, Math.max(0, agence.rating)) / 5 : (pkg.stars || 0) / 5;
- const reviewConfidence = agence ? Math.min(1, Math.log10(Math.max(1, agence.reviews)) / 4) : 0;
- const age = agence ? Math.min(1, Math.max(0, new Date().getFullYear() - agence.since) / 20) : 0;
- return Math.round(completeness * 50 + rating * 25 + reviewConfidence * 15 + age * 10);
-}
-
-function isPastOffer(pkg: HajjPackage): boolean {
+function isPastOffer(pkg: PublicOmraOffer): boolean {
  const text = `${pkg.departure || ''} ${pkg.seasonYear || ''}`.toLocaleLowerCase('fr-FR');
  const yearMatch = text.match(/20(\d{2})/);
  if (!yearMatch) return false;
@@ -83,7 +64,7 @@ function isPastOffer(pkg: HajjPackage): boolean {
  return month < new Date().getMonth();
 }
 
-export default function HajjClient({ hajjAgences, hajjPackages }: HajjClientProps) {
+export default function HajjClient({ hajjPackages }: HajjClientProps) {
  const [tab, setTab] = useState<Tab>('packages');
  const [typeFilter, setTypeFilter] = useState<VoyageType | 'all'>('all');
  const [starsFilter, setStarsFilter] = useState<StarRating | 0>(0);
@@ -103,20 +84,22 @@ export default function HajjClient({ hajjAgences, hajjPackages }: HajjClientProp
  (starsFilter === 0 || p.stars === starsFilter) &&
  (p.price >= budgetObj.min && p.price <= budgetObj.max) &&
  (departFilter === 'Tous' || p.departCities.includes(departFilter as DepartCity)) &&
- (!q || p.name.toLowerCase().includes(q) || (hajjAgences.find(a => a.id === p.agenceId)?.name.toLowerCase() ?? '').includes(q));
+ (!q || p.name.toLowerCase().includes(q));
  });
 
  // Sort: featured first
- const sorted = [...filteredPackages].sort((a, b) => {
-  const scoreA = offerQualityScore(a, hajjAgences.find(agency => agency.id === a.agenceId));
-  const scoreB = offerQualityScore(b, hajjAgences.find(agency => agency.id === b.agenceId));
-  return scoreB - scoreA || Number(b.featured) - Number(a.featured);
- });
+ const sorted = [...filteredPackages].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
 
  return (
  <div>
  <PageHeader title="Hajj & Omra" titleAr="الحج والعمرة" description="Comparez les offres disponibles et contactez Al-Wasil pour demander une mise en relation avec l’agence concernée." color="#7652CA" emoji="" />
  <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1200px' }}>
+
+ <section aria-labelledby="projet-omra-titre" style={{ background: '#f0ebfa', borderRadius: '1.25rem', padding: 'clamp(1rem, 3vw, 1.75rem)', marginBottom: '1.5rem' }}>
+ <h2 id="projet-omra-titre" style={{ margin: '0 0 .45rem', color: '#080808', fontSize: 'clamp(1.3rem, 3vw, 1.85rem)' }}>Votre Omra, selon votre projet</h2>
+ <p style={{ margin: '0 0 1rem', maxWidth: '46rem', lineHeight: 1.55 }}>Même sans offre à choisir, indiquez vos dates, votre ville de départ, le nombre de voyageurs et votre budget. Nous regardons si une agence peut répondre à votre demande.</p>
+ <Link href="/hajj/projet-omra" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '.45rem 1rem', borderRadius: 999, background: '#ECFF58', color: '#080808', fontWeight: 700 }}>Décrire mon projet d’Omra</Link>
+ </section>
 
  {/* Tabs */}
  <div style={{ display: 'flex', gap: '0', marginBottom: '1.5rem', borderBottom: '2px solid var(--border-color)', overflowX: 'auto' }}>
@@ -187,7 +170,7 @@ export default function HajjClient({ hajjAgences, hajjPackages }: HajjClientProp
  {typeFilter === 'hajj' && sorted.length === 0 && (
  <div style={{ marginBottom: '1.25rem', padding: '1rem 1.1rem', borderRadius: '0.75rem', border: '1px solid #7652CA55', backgroundColor: '#7652CA0d', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
  <strong style={{ color: '#543398' }}>Hajj 2027 : offres à venir.</strong>{' '}
- Les offres seront présentées au fur et à mesure des disponibilités, avec leurs conditions et leurs détails pratiques.
+ Pour le Hajj direct, utilisez le canal officiel <a href="https://hajj.nusuk.sa/" style={{ color: '#543398', textDecoration: 'underline' }}>Nusuk Hajj</a> pour vous inscrire et consulter les forfaits lorsqu’ils ouvrent.
  </div>
  )}
 
@@ -288,7 +271,7 @@ export default function HajjClient({ hajjAgences, hajjPackages }: HajjClientProp
  </div>
  )}
 
- <a href={`/contact?type=hajj-devis&offer_id=${encodeURIComponent(pkg.id)}&partner_id=${encodeURIComponent(pkg.agenceId)}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', backgroundColor: typeColor, color: 'white', padding: '0.6rem', borderRadius: '0.5rem', fontWeight: 700, fontSize: '0.88rem', textDecoration: 'none' }}>
+ <a href={`/contact?type=hajj-devis&offer_id=${encodeURIComponent(pkg.id)}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', backgroundColor: typeColor, color: 'white', padding: '0.6rem', borderRadius: '0.5rem', fontWeight: 700, fontSize: '0.88rem', textDecoration: 'none' }}>
  Contacter Al-Wasil pour être mis en relation <ExternalLink size={13} />
  </a>
  </div>
