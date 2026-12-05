@@ -1,13 +1,12 @@
 export const CONSENT_EVENT = 'alwasil:analytics-consent';
 export const TRACK_EVENT = 'alwasil:track';
-export const ANALYTICS_EVENT = 'alwasil:analytics-event';
 
 const listingCategories = ['event', 'institute', 'library'] as const;
 const pages = ['home', 'events', 'education', 'libraries', 'prayer_places', 'blog', 'pools', 'listing_event', 'listing_institute', 'listing_library'] as const;
 const sections = ['services', 'events', 'nearby_map'] as const;
 const actions = ['website', 'directions', 'register', 'programme', 'instagram', 'facebook', 'source'] as const;
 const filters = ['date', 'category', 'course', 'type', 'format', 'department', 'reset'] as const;
-export const pinKinds = ['events', 'education', 'mosques', 'libraries', 'pools'] as const;
+const pinKinds = ['events', 'education', 'mosques', 'libraries', 'pools'] as const;
 export type PublicPage = typeof pages[number];
 type ListingCategory = typeof listingCategories[number];
 
