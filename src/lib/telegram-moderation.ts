@@ -79,11 +79,12 @@ export function reviewPreview(item: Pick<Item, 'id' | 'category' | 'title' | 'de
   ].filter(Boolean).join('\n'));
 }
 
-async function telegramCall(method: string, payload: Record<string, unknown>): Promise<unknown> {
+async function telegramCall(method: string, payload: Record<string, unknown> | FormData): Promise<unknown> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) throw new Error('Telegram non configuré');
   const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    method: 'POST', headers: payload instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
+    body: payload instanceof FormData ? payload : JSON.stringify(payload),
     signal: AbortSignal.timeout(10000),
   });
   const body = await response.json() as { ok?: boolean; description?: string; result?: unknown };
@@ -117,4 +118,14 @@ export async function answerReviewCallback(id: string, text: string): Promise<vo
 export async function closeReviewButtons(chatId: string, messageId: number): Promise<void> {
   await telegramCall('editMessageReplyMarkup', { chat_id: chatId, message_id: messageId,
     reply_markup: { inline_keyboard: [] } });
+}
+
+export async function sendModerationDocument(caption: string, filename: string, content: string): Promise<void> {
+  const chatId = moderationChatId();
+  if (!chatId) throw new Error('Telegram non configuré');
+  const form = new FormData();
+  form.set('chat_id', chatId);
+  form.set('caption', caption);
+  form.set('document', new Blob([content], { type: 'text/plain;charset=utf-8' }), filename);
+  await telegramCall('sendDocument', form);
 }
