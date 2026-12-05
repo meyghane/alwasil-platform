@@ -29,7 +29,7 @@ export function FavoriteButton({ id }: { id: string }) {
   </div>;
 }
 
-type SavedRow = { id: string; title?: string; categoryPath?: string };
+type SavedRow = { id: string; title?: string; categoryPath?: string; path?: string };
 type Result = { snapshot: string; rows: SavedRow[] };
 export function FavoritesList() {
   const snapshot = useSnapshot();
@@ -40,11 +40,11 @@ export function FavoritesList() {
     const ids = readFavoriteIds(snapshot);
     async function lookup(id: string): Promise<SavedRow> {
       try {
-        const response = await fetch('/api/public/items/' + id, { signal: controller.signal, cache: 'no-store' });
+        const response = await fetch('/api/public/favoris/' + id, { signal: controller.signal, cache: 'no-store' });
         if (!response.ok) return { id };
         const item = await response.json();
-        if (item.id !== id || !categories.has(item.categoryPath) || typeof item.title !== 'string') return { id };
-        return { id, title: item.title, categoryPath: item.categoryPath };
+        if (item.id !== id || !categories.has(item.categoryPath) || typeof item.title !== 'string' || typeof item.path !== 'string' || !item.path.startsWith('/fiches/' + id + '/')) return { id };
+        return { id, title: item.title, categoryPath: item.categoryPath, path: item.path };
       } catch { return { id }; }
     }
     async function load() {
@@ -63,7 +63,7 @@ export function FavoritesList() {
     {message && <p role="alert">{message}</p>}
     <ul style={{ padding: 0, display: 'grid', gap: '0.75rem', listStyle: 'none' }}>
       {result.rows.map(row => <li key={row.id} style={{ border: '1px solid #DCD0F1', padding: '0.75rem 1rem', borderRadius: 12, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <div>{row.title ? <><Link href={'/fiches/' + row.id + '/fiche'} prefetch={false}>{row.title}</Link><br /><small>{categories.get(row.categoryPath ?? '')}</small></> : 'Fiche indisponible pour le moment'}</div>
+        <div>{row.title ? <><Link href={row.path ?? '/'} prefetch={false}>{row.title}</Link><br /><small>{categories.get(row.categoryPath ?? '')}</small></> : 'Fiche indisponible pour le moment'}</div>
         <button type="button" onClick={() => setMessage(writeFavorite(row.id, false) ?? '')}
           style={{ minHeight: 44, border: '1px solid #7652CA', borderRadius: 8, padding: '0.25rem 0.65rem', font: 'inherit', cursor: 'pointer', background: 'white' }}
           aria-label={row.title ? 'Retirer « ' + row.title + ' » des favoris' : 'Retirer cette fiche indisponible'}>Retirer</button>
