@@ -44,7 +44,7 @@ export async function getRaw<T>(category: Category, subType: string, strict = fa
       if (editorialExclusion?.excluded === true) return false;
       if (metadata.requiresEnrichment === true) return false;
       const raw = (metadata.raw && typeof metadata.raw === 'object' ? metadata.raw : {}) as Record<string, unknown>;
-      if (editorialExclusionReason({ category, title: raw.title || raw.name || r.title, city: raw.city || raw.ville || r.city, address: raw.address || raw.adresse })) return false;
+      if (editorialExclusionReason({ category, subType: metadata.subType, type: raw.type, title: raw.title || raw.name || r.title, city: raw.city || raw.ville || r.city, address: raw.address || raw.adresse })) return false;
       const storedType = metadata.subType;
       // La page Apprentissage présente aussi les mosquées, mais leur thème
       // dépend du type réel de la fiche, pas de la catégorie SQL historique.

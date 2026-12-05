@@ -1,5 +1,7 @@
 type ExclusionSubject = {
   category?: string;
+  subType?: unknown;
+  type?: unknown;
   title?: unknown;
   name?: unknown;
   city?: unknown;
@@ -15,6 +17,10 @@ const normalize = (value: unknown) => typeof value === 'string'
 /** Durable editorial exclusions used by discovery, import, persistence and public reads. */
 export function editorialExclusionReason(subject: ExclusionSubject): string | null {
   const category = (subject.category || '').toLowerCase();
+  const subType = normalize(subject.subType) || normalize(subject.type);
+  if (category === 'roqya' || ((category === 'health' || category === 'sante') && subType === 'roqya')) {
+    return 'Catégorie Roqya retirée du site Al-Wasil.';
+  }
   const rawTitle = subject.title || subject.name;
   const topic = typeof rawTitle === 'string' ? rawTitle.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase() : '';
   if (['event', 'evenement', 'institute', 'institut', 'solidarity'].includes(category) &&

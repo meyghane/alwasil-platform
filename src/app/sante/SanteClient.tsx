@@ -3,22 +3,20 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Heart, ExternalLink, Search, MapPin, Star, Video, Phone, Globe, CheckCircle } from 'lucide-react';
-import type { PraticienPsy, PraticienHijama, PraticienRoqya, PraticienMedical } from '@/data/sante';
+import type { PraticienPsy, PraticienHijama, PraticienMedical } from '@/data/sante';
 import DeptFilter from '@/components/DeptFilter';
 import PageHeader from '@/components/PageHeader';
 
-type Tab = 'psy' | 'hijama' | 'roqya' | 'medical';
+type Tab = 'psy' | 'hijama' | 'medical';
 
 type SanteClientProps = {
  psyProfiles: PraticienPsy[];
  hijamaProfiles: PraticienHijama[];
- roqyaProfiles: PraticienRoqya[];
  medicalProfiles: PraticienMedical[];
 };
 
 const ACCENT = '#7652CA'; // rose-500 - couleur santé
 const HIJAMA_COLOR = '#dc2626';
-const ROQYA_COLOR = '#7652CA';
 const MEDICAL_COLOR = '#0891b2'; // cyan-600
 
 function StarRating({ rating, reviews }: { rating?: number; reviews?: number }) {
@@ -35,7 +33,6 @@ function StarRating({ rating, reviews }: { rating?: number; reviews?: number }) 
 export default function SanteClient({
  psyProfiles,
  hijamaProfiles,
- roqyaProfiles,
  medicalProfiles,
 }: SanteClientProps) {
  const [tab, setTab] = useState<Tab>('psy');
@@ -48,7 +45,6 @@ export default function SanteClient({
  const TABS: { key: Tab; label: string; count: number }[] = [
  { key: 'psy', label: ' Psychologues & Thérapeutes', count: psyProfiles.length },
  { key: 'hijama', label: ' Hijama', count: hijamaProfiles.length },
- { key: 'roqya', label: ' Roqya', count: roqyaProfiles.length },
  { key: 'medical', label: ' Sage-femmes & Médecins', count: medicalProfiles.length },
  ];
 
@@ -67,14 +63,6 @@ export default function SanteClient({
  (!q || h.name.toLowerCase().includes(q) || h.tags.some(t => t.includes(q)));
  });
 
- const filteredRoqya = roqyaProfiles.filter(r => {
- const q = search.toLowerCase();
- return (deptFilter === 'Tout' || r.department === deptFilter) &&
- (!visioOnly || r.visio) &&
- (!femmeOnly || r.gender === 'f') &&
- (!q || r.name.toLowerCase().includes(q) || r.tags.some(t => t.includes(q)));
- });
-
  const filteredMedical = medicalProfiles.filter(m => {
  const q = search.toLowerCase();
  const typeMatch = sfFilter === 'tous' || (sfFilter === 'sage-femme' && m.secteurMedical === 'sage-femme') || (sfFilter === 'medecin' && m.secteurMedical !== 'sage-femme');
@@ -85,7 +73,7 @@ export default function SanteClient({
  (!q || m.name.toLowerCase().includes(q) || m.specialites.some(s => s.toLowerCase().includes(q)) || m.tags.some(t => t.includes(q)));
  });
 
- const accentColor = tab === 'psy' ? ACCENT : tab === 'hijama' ? HIJAMA_COLOR : tab === 'medical' ? MEDICAL_COLOR : ROQYA_COLOR;
+ const accentColor = tab === 'psy' ? ACCENT : tab === 'hijama' ? HIJAMA_COLOR : MEDICAL_COLOR;
 
  return (
  <div>
@@ -398,62 +386,6 @@ export default function SanteClient({
  </>
  )}
 
- {/* ─── ROQYA ─── */}
- {tab === 'roqya' && (
- <>
- <div style={{ marginBottom: '0.75rem', padding: '0.875rem 1rem', backgroundColor: 'rgba(124,58,237,0.06)', borderRadius: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', borderLeft: `3px solid ${ROQYA_COLOR}` }}>
- La roqya char&apos;iyya consiste en la récitation de versets coraniques et de doua&apos;s authentiques. Méfiez-vous des charlatans : aucun praticien sérieux ne demande de l&apos;argent pour soigner, ne vous demande vos vêtements/cheveux, ni ne pratique des rites non-islamiques.
- </div>
- <div style={{ marginBottom: '1.25rem', padding: '0.75rem 1rem', backgroundColor: '#fffbeb', borderRadius: '0.5rem', fontSize: '0.82rem', color: '#92400e', borderLeft: '3px solid #f59e0b' }}>
- <strong>Rappel :</strong> Un praticien de roqya sérieux ne demande jamais de grande somme d&apos;argent et ne vous demande pas de ramener des effets personnels. Don libre = signe de sérieux.
- </div>
- <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' }}>
- {filteredRoqya.map(r => (
- <div key={r.id} className="card" style={{ padding: '1.25rem' }}>
- <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
- <div>
- <h3 style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.2rem' }}>{r.name}</h3>
- <p style={{ fontSize: '0.78rem', color: ROQYA_COLOR, fontWeight: 600, margin: 0 }}>{r.title}</p>
- </div>
- <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', alignItems: 'flex-end' }}>
- <span style={{ fontSize: '0.7rem', backgroundColor: r.gender === 'f' ? '#f0ebfa' : '#eff6ff', color: r.gender === 'f' ? '#543398' : '#543398', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 600 }}>
- {r.gender === 'f' ? ' Pour sœurs' : ' Hommes & Femmes'}
- </span>
- {r.visio && (
- <span style={{ fontSize: '0.7rem', backgroundColor: '#eff6ff', color: '#3b82f6', padding: '0.15rem 0.5rem', borderRadius: '4px' }}>
- <Video size={10} style={{ display: 'inline', marginRight: '2px' }} />Visio OK
- </span>
- )}
- </div>
- </div>
-
- <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: '0.75rem' }}>{r.description}</p>
-
- <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
- <span><MapPin size={11} style={{ display: 'inline' }} /> {r.location}</span>
- <span> {r.disponibilité}</span>
- <span> {r.langues.join(' · ')}</span>
- <span style={{ color: '#c9b6ec', fontWeight: 700 }}> {r.tarif}</span>
- {r.école && <span> Approche : {r.école}</span>}
- </div>
-
- <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', marginBottom: '0.875rem' }}>
- {r.tags.map(tag => (
- <span key={tag} style={{ backgroundColor: `${ROQYA_COLOR}12`, color: ROQYA_COLOR, padding: '0.15rem 0.45rem', borderRadius: '4px', fontSize: '0.7rem' }}>#{tag}</span>
- ))}
- </div>
-
- {r.contact && (
- <a href={r.contact} target="_blank" rel="noopener noreferrer"
- style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', backgroundColor: ROQYA_COLOR, color: 'white', padding: '0.45rem', borderRadius: '0.5rem', fontSize: '0.8rem', fontWeight: 700, textDecoration: 'none' }}>
- Prendre RDV <ExternalLink size={12} />
- </a>
- )}
- </div>
- ))}
- </div>
- </>
- )}
  </div>
  </div>
  );

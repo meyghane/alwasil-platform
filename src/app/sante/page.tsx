@@ -1,7 +1,6 @@
 import {
   getPsyProfiles,
   getHijamaProfiles,
-  getRoqyaProfiles,
   getMedicalProfiles,
 } from '@/lib/db-queries';
 import SanteClient from './SanteClient';
@@ -17,10 +16,9 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function SantePage() {
-  const [psyProfiles, hijamaProfiles, roqyaProfiles, medicalProfiles] = await Promise.all([
+  const [psyProfiles, hijamaProfiles, medicalProfiles] = await Promise.all([
     getPsyProfiles(),
     getHijamaProfiles(),
-    getRoqyaProfiles(),
     getMedicalProfiles(),
   ]);
 
@@ -28,7 +26,6 @@ export default async function SantePage() {
     <SanteClient
       psyProfiles={psyProfiles}
       hijamaProfiles={hijamaProfiles}
-      roqyaProfiles={roqyaProfiles}
       medicalProfiles={medicalProfiles}
     />
   );

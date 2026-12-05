@@ -5,7 +5,7 @@ const phone = (value: string) => value.replace(/\D/g, '').replace(/^0033/, '33')
 
 export function assessRecord(record: RecordData, source: Source, duplicate = false, now = new Date()): Assessment {
   const blocked: string[] = [];
-  const exclusion = editorialExclusionReason({ category: record.category, title: record.title, city: record.city, address: record.address });
+  const exclusion = editorialExclusionReason({ category: record.category, subType: record.healthSubtype, title: record.title, city: record.city, address: record.address });
   if (exclusion) blocked.push(exclusion);
   if (!source.enabled || source.trust === 'blocked') blocked.push('source désactivée ou problématique');
   if (!record.provenance.url || record.provenance.sourceId !== source.id || !record.provenance.contentHash) blocked.push('provenance absente');

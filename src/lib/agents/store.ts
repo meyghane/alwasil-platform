@@ -47,7 +47,7 @@ export async function recordSourceCheck(id: string, errorCode: string | null, sq
   await sql`UPDATE agent_sources SET last_checked_at=now(),run_count=run_count+1,error_count=error_count+CASE WHEN ${errorCode}::text IS NULL THEN 0 ELSE 1 END,last_error_code=${errorCode} WHERE id=${id}::uuid`;
 }
 export async function saveAgentRecord(record: RecordData, assessment: Assessment, sql = client()) {
-  const exclusion = editorialExclusionReason({ category: record.category, title: record.title, city: record.city, address: record.address });
+  const exclusion = editorialExclusionReason({ category: record.category, subType: record.healthSubtype, title: record.title, city: record.city, address: record.address });
   if (exclusion) return { id: '', duplicate: false, published: false, blocked: exclusion };
   const existing = await sql`SELECT id,status,title,city,metadata FROM items WHERE category=${categories[record.category]}::category AND status IN ('pending','approved','expired')`;
   const duplicate = existing.find(row => {

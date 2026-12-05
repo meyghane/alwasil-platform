@@ -163,7 +163,7 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
   const source = publicSource ?? (isSolidarity ? campaign : undefined);
   if (!title || title.length > 200 || description.length < 60 || !source || (!city && !isSolidarity && !(isInstitute && (scope || raw.type === 'en-ligne')))) return null;
   if (isInstitute && (raw.verified === false || (!row.lastVerifiedAt && raw.verified !== true))) return null;
-  if (editorialExclusionReason({ category: row.category, title, city, address })) return null;
+  if (editorialExclusionReason({ category: row.category, subType: sub, type: raw.type, title, city, address })) return null;
   if (row.category === 'library' && !address && !(site && (raw.online === true || raw.type === 'en-ligne' || (Array.isArray(raw.format) && raw.format.some(s => s === 'en ligne' || s === 'vente en ligne'))))) return null;
 
   const date = row.category === 'event' ? itemEventDate(raw, row.dateStart) ?? undefined : undefined;
