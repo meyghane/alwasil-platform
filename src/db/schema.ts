@@ -1,4 +1,4 @@
-import { pgTable, pgEnum, uuid, text, boolean, timestamp, integer, jsonb, real } from 'drizzle-orm/pg-core';
+import { pgTable, pgEnum, uuid, text, boolean, timestamp, integer, jsonb, real, date, primaryKey } from 'drizzle-orm/pg-core';
 
 export const categoryEnum = pgEnum('category', [
   'event',
@@ -138,3 +138,11 @@ export const leadEvents = pgTable('lead_events', {
 export const commissions = pgTable('commissions', {
   id: uuid('id').primaryKey().defaultRandom(), leadId: uuid('lead_id').notNull().references(() => leads.id), partnerId: uuid('partner_id').notNull().references(() => partners.id), amount: integer('amount'), rate: real('rate'), status: commissionStatusEnum('status').notNull().default('pending'), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const audienceDailyMetrics = pgTable('audience_daily_metrics', {
+  day: date('day').notNull(),
+  eventType: text('event_type').notNull(),
+  pageGroup: text('page_group').notNull(),
+  detail: text('detail').notNull().default(''),
+  total: integer('total').notNull().default(0),
+}, table => [primaryKey({ columns: [table.day, table.eventType, table.pageGroup, table.detail] })]);

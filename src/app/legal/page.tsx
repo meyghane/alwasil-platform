@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CookiePreferencesButton } from '@/components/CookieConsent';
 
 export const metadata: Metadata = {
   title: 'Mentions légales et confidentialité | Al-Wasil',
@@ -26,8 +27,8 @@ export default function LegalPage() {
  id: 'confidentialite',
  title: ' Politique de confidentialité & RGPD',
  content: [
- { h: 'Données collectées', p: 'Al-Wasil ne collecte aucune donnée personnelle sans votre consentement explicite. Les formulaires de contact collectent uniquement les informations nécessaires au traitement de votre demande (nom, email, message).' },
- { h: 'Cookies', p: 'Le site utilise uniquement des cookies techniques nécessaires au fonctionnement. Aucun cookie publicitaire tiers n\'est utilisé sans votre accord.' },
+ { h: 'Données collectées', p: 'Lorsque vous utilisez un formulaire, Al-Wasil traite les informations que vous transmettez pour pouvoir répondre à votre demande. La mesure d’audience est facultative et distincte de ces traitements.' },
+ { h: 'Cookies et mesure d’audience', p: 'Le site utilise des traceurs techniques nécessaires à son fonctionnement et enregistre votre préférence de mesure d’audience dans votre navigateur pendant 180 jours. La statistique facultative sert à comprendre la fréquentation et à améliorer le site. Sans accord, elle est désactivée. Si Google Analytics est activé, Google, via Google Tag Manager, peut recevoir des données de fréquentation de la page d’accueil après votre accord. Cette mesure ne sert pas au ciblage publicitaire. Vous pouvez choisir ou retirer votre accord à tout moment via « Gérer mes cookies », sans empêcher l’utilisation du site.' },
  { h: 'Vos droits', p: 'Conformément au RGPD, vous disposez d\'un droit d\'accès, de rectification, de suppression et de portabilité de vos données. Pour exercer ces droits, contactez-nous via le formulaire.' },
  { h: 'Conservation', p: 'Les données des formulaires sont conservées 12 mois maximum, puis supprimées.' },
  ],
@@ -53,6 +54,7 @@ export default function LegalPage() {
  <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.7 }}>{item.p}</p>
  </div>
  ))}
+ {section.id === 'confidentialite' && <CookiePreferencesButton />}
  </section>
  ))}
 

@@ -146,14 +146,14 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
  <NearbyFilter state={nearby} total={upcoming.length} mapped={upcoming.filter(event => locations[event.id]).length} onLocated={() => setSelectedDept('Tout')} />
 
  <div role="group" aria-label="Période" style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
- {DATE_FILTERS.map(([key,label]) => <button key={key} type="button" aria-pressed={dateFilter === key} onClick={() => setDateFilter(key)} style={{ border: '1px solid #d6c9eb', borderRadius: 999, padding: '.45rem .7rem', font: 'inherit', fontSize: '.8rem', color: dateFilter === key ? '#fff' : '#513399', background: dateFilter === key ? '#5d3bad' : 'white', cursor: 'pointer' }}>{label}</button>)}
+ {DATE_FILTERS.map(([key,label]) => <button key={key} type="button" data-aw-filter="date" aria-pressed={dateFilter === key} onClick={() => setDateFilter(key)} style={{ border: '1px solid #d6c9eb', borderRadius: 999, padding: '.45rem .7rem', font: 'inherit', fontSize: '.8rem', color: dateFilter === key ? '#fff' : '#513399', background: dateFilter === key ? '#5d3bad' : 'white', cursor: 'pointer' }}>{label}</button>)}
  </div>
  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
  {CATEGORIES.map(cat => {
  const isActive = selectedCategory === cat.key;
  return (
  <button
- key={cat.key}
+ key={cat.key} data-aw-filter="category"
  onClick={() => setSelectedCategory(cat.key)}
  style={{
  padding: '0.4rem 0.8rem',
@@ -175,7 +175,8 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
  </div>
 
  {/* Results - grille 3 colonnes */}
- {sorted.length === 0 ? (
+ {sorted.length === 0 && !search.trim() && !nearby.active && <i hidden data-aw-results-empty="" />}
+  {sorted.length === 0 ? (
  <div style={{ textAlign: 'center', padding: '5rem 0', color: '#a8a29e' }}>
  <Calendar size={48} style={{ margin: '0 auto 1.5rem', opacity: 0.2 }} />
  <p style={{ fontSize: '1.1rem', fontWeight: 500 }}>{nearby.active ? 'Aucun événement géolocalisé dans ce rayon' : 'Aucun événement trouvé'}</p>
@@ -337,9 +338,9 @@ function EventCard({ event, detailUrl, distance }: { event: Event; detailUrl?: s
  {past ? <span style={{ fontSize: '.72rem', color: '#a8a29e' }}>Événement passé</span> : detailUrl ? (
  <Link href={detailUrl} style={actionStyle}>Voir la fiche</Link>
  ) : mapUrl ? (
- <a href={mapUrl} target="_blank" rel="noopener noreferrer" style={actionStyle}>Itinéraire <MapPin size={12} /></a>
+ <a data-aw-action="directions" href={mapUrl} target="_blank" rel="noopener noreferrer" style={actionStyle}>Itinéraire <MapPin size={12} /></a>
  ) : event.registrationUrl ? (
- <a href={event.registrationUrl} target="_blank" rel="noopener noreferrer" style={actionStyle}>S’inscrire <ExternalLink size={11} /></a>
+ <a data-aw-action="register" href={event.registrationUrl} target="_blank" rel="noopener noreferrer" style={actionStyle}>S’inscrire <ExternalLink size={11} /></a>
  ) : null}
  <Link href={`/contact?type=correction&page=${encodeURIComponent('Événements')}&element=${encodeURIComponent(event.title)}`} style={{ fontSize: '0.68rem', color: '#a8a29e', textDecoration: 'underline', textUnderlineOffset: '2px' }}>
  Signaler une erreur

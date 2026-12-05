@@ -1,5 +1,6 @@
 import { ADVERTISER_PAGE_PUBLIC } from '@/lib/public-features';
 import Link from 'next/link';
+import { CookiePreferencesButton } from './CookieConsent';
 import { ArrowUpRight, BookOpen, CalendarDays, HeartHandshake, Users } from 'lucide-react';
 
 const sections = [
@@ -57,6 +58,7 @@ export default function Footer() {
           <p>© {new Date().getFullYear()} Al-Wasil. Tous droits réservés.</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px' }}>
             <Link href="/legal#confidentialite" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>Confidentialité</Link>
+            <CookiePreferencesButton />
             <Link href="/legal#cgu" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>Conditions d’utilisation</Link>
           </div>
         </div>

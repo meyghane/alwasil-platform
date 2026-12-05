@@ -287,7 +287,7 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
  }
 
  const overlap = new Map<string, number>();
- return <section className={styles.section} aria-labelledby="nearby-map-title" id="autour-de-moi">
+ return <section className={styles.section} aria-labelledby="nearby-map-title" id="autour-de-moi" data-aw-section="nearby_map">
   <header className={styles.heading}>
    <h2 id="nearby-map-title" className={styles.chapter}>Autour de moi</h2>
    <div className={styles.intro}>
@@ -312,7 +312,7 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
       const square = pin.kind === 'education';
       const angle = n * 2.39996323;
       const fan = n ? Math.min(42, 17 * Math.sqrt(n)) : 0;
-      return <button key={pin.id} type="button" className={styles.pin} data-pin-kind={pin.kind} aria-label={pin.title + ' · ' + groups[pin.kind][0]} aria-pressed={selection?.id === pin.id} title={pin.title}
+      return <button key={pin.id} type="button" className={styles.pin} data-pin-kind={pin.kind} data-aw-pin={pin.kind} aria-label={pin.title + ' · ' + groups[pin.kind][0]} aria-pressed={selection?.id === pin.id} title={pin.title}
         onClick={() => select(pin)} style={{left:clamp(o.x+Math.cos(angle)*fan,14,box.w-14),top:clamp(o.y+Math.sin(angle)*fan,14,box.h-14),background:color,opacity:km!==undefined && km>radius ? .45 : 1}}><span>{square ? 'A' : groups[pin.kind][0].slice(0,1)}</span></button>;
      })}
      <div className={styles.zoom} aria-label="Zoom de la carte">
@@ -363,7 +363,7 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
     </article>
     <div className={styles.list} aria-label="Adresses affichées">
      {!visible.length && <p>Aucune adresse dans les catégories sélectionnées.</p>}
-     {(origin ? [...visible].sort((a,b) => distanceKm(origin,a)-distanceKm(origin,b)) : visible).map(pin => <button type="button" key={pin.id} aria-pressed={selection?.id===pin.id} onClick={() => select(pin,true)}><i style={{background:groups[pin.kind][1]}} /> <span>{pin.title}<small>{groups[pin.kind][0]}{origin ? ' · '+displayDistance(distanceKm(origin,pin)) : ''}</small></span></button>)}
+     {(origin ? [...visible].sort((a,b) => distanceKm(origin,a)-distanceKm(origin,b)) : visible).map(pin => <button type="button" key={pin.id} aria-pressed={selection?.id===pin.id} data-aw-pin={pin.kind} onClick={() => select(pin,true)}><i style={{background:groups[pin.kind][1]}} /> <span>{pin.title}<small>{groups[pin.kind][0]}{origin ? ' · '+displayDistance(distanceKm(origin,pin)) : ''}</small></span></button>)}
     </div>
    </aside>
   </div>

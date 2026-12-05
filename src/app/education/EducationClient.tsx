@@ -150,7 +150,7 @@ export default function EducationClient({ instituts: imported, locations, listin
    if (value === '00' && selectedType === 'mosquee') setSelectedType('all');
    setSelectedDept(value);
   }} counts={deptCounts} />
-  {deptCounts['00'] > 0 && <button type="button" className={cardStyles.onlineToggle} aria-pressed={selectedDept === '00'}
+  {deptCounts['00'] > 0 && <button type="button" data-aw-filter="format" className={cardStyles.onlineToggle} aria-pressed={selectedDept === '00'}
     onClick={() => { nearby.reset(); setSearch(''); setSelectedCourse('all'); setSelectedType('all'); setSelectedDept(selectedDept === '00' ? 'Tout' : '00'); }}>
     Cours en ligne <span aria-hidden="true">· {deptCounts['00']}</span>
   </button>}
@@ -160,7 +160,7 @@ export default function EducationClient({ instituts: imported, locations, listin
  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }} aria-label="Filtrer par type de lieu">
  {([['all', 'Instituts et mosquées'], ['institut', 'Instituts / écoles'], ['mosquee', 'Mosquées']] as const).map(([key, label]) => {
  const isActive = selectedType === key;
- return <button key={key} onClick={() => setSelectedType(key)} style={{ padding: '0.4rem 0.8rem', borderRadius: '999px', border: `1px solid ${isActive ? '#7652CA' : '#e7e5e4'}`, backgroundColor: isActive ? '#7652CA' : 'white', color: isActive ? 'white' : '#57534e', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}>{label}</button>;
+ return <button key={key} data-aw-filter="type" onClick={() => setSelectedType(key)} style={{ padding: '0.4rem 0.8rem', borderRadius: '999px', border: `1px solid ${isActive ? '#7652CA' : '#e7e5e4'}`, backgroundColor: isActive ? '#7652CA' : 'white', color: isActive ? 'white' : '#57534e', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}>{label}</button>;
  })}
  </div>
 
@@ -169,7 +169,7 @@ export default function EducationClient({ instituts: imported, locations, listin
  const isActive = selectedCourse === cf.key;
  return (
  <button
- key={cf.key}
+ key={cf.key} data-aw-filter="course"
  onClick={() => setSelectedCourse(cf.key)}
  style={{
  padding: '0.4rem 0.8rem',
@@ -198,11 +198,12 @@ export default function EducationClient({ instituts: imported, locations, listin
  </div>
 
  {/* Results List */}
+ {filtered.length === 0 && !search.trim() && !nearby.active && <i hidden data-aw-results-empty="" />}
  {filtered.length === 0 ? (
  <div style={{ textAlign: 'center', padding: '5rem 0', color: '#a8a29e' }}>
  <BookOpen size={48} style={{ margin: '0 auto 1.5rem', opacity: 0.2 }} />
  <p style={{ fontSize: '1.1rem', fontWeight: 500 }}>{nearby.active ? 'Aucun établissement géolocalisé dans ce rayon' : 'Aucun institut trouvé avec ces filtres'}</p>
- <button type="button" className={cardStyles.onlineToggle} onClick={() => { nearby.reset(); setSearch(''); setSelectedCourse('all'); setSelectedType('all'); }}>Réinitialiser la recherche</button>
+ <button type="button" data-aw-filter="reset" className={cardStyles.onlineToggle} onClick={() => { nearby.reset(); setSearch(''); setSelectedCourse('all'); setSelectedType('all'); }}>Réinitialiser la recherche</button>
  </div>
  ) : (
  <div className="directory-grid" style={{
@@ -499,7 +500,7 @@ function InstitutCard({ inst, distance, detailLink }: { inst: Institut; distance
  <div className={cardStyles.actions}>
  {detailLink && <Link href={detailLink} className={cardStyles.detail} aria-label={`Voir la fiche : ${inst.name}`}>Voir la fiche</Link>}
  {inst.website && inst.website !== '#' ? (
- <a href={inst.website} target="_blank" rel="noopener noreferrer" style={{
+ <a data-aw-action="website" href={inst.website} target="_blank" rel="noopener noreferrer" style={{
  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
  padding: '0.65rem', borderRadius: '10px', minWidth: 0, flex: '1 1 124px',
  backgroundColor: '#080808', color: 'white',
@@ -508,7 +509,7 @@ function InstitutCard({ inst, distance, detailLink }: { inst: Institut; distance
  Voir le site <ExternalLink size={13} />
  </a>
  ) : !isOnline && (inst.address || inst.city) ? (
- <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([inst.name, inst.address, inst.city].filter(Boolean).join(', '))}`} target="_blank" rel="noopener noreferrer" style={{
+ <a data-aw-action="directions" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([inst.name, inst.address, inst.city].filter(Boolean).join(', '))}`} target="_blank" rel="noopener noreferrer" style={{
  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
  padding: '0.65rem', borderRadius: '10px', width: '100%',
  border: '1.5px solid #080808', color: '#080808',

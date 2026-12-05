@@ -4,7 +4,7 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import ChatBotWrapper from '@/components/ChatBotWrapper';
 import CookieConsent from '@/components/CookieConsent';
-import AudienceTracker from '@/components/AudienceTracker';
+import AlWasilAnalytics from '@/components/AlWasilAnalytics';
 
 const BASE_URL = 'https://al-wasil.fr';
 
@@ -56,7 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
  <Footer />
  <ChatBotWrapper />
  <CookieConsent />
- <AudienceTracker />
+ <AlWasilAnalytics />
  </body>
  </html>
  );

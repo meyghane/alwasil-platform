@@ -89,7 +89,7 @@ export default function DeptFilter({ selected, value, onChange, counts, label }:
     {filtered.map(dept => {
      const isActive = current === dept.code;
      const count = counts ? (dept.code === 'Tout' ? total : (counts[dept.code] ?? 0)) : null;
-     return <button key={dept.code} type="button" aria-pressed={isActive}
+     return <button key={dept.code} type="button" data-aw-filter="department" aria-pressed={isActive}
       onClick={() => { onChange(dept.code); setOpen(false); setQuery(''); buttonRef.current?.focus(); }}
       style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', width: '100%', padding: '0.55rem 0.65rem', borderRadius: 10, border: 0, backgroundColor: isActive ? 'var(--primary-color)' : 'white', color: isActive ? 'white' : '#080808', fontSize: '0.84rem', fontWeight: isActive ? 700 : 500, cursor: 'pointer', textAlign: 'left' }}>
       <span>{dept.label}</span>
