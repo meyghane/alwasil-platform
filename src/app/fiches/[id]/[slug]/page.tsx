@@ -51,7 +51,7 @@ export default async function ListingPage({ params }: Props) {
   const mapAddress = listing.address && listing.city && !listing.address.toLocaleLowerCase('fr').includes(listing.city.toLocaleLowerCase('fr'))
     ? listing.address + ', ' + listing.city : listing.address;
   const mapUrl = mapAddress ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapAddress) : undefined;
-  return <section className={styles.page}>
+  return <section className={styles.page} data-aw-listing-category={listing.category}>
     <div className={styles.container}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replaceAll('<', '\\u003c') }} />
       <nav aria-label="Fil d’Ariane" style={{ color: '#543398', marginBottom: '1.2rem', lineHeight: 1.65 }}>
@@ -93,13 +93,13 @@ export default async function ListingPage({ params }: Props) {
           <p className={styles.note}>Montants relevés le <time dateTime={fundraiser.checkedAt}>{calendarDate(fundraiser.checkedAt)}</time>. Consulte la collecte pour les chiffres actuels.</p>
         </section>}
         <ul aria-label="Liens utiles" className={styles.actions}>
-          {listing.registration && <li><a className={styles.primary} href={listing.registration} rel="noreferrer">{listing.actionLabel ?? (education ? 'Voir les modalités d’inscription' : 'Inscriptions et disponibilités')}</a></li>}
-          {mapUrl && <li><a href={mapUrl} rel="noreferrer"><MapPin size={16} aria-hidden="true" /> Voir l’itinéraire</a></li>}
-          {listing.website && listing.website !== listing.source && listing.website !== listing.registration && <li><a href={listing.website} rel="noreferrer">{listing.category === 'library' ? 'Site de la librairie' : 'Site de l’organisme'}</a></li>}
-          {education?.programme && education.programme !== listing.registration && education.programme !== listing.website && <li><a href={education.programme} rel="noreferrer">Voir le programme des cours</a></li>}
-          {education?.instagram && <li><a href={education.instagram} rel="noreferrer">Instagram</a></li>}
-          {education?.facebook && <li><a href={education.facebook} rel="noreferrer">Facebook</a></li>}
-          {listing.source !== listing.registration && listing.source !== education?.programme && <li><a href={listing.source} rel="noreferrer">Consulter la source</a></li>}
+          {listing.registration && <li><a data-aw-action="register" className={styles.primary} href={listing.registration} rel="noreferrer">{listing.actionLabel ?? (education ? 'Voir les modalités d’inscription' : 'Inscriptions et disponibilités')}</a></li>}
+          {mapUrl && <li><a data-aw-action="directions" href={mapUrl} rel="noreferrer"><MapPin size={16} aria-hidden="true" /> Voir l’itinéraire</a></li>}
+          {listing.website && listing.website !== listing.source && listing.website !== listing.registration && <li><a data-aw-action="website" href={listing.website} rel="noreferrer">{listing.category === 'library' ? 'Site de la librairie' : 'Site de l’organisme'}</a></li>}
+          {education?.programme && education.programme !== listing.registration && education.programme !== listing.website && <li><a data-aw-action="programme" href={education.programme} rel="noreferrer">Voir le programme des cours</a></li>}
+          {education?.instagram && <li><a data-aw-action="instagram" href={education.instagram} rel="noreferrer">Instagram</a></li>}
+          {education?.facebook && <li><a data-aw-action="facebook" href={education.facebook} rel="noreferrer">Facebook</a></li>}
+          {listing.source !== listing.registration && listing.source !== education?.programme && <li><a data-aw-action="source" href={listing.source} rel="noreferrer">Consulter la source</a></li>}
         </ul>
         {listing.lastVerifiedAt && <p className={styles.note}>Informations vérifiées le <time dateTime={listing.lastVerifiedAt.toISOString()}>{dateFormat.format(listing.lastVerifiedAt)}</time>.</p>}
         <p className={styles.note}>{listing.category === 'solidarity' ? 'Vérifie les informations auprès de l’organisme avant de participer ou de faire un don.' : education ? 'Vérifie les cours, les horaires et les inscriptions auprès de l’organisme avant de te déplacer.' : <>Vérifie les informations auprès {listing.category === 'event' ? 'de l’organisateur' : 'de la librairie'} avant de te déplacer.</>} <Link href={'/contact?type=correction&page=' + encodeURIComponent(listing.categoryLabel) + '&element=' + encodeURIComponent(listing.title)}>Signaler une correction</Link>.</p>
