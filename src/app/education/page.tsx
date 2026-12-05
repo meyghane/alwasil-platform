@@ -14,8 +14,9 @@ export const metadata: Metadata = {
 // Les validations éditoriales doivent devenir visibles dès la publication.
 export const dynamic = 'force-dynamic';
 
-export default async function EducationPage() {
+export default async function EducationPage({ searchParams }: { searchParams: Promise<{ format?: string | string[] }> }) {
+  const initialDepartment = (await searchParams).format === 'en-ligne' ? '00' : 'Tout';
   const [instituts, listingLinks] = await Promise.all([getInstituts(), getPublicListingLinks('institute')]);
   const locations = await getNearbyLocations('institute', instituts.map(item => item.id));
-  return <EducationClient instituts={instituts} locations={locations} listingLinks={listingLinks} />;
+  return <EducationClient key={initialDepartment} initialDepartment={initialDepartment} instituts={instituts} locations={locations} listingLinks={listingLinks} />;
 }

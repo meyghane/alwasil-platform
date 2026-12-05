@@ -2,3 +2,8 @@
 .detail { display:flex; flex:1 1 124px; align-items:center; justify-content:center; min-height:42px; border-radius:10px; padding:.55rem .65rem; background:#6544b3; color:white; font-size:.85rem; font-weight:750; text-decoration:none; }
 .detail:hover { background:#4d3291; text-decoration:underline; }
 .detail:focus-visible { outline:2px solid #6544b3; outline-offset:3px; }
+
+.filterRow { display:flex; flex-wrap:wrap; gap:.65rem; align-items:flex-end; }
+.onlineToggle { cursor:pointer; padding:.6rem .8rem; min-height:46px; border:1px solid #7652CA; border-radius:14px; background:white; color:#543398; font-size:.86rem; font-weight:700; }
+.onlineToggle[aria-pressed=true] { background:#6544b3; color:white; }
+.onlineToggle:focus-visible { outline:2px solid #6544b3; outline-offset:3px; }

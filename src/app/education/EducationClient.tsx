@@ -13,7 +13,8 @@ import DeptFilter from '@/components/DeptFilter';
 import cardStyles from './EducationClient.module.css';
 import PageHeader from '@/components/PageHeader';
 
-type EducationClientProps = { instituts: Institut[]; locations: NearbyLocations; listingLinks: Record<string, string> };
+type EducationClientProps = {
+ initialDepartment?: 'Tout' | '00'; instituts: Institut[]; locations: NearbyLocations; listingLinks: Record<string, string> };
 const normalizeSearch = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr').trim();
 
 const FORMAT_LABELS = {
@@ -62,13 +63,13 @@ function forDirectory(inst: Institut): Institut {
  };
 }
 
-export default function EducationClient({ instituts: imported, locations, listingLinks }: EducationClientProps) {
+export default function EducationClient({ instituts: imported, locations, listingLinks, initialDepartment = 'Tout' }: EducationClientProps) {
  const instituts = useMemo(() => imported.map(forDirectory), [imported]);
  const nearby = useNearby(locations);
  const [search, setSearch] = useState('');
  const [selectedCourse, setSelectedCourse] = useState<CourseType | 'all'>('all');
  const [selectedType, setSelectedType] = useState<'all' | 'institut' | 'mosquee'>('all');
- const [selectedDept, setSelectedDept] = useState('Tout');
+ const [selectedDept, setSelectedDept] = useState(initialDepartment);
  const [showFilters, setShowFilters] = useState(false);
 
  const deptCounts: Record<string, number> = {};
@@ -143,7 +144,17 @@ export default function EducationClient({ instituts: imported, locations, listin
  />
  </div>
 
- <DeptFilter value={selectedDept} onChange={value => { nearby.reset(); setSelectedDept(value); }} counts={deptCounts} />
+ <div className={cardStyles.filterRow}>
+  <DeptFilter value={selectedDept} onChange={value => {
+   nearby.reset();
+   if (value === '00' && selectedType === 'mosquee') setSelectedType('all');
+   setSelectedDept(value);
+  }} counts={deptCounts} />
+  {deptCounts['00'] > 0 && <button type="button" className={cardStyles.onlineToggle} aria-pressed={selectedDept === '00'}
+    onClick={() => { nearby.reset(); setSearch(''); setSelectedCourse('all'); setSelectedType('all'); setSelectedDept(selectedDept === '00' ? 'Tout' : '00'); }}>
+    Cours en ligne <span aria-hidden="true">· {deptCounts['00']}</span>
+  </button>}
+ </div>
  <NearbyFilter state={nearby} total={instituts.length} mapped={Object.keys(locations).length} onLocated={() => setSelectedDept('Tout')} />
 
  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }} aria-label="Filtrer par type de lieu">
@@ -190,7 +201,8 @@ export default function EducationClient({ instituts: imported, locations, listin
  {filtered.length === 0 ? (
  <div style={{ textAlign: 'center', padding: '5rem 0', color: '#a8a29e' }}>
  <BookOpen size={48} style={{ margin: '0 auto 1.5rem', opacity: 0.2 }} />
- <p style={{ fontSize: '1.1rem', fontWeight: 500 }}>{nearby.active ? 'Aucun établissement géolocalisé dans ce rayon' : 'Aucun institut trouvé'}</p>
+ <p style={{ fontSize: '1.1rem', fontWeight: 500 }}>{nearby.active ? 'Aucun établissement géolocalisé dans ce rayon' : 'Aucun institut trouvé avec ces filtres'}</p>
+ <button type="button" className={cardStyles.onlineToggle} onClick={() => { nearby.reset(); setSearch(''); setSelectedCourse('all'); setSelectedType('all'); }}>Réinitialiser la recherche</button>
  </div>
  ) : (
  <div className="directory-grid" style={{
