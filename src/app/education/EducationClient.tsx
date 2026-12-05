@@ -44,12 +44,17 @@ const strings = (value: unknown): string[] =>
  Array.isArray(value) ? value.filter((part): part is string => typeof part === 'string') : [];
 
 function forDirectory(inst: Institut): Institut {
+ const format = strings(inst.format).filter((value): value is Institut['format'][number] => Object.prototype.hasOwnProperty.call(FORMAT_LABELS, value));
+ const onlineOnly = inst.type === 'en-ligne' || (format.includes('distanciel') && !format.includes('presentiel'));
+ const rawDepartment = typeof inst.department === 'string' ? inst.department.trim().toUpperCase() : '';
+ const department = onlineOnly ? '00' : /^(?:0[1-9]|[1-8][0-9]|9[0-5]|2[AB]|97[1-6])$/.test(rawDepartment) ? rawDepartment : '';
  return {
   ...inst,
   name: typeof inst.name === 'string' && inst.name.trim() ? inst.name : 'Établissement',
   tags: strings(inst.tags),
   courses: strings(inst.courses).filter((course): course is CourseType => Object.prototype.hasOwnProperty.call(COURSE_LABELS, course)),
-  format: strings(inst.format).filter((format): format is Institut['format'][number] => Object.prototype.hasOwnProperty.call(FORMAT_LABELS, format)),
+  format,
+  department,
   audience: strings(inst.audience).filter((audience): audience is Institut['audience'][number] =>
    audience === 'hommes' || audience === 'femmes' || audience === 'enfants' || audience === 'mixte'),
   imageUrl: typeof inst.imageUrl === 'string' ? inst.imageUrl : undefined,
@@ -67,7 +72,7 @@ export default function EducationClient({ instituts: imported, locations, listin
 
  const deptCounts: Record<string, number> = {};
  instituts.forEach(inst => {
- deptCounts[inst.department] = (deptCounts[inst.department] ?? 0) + 1;
+ if (inst.department) deptCounts[inst.department] = (deptCounts[inst.department] ?? 0) + 1;
  });
 
  const filtered = instituts.filter(inst => {
@@ -380,7 +385,7 @@ function InstitutCard({ inst, distance, detailLink }: { inst: Institut; distance
  <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', color: '#44403c', fontWeight: 600 }}>
  <MapPin size={12} color="#a8a29e" />
  {inst.city}
- {inst.department !== '00' && <span style={{ color: '#a8a29e', fontWeight: 400 }}>({inst.department})</span>}
+ {inst.department && inst.department !== '00' && <span style={{ color: '#a8a29e', fontWeight: 400 }}>({inst.department})</span>}
  </div>
  {inst.rating && (
  <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', color: '#d97706', fontWeight: 600, marginTop: '2px' }}>
