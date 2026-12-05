@@ -27,3 +27,24 @@
 @media (pointer: coarse) {
   .action { min-height: 44px; }
 }
+
+.frame { border:1px solid #e7e5e4; border-top:4px solid #ECFF58; border-radius:18px; overflow:hidden; background:white; margin-bottom:1.5rem; }
+.mapHeader { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.75rem; padding:.9rem 1rem; }
+.mapHeader p,.mapHint,.preview p { margin:.3rem 0 0; color:#57534e; font-size:.86rem; }
+.mapZone { position:relative; height:clamp(350px,53vh,535px); background:#eeeaf3; }
+.mapHost { position:absolute; inset:0; }
+.controls { position:absolute; z-index:2; top:12px; left:12px; display:grid; gap:5px; }
+.controls button { width:42px; height:42px; border:1px solid #d5ccdf; background:white; border-radius:12px; font-size:1.2rem; cursor:pointer; box-shadow:0 2px 6px #21132f22; }
+.buttons { display:flex; flex-wrap:wrap; gap:.4rem; }
+.buttons button { display:inline-flex; align-items:center; gap:.35rem; min-height:40px; padding:.4rem .8rem; border:1px solid #080808; border-radius:999px; background:white; color:#080808; font-weight:700; cursor:pointer; }
+.buttons button:first-child { background:#ECFF58; }
+.buttons button:disabled,.controls button:disabled { opacity:.62; cursor:default; }
+.marker { padding:0; width:24px; height:24px; border:2px solid white; border-radius:50%; background:#6840B7; color:#fff; cursor:pointer; box-shadow:0 1px 5px #1f113c99; display:grid; place-items:center; }
+.marker:hover,.marker:focus-visible { background:#432383; z-index:2; }
+.marker[aria-pressed=true] { color:#1e1630; background:#ECFF58; border-color:#5533a0; z-index:3; }
+.marker:focus-visible,.controls button:focus-visible,.buttons button:focus-visible,.profileLink:focus-visible { outline:2px solid #6544b3; outline-offset:3px; }
+.status { position:absolute; top:.75rem; right:.75rem; left:4.5rem; background:#fff; color:#423552; border-radius:10px; padding:.55rem .7rem; font-size:.85rem; z-index:1; }
+.mapHint { margin:0; padding:.75rem 1rem; line-height:1.45; }
+.preview { border-top:1px solid #e9e3ed; padding:.85rem 1rem; }
+.preview p { margin-bottom:.65rem; }
+.profileLink { display:inline-block; margin-top:.65rem; color:#6544b3; font-weight:700; text-decoration:underline; text-underline-offset:.2em; }
