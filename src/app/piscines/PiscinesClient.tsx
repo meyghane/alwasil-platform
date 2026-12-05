@@ -55,7 +55,7 @@ export default function PiscinesClient({ piscines, locations }: { piscines: Pisc
 
  return (
  <div>
- <PageHeader title="Piscines Burkini" description="En France, trouvez les piscines qui acceptent les maillots couvrants et les créneaux réservés aux femmes lorsqu’ils sont confirmés." color="#6540b5" emoji="" />
+ <PageHeader title="Piscines : tenues et créneaux" description="En France, trouvez les piscines qui acceptent les maillots couvrants et les créneaux réservés aux femmes lorsqu’ils sont confirmés." color="#6540b5" emoji="" />
  <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1100px' }}>
 
  {/* Alertes importantes */}
@@ -141,6 +141,8 @@ export default function PiscinesClient({ piscines, locations }: { piscines: Pisc
  </p>
  </div>
 
+ {p.adresse && <p style={{ margin: '0.5rem 1.1rem 0', fontSize: '0.75rem', color: '#59565f' }}>{p.adresse}</p>}
+
  {/* Corps */}
  <div style={{ padding: '0.875rem 1.1rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
  <p style={{ fontSize: '0.78rem', color: '#59565f', lineHeight: 1.5, margin: 0,
@@ -151,7 +153,7 @@ export default function PiscinesClient({ piscines, locations }: { piscines: Pisc
  {p.creneaux.length > 0 && (
  <div>
  <p style={{ fontSize: '0.68rem', fontWeight: 700, color: '#a8a29e', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
- <Clock size={10} />Créneaux burkini
+ <Clock size={10} />Créneaux annoncés
  </p>
  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
  {p.creneaux.slice(0, 3).map((c, i) => (
