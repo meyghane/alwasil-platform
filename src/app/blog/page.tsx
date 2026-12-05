@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Clock, ArrowRight, PenLine } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { agendaIssuePath, weeklyAgendas } from '@/data/weekly-agenda';
 
 const CAT_COLORS: Record<string, string> = {
  'Apprentissage': '#7652CA',
@@ -13,6 +14,11 @@ const CAT_COLORS: Record<string, string> = {
 };
 
 const articles = [
+ ...weeklyAgendas.map(edition => ({
+  slug: agendaIssuePath(edition.week).replace(/^\/blog\//, ''), title: edition.title, category: 'Événements',
+  date: edition.issued, readTime: edition.readTime, excerpt: edition.excerpt, tags: edition.tags,
+  featured: edition.featured, image: edition.cover.src, imageAlt: edition.cover.alt,
+ })),
  {"slug":"debuter-islam-massy-creteil","title":"Débuter en islam près de Paris : deux adresses à Massy et Créteil","category":"Apprentissage","date":"2026-12-04","readTime":"3 min","excerpt":"Un premier contact à Massy ou des ateliers gratuits à Créteil : deux adresses pour découvrir l’islam à son rythme.","tags":["convertis","Massy","Créteil"],"featured":true,"image":"/images/blog/debuter-islam-massy-creteil.webp","imageAlt":"Cahier ouvert et deux fauteuils devant des arches stylisées."},
  { slug: 'trouver-librairie-arabe-musulmane', title: 'Librairie arabe ou musulmane : trouver les bons livres près de chez soi', category: 'Culture & livres', date: '2026-11-05', readTime: '4 min', excerpt: 'Une méthode simple pour chercher des livres en arabe ou sur l’islam, comparer les boutiques en ligne et vérifier une librairie avant de s’y rendre.', tags: ['librairie arabe', 'librairie musulmane', 'Coran'], featured: true, image: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=700&q=80' },
  { slug: 'trouver-cours-arabe-islamique-ville', title: 'Cours d’arabe et cours islamiques : chercher un institut selon sa ville', category: 'Apprentissage', date: '2026-11-05', readTime: '5 min', excerpt: 'Comment trouver un cours d’arabe à Créteil, Versailles ou ailleurs : filtrez par matière et département, puis vérifiez les modalités auprès de l’institut.', tags: ['cours arabe', 'institut islamique', 'Coran'], featured: true, image: 'https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=700&q=80' },
