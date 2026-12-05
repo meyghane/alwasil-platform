@@ -48,7 +48,9 @@ export default async function ListingPage({ params }: Props) {
   const hasProgram = education && (education.courses.length > 0 || education.audience.length > 0 || education.format.length > 0 || education.courseDetails.length > 0 || Boolean(education.programme));
   const formatMoney = fundraiser ? new Intl.NumberFormat('fr-FR', { style: 'currency', currency: fundraiser.currency }) : undefined;
   const hasPracticalDetails = Boolean(listing.date || listing.timeStart || listing.location || listing.address || listing.organizer || listing.hours || listing.price || listing.destination);
-  const mapUrl = listing.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([listing.address, listing.city].join(', ')) : undefined;
+  const mapAddress = listing.address && listing.city && !listing.address.toLocaleLowerCase('fr').includes(listing.city.toLocaleLowerCase('fr'))
+    ? listing.address + ', ' + listing.city : listing.address;
+  const mapUrl = mapAddress ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapAddress) : undefined;
   return <section className={styles.page}>
     <div className={styles.container}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replaceAll('<', '\\u003c') }} />

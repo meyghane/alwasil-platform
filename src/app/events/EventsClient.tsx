@@ -13,6 +13,7 @@ import NearbyFilter, { NearbyDistance, useNearby } from '@/components/NearbyFilt
 import type { NearbyLocations } from '@/lib/nearby';
 import DeptFilter from '@/components/DeptFilter';
 import PageHeader from '@/components/PageHeader';
+import { publicEventPrice } from '@/lib/public-event-price';
 
 type EventsClientProps = { events: Event[]; detailLinks: Record<string, string>; locations: NearbyLocations };
 
@@ -233,6 +234,10 @@ function EventCard({ event, detailUrl, distance }: { event: Event; detailUrl?: s
  // l’illustration générique de la catégorie.
  const imageUrl = event.imageUrl?.trim() || fallbackImage;
  const past = !isUpcoming(event.date);
+ const price = publicEventPrice(event.price, event.isFree);
+ const address = event.format === 'presentiel' || event.format === 'hybride' ? event.address?.trim() : undefined;
+ const mapUrl = address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address) : undefined;
+ const actionStyle: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: '.35rem', backgroundColor: '#080808', color: 'white', padding: '.5rem .875rem', borderRadius: '8px', fontSize: '.78rem', fontWeight: 700, textDecoration: 'none' };
  const d = new Date(event.date);
  const dayNum = d.toLocaleDateString('fr-FR', { day: 'numeric' });
  const monthStr = d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '');
@@ -306,8 +311,9 @@ function EventCard({ event, detailUrl, distance }: { event: Event; detailUrl?: s
  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', color: '#59565f' }}>
  <MapPin size={11} color="#a8a29e" />
  <span style={{ fontWeight: 500, color: '#44403c' }}>{event.city}</span>
- {event.department !== '00' && <span style={{ color: '#a8a29e' }}>({event.department})</span>}
+ {event.department && event.department !== '00' && <span style={{ color: '#a8a29e' }}>({event.department})</span>}
  </div>
+ {address && <div style={{ fontSize: '.76rem', color: '#59565f', lineHeight: 1.4 }}>{address}</div>}
  <div style={{ fontSize: '0.72rem', color: '#a8a29e' }}>par {event.organizer}</div>
  </div>
 
@@ -326,20 +332,15 @@ function EventCard({ event, detailUrl, distance }: { event: Event; detailUrl?: s
  </div>
 
  {/* Footer */}
- <div style={{ padding: '0 1.1rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
- <span style={{ fontSize: '0.75rem', fontWeight: 700, color: event.isFree ? '#7652CA' : '#b45309' }}>
- {event.isFree ? ' Gratuit' : event.price}
- </span>
- {past ? (
- <span style={{ fontSize: '0.72rem', color: '#a8a29e' }}>Événement passé</span>
+ <div style={{ padding: '0 1.1rem 1rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+ {price && <span style={{ fontSize: '.75rem', fontWeight: 700, color: price === 'Gratuit' ? '#7652CA' : '#b45309' }}>{price}</span>}
+ {past ? <span style={{ fontSize: '.72rem', color: '#a8a29e' }}>Événement passé</span> : detailUrl ? (
+ <Link href={detailUrl} style={actionStyle}>Voir la fiche</Link>
+ ) : mapUrl ? (
+ <a href={mapUrl} target="_blank" rel="noopener noreferrer" style={actionStyle}>Itinéraire <MapPin size={12} /></a>
  ) : event.registrationUrl ? (
- <a href={event.registrationUrl} target="_blank" rel="noopener noreferrer"
- style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#080808', color: 'white', padding: '0.5rem 0.875rem', borderRadius: '8px', fontSize: '0.78rem', fontWeight: 700, textDecoration: 'none' }}>
- S'inscrire <ExternalLink size={11} />
- </a>
- ) : (
- <span style={{ fontSize: '0.72rem', color: '#59565f', fontWeight: 500 }}>Entrée libre</span>
- )}
+ <a href={event.registrationUrl} target="_blank" rel="noopener noreferrer" style={actionStyle}>S’inscrire <ExternalLink size={11} /></a>
+ ) : null}
  <Link href={`/contact?type=correction&page=${encodeURIComponent('Événements')}&element=${encodeURIComponent(event.title)}`} style={{ fontSize: '0.68rem', color: '#a8a29e', textDecoration: 'underline', textUnderlineOffset: '2px' }}>
  Signaler une erreur
  </Link>

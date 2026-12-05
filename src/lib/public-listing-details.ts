@@ -7,6 +7,7 @@ import { editorialExclusionReason } from '@/lib/editorial-exclusions';
 import { itemEventDate, normalizeEventDate } from '@/lib/event-dates';
 import { publicationIssues } from '@/lib/publication';
 import { point } from '@/lib/nearby';
+import { publicEventPrice } from '@/lib/public-event-price';
 
 const categories = ['event', 'library', 'solidarity', 'institute'] as const;
 type ListingCategory = typeof categories[number];
@@ -174,7 +175,7 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
     ? sub === 'initiative' && raw.type === 'maraude' ? 'Maraude' : solidarityTypes[sub]
     : section.singular;
   const hours = plain(raw.horaires) || (Array.isArray(raw.hours) ? raw.hours.filter((value): value is string => typeof value === 'string').join('\n') : '');
-  const price = raw.isFree === true ? 'Gratuit' : plain(raw.price);
+  const price = publicEventPrice(raw.price, raw.isFree);
   const reportedReview = record(meta?.editorialReview);
   const operatorReview = record(meta?.operatorReview);
   const reviewedLinks = new Set([...listingValues(reportedReview.sources), ...listingValues(operatorReview.additionalUrls)].map(httpsUrl).filter(Boolean));
