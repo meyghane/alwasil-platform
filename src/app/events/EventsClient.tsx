@@ -75,7 +75,7 @@ export default function EventsClient({ events, detailLinks, locations }: EventsC
  ev.title.toLowerCase().includes(q) ||
  ev.city.toLowerCase().includes(q) ||
  ev.organizer.toLowerCase().includes(q) ||
- ev.tags.some(t => t.toLowerCase().includes(q));
+ (Array.isArray(ev.tags) ? ev.tags : []).some(t => typeof t === 'string' && t.toLowerCase().includes(q));
  const matchDept = selectedDept === 'Tout' || ev.department === selectedDept;
  const matchCat = selectedCategory === 'all' || ev.category === selectedCategory;
  // getEvents ne renvoie que les fiches Neon approuvées et les anciennes fiches
@@ -325,7 +325,7 @@ function EventCard({ event, detailUrl, distance }: { event: Event; detailUrl?: s
  </p>
 
  <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
- {event.tags.slice(0, 3).map(t => (
+ {(Array.isArray(event.tags) ? event.tags : []).filter(t => typeof t === 'string').slice(0, 3).map(t => (
  <span key={t} style={{ backgroundColor: '#f5f5f4', color: '#59565f', padding: '1px 7px', borderRadius: '4px', fontSize: '0.68rem' }}>#{t}</span>
  ))}
  </div>
