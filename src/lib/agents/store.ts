@@ -148,6 +148,14 @@ export async function confirmAgentPublication(id: string, lease: AgentLease, sql
   if (rows.length !== 1) throw new Error('Public visibility confirmation not stored');
 }
 
+export async function flagPublicationForReview(id: string, lease: AgentLease, sql = client()) {
+  await mutate(sql, lease, tx => tx`UPDATE items
+    SET metadata=metadata || '{"publicationVerification":"review_required"}'::jsonb,
+        next_review_at=least(coalesce(next_review_at, now()), now())
+    WHERE id=${id}::uuid AND status='approved' AND source='agent-pipeline'
+      AND metadata->>'publicationVerification'='pending' AND metadata->>'publicationLeaseOwner'=${lease.owner}`);
+}
+
 export async function flagInterruptedPublications(lease: AgentLease, sql = client()) {
   const rows = await mutate(sql, lease, tx => tx`UPDATE items
     SET metadata=metadata || '{"publicationVerification":"review_required"}'::jsonb,

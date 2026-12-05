@@ -11,6 +11,7 @@ export type AgentPorts = {
   save(record: RecordData, assessment: ReturnType<typeof assessRecord>): Promise<{ id: string; duplicate: boolean; published: boolean; updated?: boolean; blocked?: string }>;
   verifyPublic(id: string): Promise<boolean>;
   rollback(id: string): Promise<void>;
+  flagPublicationForReview?(id: string): Promise<void>;
   finish(report: RunReport): Promise<void>;
   reserveGrounding?(): Promise<boolean>;
   search?(category: Source['category'], territory: string, departments: readonly string[], apiKey: string, timeoutMs: number): Promise<GroundedSearchResult>;
@@ -248,10 +249,19 @@ async function processPage(source: Source, html: string, now: Date, deadline: nu
     if (saved.updated) report.corrected++;
     else report.added++;
     if (!saved.published) { report.deferred++; continue; }
-    let visible = false;
-    try { visible = await ports.verifyPublic(saved.id); } catch { /* Unconfirmed remains unconfirmed. */ }
+    let visible: boolean;
+    try {
+      visible = await ports.verifyPublic(saved.id);
+    } catch {
+      // A transport or post-write acknowledgement failure does not prove the
+      // listing is absent. Leave the card intact, with its review marker.
+      try { await ports.flagPublicationForReview?.(saved.id); } catch { /* The durable pending marker remains. */ }
+      report.deferred++;
+      report.errors.push('Visibilité non confirmée : fiche conservée et signalée à revérifier.');
+      continue;
+    }
     if (visible) { report.published++; report.metrics.visiblePublications++; }
-    else { await ports.rollback(saved.id); report.deferred++; report.errors.push('Publication non visible : remise en attente.'); }
+    else { await ports.rollback(saved.id); report.deferred++; report.errors.push('Publication non visible lors du contrôle : remise en attente.'); }
   }
 }
 

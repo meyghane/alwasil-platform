@@ -1,6 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import { runAgents } from '@/lib/agents/pipeline';
-import { boundedAgentDb, registeredSources, saveAgentRecord, rollbackInvisible, saveAgentReport, claimRun, recordSourceCheck, existingRun, lastDiscoveryCursor, rememberQualifiedSource, reserveGrounding, confirmAgentPublication, flagInterruptedPublications } from '@/lib/agents/store';
+import { boundedAgentDb, registeredSources, saveAgentRecord, rollbackInvisible, saveAgentReport, claimRun, recordSourceCheck, existingRun, lastDiscoveryCursor, rememberQualifiedSource, reserveGrounding, confirmAgentPublication, flagInterruptedPublications, flagPublicationForReview } from '@/lib/agents/store';
 import { fetchOfficialPage } from '@/lib/agents/security';
 import { deliverOnce } from '@/lib/delivery-ledger';
 import { telegramStore } from '@/lib/telegram-delivery';
@@ -42,23 +42,29 @@ export async function handleAgents(request: Request, phase: 'morning' | 'midday'
         const read = (url: string) => fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())) });
         for (const path of ['/', '/education', '/events', '/solidarity', '/librairies', '/piscines', '/lieux-priere', '/hajj', '/sante', '/justice', '/api/justice', '/api/mosques', `/api/public/items/${itemId}`]) revalidatePath(path);
         const response = await read(`https://al-wasil.fr/api/public/items/${itemId}`);
-        if (!response.ok) return false;
+        if (response.status === 404 || response.status === 410) return false;
+        if (!response.ok) throw new Error('Public API unavailable');
         const visibleItem = await response.json() as { id?: string; categoryPath?: string };
-        if (visibleItem.id !== itemId || !visibleItem.categoryPath) return false;
+        if (visibleItem.id !== itemId || !visibleItem.categoryPath) throw new Error('Public API returned an unexpected listing');
+        let includedByClientApi = false;
         if (visibleItem.categoryPath === '/justice') {
           const listing = await read('https://al-wasil.fr/api/justice');
-          if (!listing.ok) return false;
+          if (!listing.ok) throw new Error('Public directory API unavailable');
           const resources = await listing.json() as Array<{ id?: string }>;
-          if (!Array.isArray(resources) || !resources.some(resource => resource.id === itemId)) return false;
+          if (!Array.isArray(resources)) throw new Error('Public directory API returned an unexpected list');
+          includedByClientApi = resources.some(resource => resource.id === itemId);
         }
         const page = await read(`https://al-wasil.fr${visibleItem.categoryPath}`);
-        if (!page.ok) return false;
+        if (page.status === 404 || page.status === 410) return false;
+        if (!page.ok) throw new Error('Public listing page unavailable');
         const rendered = await page.text();
-        const displayed = rendered.includes(`data-item-id="${itemId}"`) || rendered.includes(`data-item-id='${itemId}'`);
+        // Justice hydrates its resource grid from the public directory API.
+        const displayed = includedByClientApi || rendered.includes(`data-item-id="${itemId}"`) || rendered.includes(`data-item-id='${itemId}'`);
         if (displayed) await confirmAgentPublication(itemId, lease, boundedAgentDb(reportDeadline));
         if (displayed && /^\/[a-z-]+$/.test(visibleItem.categoryPath)) publicChanges.add(visibleItem.categoryPath);
         return displayed;
       },
+      flagPublicationForReview: itemId => flagPublicationForReview(itemId, lease, boundedAgentDb(reportDeadline)),
       rollback: itemId => rollbackInvisible(itemId, boundedAgentDb(reportDeadline), lease),
       finish: async report => {
         if (recovered > 0) report.actions.push(`Reprise : ${recovered} fiche(s) sans contrôle de visibilité ont été marquées à revérifier, sans les retirer.`);
