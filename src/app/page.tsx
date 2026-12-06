@@ -14,6 +14,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { Institut } from '@/data/institutes';
 import type { Event } from '@/data/events';
 import { getInstituts, getEvents } from '@/lib/db-queries';
+import { getPublicListingLinks } from '@/lib/public-listing-details';
 import { HOME_THEME as V } from '@/lib/home-theme';
 import RubriqueCard from '@/components/home/RubriqueCard';
 import EditorialHero from '@/components/home/EditorialHero';
@@ -90,7 +91,7 @@ const SECTIONS: Section[] = [
   { href: '/solidarity', icon: HeartHandshake, color: '#2c0835', bg: '#f0ebfa', title: 'Solidarité', arabic: 'التكافل', description: 'Cagnottes, maraudes, collectes et initiatives solidaires partout en France.', tags: ['Cagnottes', 'Maraudes', 'Urgence', 'Gaza'], image: 'https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?w=800&q=80' },
   { href: '/education', icon: BookOpen, color: '#4a0e58', bg: '#f0ebfa', title: 'Apprentissage', arabic: 'العلم', description: 'Instituts, cours d\'arabe, cercles d\'étude et professeurs de Coran.', tags: ['Instituts', 'Arabe', 'Halaqa', 'Tajwid'], image: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800&q=80' },
   { href: '/librairies', icon: Library, color: '#2c0835', bg: '#ecfdf5', title: 'Librairies', arabic: 'المكتبة', description: 'Librairies islamiques d\'Île-de-France : livres, Corans, arabe.', tags: ['Corans', 'Livres', 'Enfants'], image: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=800&q=80' },
-  { href: '/sante', icon: Stethoscope, color: '#3a0a45', bg: '#f0ebfa', title: 'Santé', arabic: 'الشفاء', description: 'Psychologues, hijama et accompagnement : consultez les informations de chaque professionnel.', tags: ['Psychologues', 'Hijama', 'Roqya'], image: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&q=80' },
+  { href: '/sante', icon: Stethoscope, color: '#3a0a45', bg: '#f0ebfa', title: 'Santé', arabic: 'الشفاء', description: 'Psychologues, hijama et accompagnement : consultez les informations de chaque professionnel.', tags: ['Psychologues', 'Hijama'], image: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&q=80' },
   { href: '/piscines', icon: Waves, color: '#662a94', bg: '#f0ebfa', title: 'Piscines Burkini', arabic: 'السباحة', description: 'Créneaux burkini et maillots couvrants en Île-de-France.', tags: ['Créneaux femmes', 'Burkini', 'IdF'], image: 'https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?w=800&q=80' },
   { href: '/justice', icon: ShieldCheck, color: '#3a0a45', bg: '#f0ebfa', title: 'Justice & Droits', arabic: 'العدل', description: 'Vos droits en France, FAQ voile/prière et signalements ARCOM.', tags: ['Voile au travail', 'ARCOM', 'Discrimination'], image: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=800&q=80' },
 ];
@@ -123,7 +124,7 @@ function buildStats(events: Event[], instituts: Institut[]): StatItem[] {
 }
 
 // ── Upcoming events (4 prochains) ──────────────────────────────────
-function buildUpcomingEvents(events: Event[]) {
+function buildUpcomingEvents(events: Event[], detailLinks: Record<string, string>) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -135,6 +136,8 @@ function buildUpcomingEvents(events: Event[]) {
       const d = new Date(e.date);
       const dateStr = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' });
       return {
+        id: e.id,
+        detailHref: detailLinks[e.id],
         title: e.title,
         date: `${dateStr.charAt(0).toUpperCase() + dateStr.slice(1)} · ${e.timeStart}`,
         location: e.location + (e.city ? `, ${e.city}` : ''),
@@ -147,13 +150,14 @@ function buildUpcomingEvents(events: Event[]) {
 
 // ── Page ──────────────────────────────────────────────────────────
 export default async function Home() {
-  const [instituts, events, nearbyPins] = await Promise.all([
+  const [instituts, events, nearbyPins, detailLinks] = await Promise.all([
     getInstituts(),
     getEvents(),
     getHomeMapPins(),
+    getPublicListingLinks('event'),
   ]);
   const STATS = buildStats(events, instituts);
-  const UPCOMING_EVENTS = buildUpcomingEvents(events);
+  const UPCOMING_EVENTS = buildUpcomingEvents(events, detailLinks);
 
   return (
     <div style={{ fontFamily: "'Poppins', sans-serif", backgroundColor: '#fff', color: V.dark }}>

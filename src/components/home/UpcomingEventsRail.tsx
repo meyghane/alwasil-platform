@@ -7,6 +7,8 @@ import type { EventCategory } from '@/data/events';
 import EventCard from './EventCard';
 
 export type UpcomingEventItem = {
+  id: string;
+  detailHref?: string;
   title: string;
   date: string;
   location: string;
@@ -41,7 +43,7 @@ export default function UpcomingEventsRail({ events }: { events: UpcomingEventIt
       </aside>
 
       <div ref={railRef} className="upcoming-events__rail" aria-label="Les six prochains événements">
-        {events.map(event => <EventCard key={`${event.title}-${event.date}`} {...event} />)}
+        {events.map(event => <EventCard key={event.id} {...event} />)}
         <Link href="/events" className="upcoming-events__more">
           <ArrowRight size={36} aria-hidden="true" />
           <strong>Voir plus<br />d’événements</strong>
