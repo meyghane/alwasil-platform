@@ -6,32 +6,82 @@ const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}
 const routes: Record<string, string> = { event: '/events', institute: '/education', solidarity: '/solidarity', hajj: '/hajj', health: '/sante', library: '/librairies', pool: '/piscines' };
 const label = (value: string) => value.replace(/[\[\]<>\r\n]/g, ' ').slice(0, 200);
 
-export function searchPublicRecords(question: string, records: ChatRecord[], now = new Date()): string {
-  const query = normalize(question);
-  const mosque = /mosque|masjid|priere/.test(query);
-  const category = /hajj|hadj|omra/.test(query) ? 'hajj' : mosque || /institut|cours|arabe|coran|tajwid|ecole/.test(query) ? 'institute'
-    : /evenement|conference|iftar|rencontre/.test(query) ? 'event' : /solidar|cagnotte|benevol|maraude|association/.test(query) ? 'solidarity'
-    : /psy|hijama|sante|roqya/.test(query) ? 'health' : /librair/.test(query) ? 'library' : /piscine|burkini/.test(query) ? 'pool' : '';
-  if (!category) return 'Précise la catégorie et la ville recherchées : événements, mosquées, instituts, solidarité ou Hajj/Omra. Je recherche uniquement dans les fiches disponibles sur Al-Wasil.';
-  const route = mosque ? '/lieux-priere' : routes[category];
-  const location = /\b(?:a|au|en|pres de)\s+([a-z][a-z -]{1,45})/.exec(query)?.[1]?.trim();
+type ChatCategory = { key: string; category: string; route: string; title: string; words: RegExp };
+const categories: ChatCategory[] = [
+  { key: 'event', category: 'event', route: routes.event, title: 'Événements', words: /\b(?:evenements?|conferences?|iftars?|rencontres?|sorties?|agenda)\b/ },
+  { key: 'mosque', category: 'institute', route: '/lieux-priere', title: 'Mosquées', words: /\b(?:mosquees?|masjids?|prieres?)\b/ },
+  { key: 'institute', category: 'institute', route: routes.institute, title: 'Instituts et cours', words: /\b(?:instituts?|cours|arabe|coran|tajwid|ecoles?)\b/ },
+  { key: 'solidarity', category: 'solidarity', route: routes.solidarity, title: 'Solidarité', words: /\b(?:solidarite|cagnottes?|benevol\w*|maraudes?|associations?)\b/ },
+  { key: 'hajj', category: 'hajj', route: routes.hajj, title: 'Hajj et Omra', words: /\b(?:hajj|hadj|omra)\b/ },
+  { key: 'health', category: 'health', route: routes.health, title: 'Santé', words: /\b(?:psy\w*|hijama|sante)\b/ },
+  { key: 'library', category: 'library', route: routes.library, title: 'Librairies', words: /\blibrair(?:ie|ies)\b/ },
+  { key: 'pool', category: 'pool', route: routes.pool, title: 'Piscines', words: /\b(?:piscines?|burkini)\b/ },
+];
+
+const cityKey = (value: string) => normalize(value).replace(/[\p{Pd}'’]/gu, ' ').replace(/\s+/g, ' ').trim();
+
+function readScope(question: string, cities: Map<string, string>): { key: string; label: string } | null | undefined {
+  const clean = cityKey(question).replace(/[?!.,;:]+$/g, '').trim();
+  if (/^(?:(?:et |plutot )?partout(?: en france)?|(?:et )?dans toute la france|en france|sans filtre(?: de ville)?|toutes les villes)$/.test(clean)
+      || (/\b(?:dans toute la france|partout en france|en france)$/.test(clean) && !/\b(?:pres de|autour de|a proximite de)\b/.test(clean))) return null;
+
+  if (cities.has(clean)) return { key: clean, label: cities.get(clean)! };
+  const near = /\b(?:pres de|autour de|a proximite de|dans la ville de|sur la commune de|dans le secteur de)\s+([a-z][a-z ]{1,60})/.exec(clean);
+  const at = /(?<!\by )\b(?:a|au|aux)\s+(?:la ville de\s+)?([a-z][a-z ]{1,60})/.exec(clean);
+  const locality = (near || at)?.[1]?.trim();
+  if (!locality || /^(?:venir|confirmer|jour|voir|faire|noter|savoir|distance|domicile)\b/.test(locality)) return undefined;
+  const known = [...cities.keys()].filter(city => locality === city || locality.startsWith(city + ' ')).sort((a, b) => b.length - a.length)[0];
+  const tail = locality.split(/\s+(?:ce week end|cette semaine|aujourd hui|demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|en decembre|en janvier|en fevrier|en mars|en avril|en mai|en juin)\b/)[0].trim();
+  const key = known && (tail === known || categories.some(category => category.words.test(tail.slice(known.length)))) ? known : tail;
+  return { key, label: cities.get(key) || key.replace(/\b[a-z]/g, first => first.toUpperCase()) };
+}
+
+export function searchPublicRecords(question: string, records: ChatRecord[], now = new Date(), priorUserQuestions: string[] = []): string {
+  const cities = new Map<string, string>();
+  for (const { city } of records) if (city?.trim()) cities.set(cityKey(city), city.trim());
+  let scope: ReturnType<typeof readScope>;
+  let selection: ChatCategory[] = [];
+
+  // Rebuild state from the bounded user turns already sent by the widget;
+  // never infer the next location from an assistant reply or its result cities.
+  for (const message of [...priorUserQuestions, question]) {
+    const query = cityKey(message);
+    const nextScope = readScope(message, cities);
+    if (nextScope !== undefined) scope = nextScope;
+    const requested = categories.filter(category => category.words.test(query));
+    if (/^(?:et )?tout\b/.test(query) || /\b(?:toutes les categories|un peu de tout)\b/.test(query)) selection = categories;
+    else if (requested.length) selection = requested;
+  }
+  if (!selection.length) return scope
+    ? 'Je garde ' + label(scope.label) + ' comme ville. Tu veux les événements, les mosquées, les cours, ou un aperçu de tout ?'
+    : 'Précise la catégorie ou la ville recherchée, par exemple « événements à Choisy-le-Roi » ou « tout près de Choisy-le-Roi ».';
+
   const today = now.toISOString().slice(0, 10);
-  const matches = records.filter(record => {
-    if (record.status !== 'approved' || record.isSpam || record.category !== category || record.metadata?.requiresEnrichment === true) return false;
+  const localMatches = (group: ChatCategory) => records.filter(record => {
+    if (record.status !== 'approved' || record.isSpam || record.category !== group.category || record.metadata?.requiresEnrichment === true) return false;
+    if ((record.metadata?.editorialExclusion as { excluded?: unknown } | null)?.excluded === true) return false;
+    if (scope && cityKey(record.city || '') !== scope.key) return false;
     const raw = (record.metadata?.raw || {}) as Record<string, unknown>;
-    if (category === 'institute' && (raw.type === 'mosquee' || record.metadata?.subType === 'mosquee') !== mosque) return false;
-    if (category === 'event') {
+    if (group.category === 'institute' && (raw.type === 'mosquee' || record.metadata?.subType === 'mosquee') !== (group.key === 'mosque')) return false;
+    if (group.category === 'event') {
       const date = record.dateStart?.toISOString().slice(0, 10) || String(raw.date || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) return false;
     }
-    if (category === 'hajj' && record.metadata?.publicOfferVerified !== true) return false;
-    if (location && !['france', 'ile de france', 'chez moi'].includes(location) && !normalize(record.city || '').includes(location)) return false;
-    return true;
-  }).slice(0, 5);
-  if (!matches.length) return `Je n’ai pas trouvé de fiche publique fiable correspondant à cette recherche. [Consulter la rubrique](${route}) ou précise une autre ville. Je ne peux pas confirmer de prix ni de disponibilité sans fiche correspondante.`;
-  return 'Voici les fiches disponibles :\n' + matches.map(record =>
-    `• [${label(record.title)}](${category === 'hajj' ? `/hajj/offres/${encodeURIComponent(record.id)}` : route})${record.city ? ` (${label(record.city)})` : ''}`
-  ).join('\n') + '\nConsulte les fiches pour leurs détails. Les disponibilités restent à confirmer auprès des établissements.';
+    return group.category !== 'hajj' || record.metadata?.publicOfferVerified === true;
+  });
+  const resultLine = (group: ChatCategory, record: ChatRecord) =>
+    '• [' + label(record.title) + '](' + (group.category === 'hajj' ? '/hajj/offres/' + encodeURIComponent(record.id) : group.route) + ')' + (record.city ? ' (' + label(record.city) + ')' : '');
+  const grouped = selection.length > 1;
+  const results = selection.flatMap(group => {
+    const matches = localMatches(group).slice(0, grouped ? 2 : 5);
+    return matches.length ? [...(grouped ? [group.title + ' :'] : []), ...matches.map(record => resultLine(group, record))] : [];
+  });
+  const where = scope ? ' pour ' + label(scope.label) : '';
+  if (!results.length) return 'Je n’ai pas trouvé de fiche publique fiable' + where + (scope
+    ? '. Tu peux choisir une autre catégorie ou préciser une commune voisine.'
+    : '. Précise une ville ou consulte les rubriques du site.');
+  return 'Voici les fiches disponibles' + where + ' :\n' + results.join('\n')
+    + (scope ? '\nJe n’affiche ici que les fiches de la commune indiquée.' : '');
 }
 
 export async function answerChat(request: Request, load: () => Promise<ChatRecord[]>, timeoutMs = 8000): Promise<Response> {
@@ -46,7 +96,7 @@ export async function answerChat(request: Request, load: () => Promise<ChatRecor
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     const records = await Promise.race([load(), new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error('timeout')), timeoutMs); })]);
-    return Response.json({ text: searchPublicRecords(question.content, records) });
+    return Response.json({ text: searchPublicRecords(question.content, records, new Date(), messages.slice(0, -1).filter(message => message.role === 'user').map(message => message.content)) });
   } catch {
     return Response.json({ error: 'La recherche est momentanément indisponible. Consulte les rubriques du site ou réessaie dans quelques instants.' }, { status: 503 });
   } finally { clearTimeout(timeout); }

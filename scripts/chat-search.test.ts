@@ -45,3 +45,57 @@ test('chatbot : les fiches emploi conservées hors du catalogue public', () => {
   const reply = searchPublicRecords('emploi à Paris', [record('job')], now);
   assert.doesNotMatch(reply, /Fixture de test|\/jobs/);
 });
+
+
+const localFuture = (category: string, city: string, title: string) => record(category, {
+  city, title, dateStart: new Date('2099-12-10T12:00:00Z'),
+});
+const choisyLibrary = localFuture('library', 'Choisy-le-Roi', 'Librairie Choisy');
+const lyonEvent = localFuture('event', 'Lyon', 'Conférence Lyon');
+const choisyEvent = localFuture('event', 'Choisy-le-Roi', 'Conférence Choisy');
+
+test('chatbot : garde Choisy après « tout », puis « événements », sans résultat lyonnais', async () => {
+  const request = new Request('http://localhost/api/chat', { method: 'POST', body: JSON.stringify({ messages: [
+    { role: 'user', content: 'Il y a quoi près de Choisy-le-Roi ?' },
+    { role: 'assistant', content: 'Précise une catégorie ou regarde Lyon.' },
+    { role: 'user', content: 'tout' },
+    { role: 'assistant', content: 'Tu veux chercher à Lyon ?' },
+    { role: 'user', content: 'événements' },
+  ] }) });
+  const reply = (await (await answerChat(request, async () => [choisyLibrary, lyonEvent])).json()).text;
+  assert.match(reply, /pas trouvé.*Choisy-le-Roi/);
+  assert.doesNotMatch(reply, /Lyon|Librairie/);
+});
+
+test('chatbot : « tout » présente plusieurs catégories de la même commune', () => {
+  const reply = searchPublicRecords('tout', [lyonEvent, choisyLibrary, choisyEvent], now, ['près de Choisy le Roi']);
+  assert.match(reply, /Événements :/);
+  assert.match(reply, /Librairies :/);
+  assert.match(reply, /Conférence Choisy/);
+  assert.doesNotMatch(reply, /Lyon|Précise/);
+});
+
+test('chatbot : une nouvelle ville explicite remplace la précédente et garde la catégorie', () => {
+  const reply = searchPublicRecords('Et à Lyon ?', [choisyEvent, lyonEvent], now, ['événements à Choisy-le-Roi']);
+  assert.match(reply, /Conférence Lyon/);
+  assert.doesNotMatch(reply, /Conférence Choisy/);
+});
+
+test('chatbot : pas de recherche nationale implicite pour une ville absente', () => {
+  const reply = searchPublicRecords('événements', [lyonEvent], now, ['près de Petite-Commune-Inconnue', 'tout']);
+  assert.match(reply, /pas trouvé.*Petite Commune Inconnue/);
+  assert.doesNotMatch(reply, /Lyon/);
+});
+
+test('chatbot : l’élargissement national doit être explicite', () => {
+  const reply = searchPublicRecords('partout en France', [choisyEvent, lyonEvent], now, ['événements à Choisy-le-Roi']);
+  assert.match(reply, /Conférence Lyon/);
+  assert.match(reply, /Conférence Choisy/);
+});
+
+test('chatbot : les fiches masquées ne remontent pas dans un aperçu local', () => {
+  const hidden = { ...choisyEvent, metadata: { editorialExclusion: { excluded: true } } };
+  const reply = searchPublicRecords('tout à Choisy-le-Roi', [hidden, choisyLibrary], now);
+  assert.match(reply, /Librairie Choisy/);
+  assert.doesNotMatch(reply, /Conférence Choisy/);
+});
