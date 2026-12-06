@@ -52,6 +52,7 @@ test('exclusion permanente Clichy : bloque les variantes d’import et conserve 
   const reason = editorialExclusionReason({ category:'piscine', title:'Centre Aquatique de Clichy-la-Garenne', city:'Clichy-la-Garenne', address:'1 rue Martre' });
   assert.match(reason || '', /Ne pas réimporter/);
   assert.equal(editorialExclusionReason({ category:'pool', title:'Piscine municipale de Clichy', city:'Clichy-la-Garenne' }) !== null, true);
+  assert.equal(editorialExclusionReason({ category:'pool', title:'Piscine municipale', city:'Clichy-la-Garenne' }) !== null, true);
   assert.equal(editorialExclusionReason({ category:'pool', title:'Centre Aquatique', city:'Clichy' }) !== null, true);
   assert.equal(editorialExclusionReason({ category:'pool', title:'Piscine municipale', city:'Clichy-sous-Bois' }), null);
   assert.equal(editorialExclusionReason({ category:'pool', title:'Piscine des Docks', city:'Clichy', address:'12 rue des Docks' }), null);
