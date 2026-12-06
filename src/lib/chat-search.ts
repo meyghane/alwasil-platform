@@ -1,6 +1,6 @@
 export type ChatRecord = {
   id: string; category: string; status: string; title: string; city: string | null;
-  dateStart: Date | null; isSpam: boolean; metadata: Record<string, unknown> | null;
+  dateStart: Date | null; dateEnd?: Date | null; isSpam: boolean; metadata: Record<string, unknown> | null;
 };
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const routes: Record<string, string> = { event: '/events', institute: '/education', solidarity: '/solidarity', hajj: '/hajj', health: '/sante', library: '/librairies', pool: '/piscines' };
@@ -36,7 +36,7 @@ function readScope(question: string, cities: Map<string, string>): { key: string
   return { key, label: cities.get(key) || key.replace(/\b[a-z]/g, first => first.toUpperCase()) };
 }
 
-export function searchPublicRecords(question: string, records: ChatRecord[], now = new Date(), priorUserQuestions: string[] = []): string {
+export function retrievePublicChat(question: string, records: ChatRecord[], now = new Date(), priorUserQuestions: string[] = []) {
   const cities = new Map<string, string>();
   for (const { city } of records) if (city?.trim()) cities.set(cityKey(city), city.trim());
   let scope: ReturnType<typeof readScope>;
@@ -52,9 +52,9 @@ export function searchPublicRecords(question: string, records: ChatRecord[], now
     if (/^(?:et )?tout\b/.test(query) || /\b(?:toutes les categories|un peu de tout)\b/.test(query)) selection = categories;
     else if (requested.length) selection = requested;
   }
-  if (!selection.length) return scope
+  if (!selection.length) return { matches: [], text: scope
     ? 'Je garde ' + label(scope.label) + ' comme ville. Tu veux les événements, les mosquées, les cours, ou un aperçu de tout ?'
-    : 'Précise la catégorie ou la ville recherchée, par exemple « événements à Choisy-le-Roi » ou « tout près de Choisy-le-Roi ».';
+    : 'Précise la catégorie ou la ville recherchée, par exemple « événements à Choisy-le-Roi » ou « tout près de Choisy-le-Roi ».' };
 
   const today = now.toISOString().slice(0, 10);
   const localMatches = (group: ChatCategory) => records.filter(record => {
@@ -72,19 +72,23 @@ export function searchPublicRecords(question: string, records: ChatRecord[], now
   const resultLine = (group: ChatCategory, record: ChatRecord) =>
     '• [' + label(record.title) + '](' + (group.category === 'hajj' ? '/hajj/offres/' + encodeURIComponent(record.id) : group.route) + ')' + (record.city ? ' (' + label(record.city) + ')' : '');
   const grouped = selection.length > 1;
-  const results = selection.flatMap(group => {
-    const matches = localMatches(group).slice(0, grouped ? 2 : 5);
-    return matches.length ? [...(grouped ? [group.title + ' :'] : []), ...matches.map(record => resultLine(group, record))] : [];
-  });
+  const groups = selection.map(group => ({ group, matches: localMatches(group).slice(0, grouped ? 2 : 5) }));
+  const matches = groups.flatMap(({ group, matches: subset }) => subset.map(record => ({ record, section: group.title, route: group.route })));
+  const results = groups.flatMap(({ group, matches: subset }) =>
+    subset.length ? [...(grouped ? [group.title + ' :'] : []), ...subset.map(record => resultLine(group, record))] : []);
   const where = scope ? ' pour ' + label(scope.label) : '';
-  if (!results.length) return 'Je n’ai pas trouvé de fiche publique fiable' + where + (scope
+  if (!results.length) return { matches, text: 'Je n’ai pas trouvé de fiche publique fiable' + where + (scope
     ? '. Tu peux choisir une autre catégorie ou préciser une commune voisine.'
-    : '. Précise une ville ou consulte les rubriques du site.');
-  return 'Voici les fiches disponibles' + where + ' :\n' + results.join('\n')
-    + (scope ? '\nJe n’affiche ici que les fiches de la commune indiquée.' : '');
+    : '. Précise une ville ou consulte les rubriques du site.') };
+  return { matches, text: 'Voici les fiches disponibles' + where + ' :\n' + results.join('\n')
+    + (scope ? '\nJe n’affiche ici que les fiches de la commune indiquée.' : '') };
 }
 
-export async function answerChat(request: Request, load: () => Promise<ChatRecord[]>, timeoutMs = 8000): Promise<Response> {
+export function searchPublicRecords(question: string, records: ChatRecord[], now = new Date(), priorUserQuestions: string[] = []): string {
+  return retrievePublicChat(question, records, now, priorUserQuestions).text;
+}
+
+export async function answerChat(request: Request, load: () => Promise<ChatRecord[]>, timeoutMs = 8000, pilot?: (search: ReturnType<typeof retrievePublicChat>, questions: string[]) => Promise<string | null>): Promise<Response> {
   let body: unknown;
   try { body = await request.json(); } catch { return Response.json({ error: 'Message invalide.' }, { status: 400 }); }
   const messages = body && typeof body === 'object' && 'messages' in body ? body.messages : null;
@@ -96,7 +100,10 @@ export async function answerChat(request: Request, load: () => Promise<ChatRecor
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     const records = await Promise.race([load(), new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error('timeout')), timeoutMs); })]);
-    return Response.json({ text: searchPublicRecords(question.content, records, new Date(), messages.slice(0, -1).filter(message => message.role === 'user').map(message => message.content)) });
+    const previous = messages.slice(0, -1).filter(message => message.role === 'user').map(message => message.content as string);
+    const search = retrievePublicChat(question.content, records, new Date(), previous);
+    const enhanced = pilot && search.matches.length ? await pilot(search, [...previous, question.content]).catch(() => null) : null;
+    return Response.json({ text: enhanced ?? search.text }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch {
     return Response.json({ error: 'La recherche est momentanément indisponible. Consulte les rubriques du site ou réessaie dans quelques instants.' }, { status: 503 });
   } finally { clearTimeout(timeout); }
