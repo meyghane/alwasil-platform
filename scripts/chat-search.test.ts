@@ -138,3 +138,11 @@ test('chatbot : une recherche locale sans fiche ne retourne pas de résultats na
   assert.match(reply, /pas trouvé.*Choisy Le Roi/);
   assert.doesNotMatch(reply, /Lyon|Tu veux/);
 });
+
+test('chatbot : indique la matière de la fiche publique sans réutiliser les champs libres', () => {
+  const local = record('institute', { department: '94', city: 'Orly', title: 'ISCO', publicPath: '/fiches/abc/coran-orly', metadata: {raw: { courses: ['coran', 'tajwid', 'prix 123 tel contact@abc.fr'] }} });
+  const reply = searchPublicRecords('cours dans le 94', [local], now);
+  assert.match(reply, /Orly\) : Coran, tajwid/);
+  assert.doesNotMatch(reply, /prix|contact/);
+  assert.doesNotMatch(searchPublicRecords('cours dans le 94', [{ ...local, publicPath: undefined }], now), /tajwid/);
+});

@@ -84,8 +84,22 @@ export function searchPublicRecords(question: string, records: ChatRecord[], now
     }
     return group.category !== 'hajj' || record.metadata?.publicOfferVerified === true;
   });
+  const courseLabels: Record<string, string> = {
+    coran: 'Coran', arabe: 'arabe', tajwid: 'tajwid', memorisation: 'mémorisation du Coran',
+    'sciences-islamiques': 'sciences islamiques', fiqh: 'fiqh', aqida: 'aqida',
+    sirah: 'sîra', tafsir: 'tafsir', hadith: 'hadith',
+  };
+  const courseSummary = (group: ChatCategory, record: ChatRecord) => {
+    if (group.category !== 'institute' || !/^\/fiches\/[a-z0-9/-]+$/.test(record.publicPath ?? '')) return '';
+    const raw = record.metadata?.raw as { courses?: unknown; has_courses?: unknown } | undefined;
+    if (raw?.has_courses === false || !Array.isArray(raw?.courses)) return '';
+    const knownCourses = [...new Set(raw.courses.flatMap(course =>
+      typeof course === 'string' && Object.hasOwn(courseLabels, course) ? [courseLabels[course]] : []
+    ))].slice(0, 4);
+    return knownCourses.length ? ' : ' + knownCourses.join(', ') : '';
+  };
   const resultLine = (group: ChatCategory, record: ChatRecord) =>
-    '• [' + label(record.title) + '](' + (group.category === 'hajj' ? '/hajj/offres/' + encodeURIComponent(record.id) : /^\/fiches\/[a-z0-9/-]+$/.test(record.publicPath ?? '') ? record.publicPath : group.route) + ')' + (record.city ? ' (' + label(record.city) + ')' : '');
+    '• [' + label(record.title) + '](' + (group.category === 'hajj' ? '/hajj/offres/' + encodeURIComponent(record.id) : /^\/fiches\/[a-z0-9/-]+$/.test(record.publicPath ?? '') ? record.publicPath : group.route) + ')' + (record.city ? ' (' + label(record.city) + ')' : '') + courseSummary(group, record);
   const grouped = selection.length > 1;
   const results = selection.flatMap(group => {
     const matches = localMatches(group)
