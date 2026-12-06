@@ -65,9 +65,8 @@ export function searchPublicRecords(question: string, records: ChatRecord[], now
     if (/^(?:et )?tout\b/.test(query) || /\b(?:toutes les categories|un peu de tout)\b/.test(query)) selection = categories;
     else if (requested.length) selection = requested;
   }
-  if (!selection.length) return scope
-    ? 'Je garde ' + label(scope.label) + ' comme zone. Tu veux les événements, les mosquées, les cours, ou un aperçu de tout ?'
-    : 'Précise la catégorie ou la ville recherchée, par exemple « événements à Choisy-le-Roi » ou « tout près de Choisy-le-Roi ».';
+  if (!selection.length && scope) selection = categories;
+  if (!selection.length) return 'Donne-moi une ville ou un département, et je te montre les fiches Al-Wasil disponibles.';
 
   const today = now.toISOString().slice(0, 10);
   const localMatches = (group: ChatCategory) => records.filter(record => {

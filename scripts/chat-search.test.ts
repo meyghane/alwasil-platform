@@ -120,3 +120,21 @@ test('chatbot : les deux messages du 94 gardent le Val-de-Marne et affichent Orl
   assert.doesNotMatch(searchPublicRecords('cours en Île-de-France', [paris, local, unrelated], now), /lyonnais/);
   assert.doesNotMatch(searchPublicRecords('cours dans le 92', [paris, local], now), /Orly|parisien/);
 });
+
+test('chatbot : une question locale sans catégorie donne des résultats dès le premier tour', async () => {
+  const request = new Request('http://localhost/api/chat', { method: 'POST', body: JSON.stringify({ messages: [
+    { role: 'user', content: "Il y a quoi près de Choisy-le-Roi ?" },
+  ] }) });
+  const reply = (await (await answerChat(request, async () => [
+    lyonEvent, choisyLibrary, { ...choisyEvent, publicPath: '/fiches/abc/conference-choisy' },
+  ])).json()).text;
+  assert.match(reply, /Librairie Choisy/);
+  assert.match(reply, /\[Conférence Choisy\]\(\/fiches\/abc\/conference-choisy\)/);
+  assert.doesNotMatch(reply, /Lyon|Précise|Tu veux/);
+});
+
+test('chatbot : une recherche locale sans fiche ne retourne pas de résultats nationaux', () => {
+  const reply = searchPublicRecords('près de Choisy-le-Roi', [lyonEvent], now);
+  assert.match(reply, /pas trouvé.*Choisy Le Roi/);
+  assert.doesNotMatch(reply, /Lyon|Tu veux/);
+});
