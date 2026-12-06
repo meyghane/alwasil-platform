@@ -18,6 +18,12 @@ export function pilotPayload(matches: Match[], questions: string[]) {
   // Questions never pass through: only words from each fixed allowlist are serialized.
   const text = normalized(questions.slice(-4).join(' '));
   const intent = [
+    ...( /\b(?:cours|instituts?|ecoles?|formations?)\b/.test(text) ? ['cours et instituts'] : [] ),
+    ...( /\b(?:evenements?|conferences?|sorties?|agenda)\b/.test(text) ? ['evenements'] : [] ),
+    ...( /\b(?:mosquees?|masjids?|prieres?)\b/.test(text) ? ['mosquees'] : [] ),
+    ...( /\b(?:librairies?|livres?)\b/.test(text) ? ['librairies'] : [] ),
+    ...( /\b(?:piscines?|natation|burkini)\b/.test(text) ? ['piscines'] : [] ),
+    ...( /\b(?:pres de|autour de|a proximite)\b/.test(text) ? ['selection locale'] : [] ),
     ...enumFrom(text, [...DAY_NAMES, ...TOPICS, 'burkini','femmes','hommes','enfants','gratuit','horaires','prix','adresse','samedi','inscription']),
     ...( /\b(?:fille|fils|enfant)\b/.test(text) ? ['enfants'] : []),
     ...( /\b(?:ce week.end|weekend)\b/.test(text) ? ['samedi','dimanche'] : []),

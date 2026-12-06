@@ -41,3 +41,21 @@ test('renvoie la recherche classique quand le modèle invente une référence', 
     fetcher: async () => Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({answer:'Réponse fictive', refs:[2]}) }] }] }) });
   assert.equal(result, null);
 });
+
+test('un suivi ordinaire sur les cours du 94 est reconnu sans envoyer la phrase ou un nom', async () => {
+  const turns = ["y'a quoi comme cours dans le 94 ?", "y'a pas de cours d'institut rien ? Camille"];
+  let called = false;
+  const result = await enhancePrivateChat(matches, turns, {
+    apiKey: 'fixture', reserve: async () => true,
+    fetcher: async (_, init) => {
+      called = true;
+      const body = JSON.parse(String(init?.body));
+      const data = JSON.parse(body.input[1].content);
+      assert.deepEqual(data.intent, ['cours et instituts']);
+      assert.doesNotMatch(body.input[1].content, /Camille|y'a|94/);
+      return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({answer:'Un cours de Coran figure dans le catalogue.',refs:[1]})}]}]});
+    }
+  });
+  assert.equal(called, true);
+  assert.match(result ?? '', /Un cours de Coran/);
+});
