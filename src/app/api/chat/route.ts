@@ -2,12 +2,14 @@ import { db } from '@/db';
 import { items } from '@/db/schema';
 import { and, eq, ne } from 'drizzle-orm';
 import { answerChat } from '@/lib/chat-search';
+import { getPublicListingLinks } from '@/lib/public-listing-details';
+import { getHajjPackages } from '@/lib/db-queries';
+
 import { getUserSession } from '@/lib/user-auth';
 import { enhancePrivateChat, PILOT_COST_NANODOLLARS } from '@/lib/chat-ai-pilot';
 import { reserveChatPilotBudget } from '@/lib/chat-pilot-budget';
-import { getHajjPackages } from '@/lib/db-queries';
 
-// Public widget remains catalogue-only. The pilot is off unless explicitly enabled for the owner.
+// The public widget is always catalogue-only. This pilot is owner-only and defaults off.
 export async function POST(request: Request) {
   let ownerPilot = false;
   if (process.env.ALWASIL_CHAT_AI_OWNER_PILOT === '1' && process.env.OPENAI_API_KEY &&
@@ -18,14 +20,13 @@ export async function POST(request: Request) {
       session.email.toLowerCase() === process.env.ADMIN_EMAIL?.trim().toLowerCase();
   }
   return answerChat(request, async () => {
-    const [records, packages] = await Promise.all([db.select({
+    const [records, packages, instituteLinks, eventLinks] = await Promise.all([db.select({
     id: items.id, category: items.category, status: items.status, title: items.title,
-    city: items.city, dateStart: items.dateStart, dateEnd: items.dateEnd, isSpam: items.isSpam, metadata: items.metadata,
-    }).from(items).where(and(eq(items.status, 'approved'), eq(items.isSpam, false), ne(items.category, 'job'))), getHajjPackages()]);
+    city: items.city, department: items.department, dateStart: items.dateStart, isSpam: items.isSpam, metadata: items.metadata,
+    }).from(items).where(and(eq(items.status, 'approved'), eq(items.isSpam, false), ne(items.category, 'job'))), getHajjPackages(), getPublicListingLinks('institute'), getPublicListingLinks('event')]);
     const publicIds = new Set(packages.map(offer => offer.id));
-    return records.map(record => ({ ...record, metadata: { ...record.metadata, publicOfferVerified: record.category === 'hajj' && publicIds.has(record.id) } }));
+    return records.map(record => ({ ...record, publicPath: record.category === 'event' ? eventLinks[record.id] : instituteLinks[record.id], metadata: { ...record.metadata, publicOfferVerified: record.category === 'hajj' && publicIds.has(record.id) } }));
   }, 8000, ownerPilot ? (search, questions) => enhancePrivateChat(search.matches, questions, {
-    reserve: () => reserveChatPilotBudget(PILOT_COST_NANODOLLARS),
-    apiKey: process.env.OPENAI_API_KEY!,
+    reserve: () => reserveChatPilotBudget(PILOT_COST_NANODOLLARS), apiKey: process.env.OPENAI_API_KEY!,
   }) : undefined);
 }

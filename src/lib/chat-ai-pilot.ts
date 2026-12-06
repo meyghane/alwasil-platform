@@ -11,7 +11,7 @@ const hasContact = (value: string) => /(?:https?:|www\.|@|(?:\+?\d[ \u00a0().-]*
 const short = (value: unknown, length = 140) => typeof value === 'string' && !hasContact(value) ? value.replace(/[\x00-\x1f<>\[\]]/g, ' ').trim().slice(0, length) : '';
 const enumFrom = (value: string, allowed: readonly string[]) => allowed.filter(word => new RegExp('(?:^|[^a-z])' + word + '(?:[^a-z]|$)').test(value));
 const DAY_NAMES = ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'] as const;
-const TOPICS = ['coran','tajwid','sira','aqida','arabe','tafsir','fiqh','hadith','lecture','natation'] as const;
+const TOPICS = ['coran','tajwid','sira','sirah','aqida','arabe','tafsir','fiqh','hadith','lecture','natation'] as const;
 const normalized = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 
 export function pilotPayload(matches: Match[], questions: string[]) {
@@ -40,7 +40,7 @@ export function pilotPayload(matches: Match[], questions: string[]) {
     const priceValue = metadata.price ?? raw.price;
     const price = typeof priceValue === 'number' && Number.isFinite(priceValue) && priceValue >= 0 && priceValue <= 99999
       ? priceValue : undefined;
-    const explicit = [metadata.audience, raw.audience, metadata.courseType, raw.courseType].flat()
+    const explicit = [metadata.audience, raw.audience, metadata.courseType, raw.courseType, ...(record.publicPath && Array.isArray(raw.courses) ? raw.courses : [])].flat()
       .filter((v): v is string => typeof v === 'string').map(v => normalized(v.slice(0, 140))).join(' ');
     return {
       ref: index + 1, title: short(record.title), category: section, city: short(record.city, 80),
@@ -84,7 +84,7 @@ export async function enhancePrivateChat(matches: Match[], questions: string[], 
       result.refs.some(ref => !Number.isInteger(ref) || ref < 1 || ref > checked.length)) return null;
   const citations = [...new Set<number>(result.refs)].map(ref => {
     const { record, route } = checked[ref - 1];
-    return '• [' + short(record.title) + '](' + route + ')';
+    return '• [' + short(record.title) + '](' + (/^\/fiches\/[a-z0-9/-]+$/.test(record.publicPath ?? '') ? record.publicPath : route) + ')';
   });
   return result.answer.trim() + '\n\nSources Al-Wasil :\n' + citations.join('\n');
 }

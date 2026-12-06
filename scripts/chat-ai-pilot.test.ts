@@ -59,3 +59,10 @@ test('un suivi ordinaire sur les cours du 94 est reconnu sans envoyer la phrase 
   assert.equal(called, true);
   assert.match(result ?? '', /Un cours de Coran/);
 });
+
+test('un résultat IA cite la fiche détaillée validée au lieu de renvoyer vers la rubrique', async () => {
+  const localMatches = retrievePublicChat('cours dans le 94', [{...rows[0], department: '94', publicPath: '/fiches/abc/coran'}]).matches;
+  const result = await enhancePrivateChat(localMatches, ['cours dans le 94'], {apiKey: 'fixture', reserve: async () => true,
+    fetcher: async () => Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({answer:'Un cours de Coran figure dans le catalogue.',refs:[1]})}]}]})});
+  assert.match(result ?? '', /\/fiches\/abc\/coran/);
+});
