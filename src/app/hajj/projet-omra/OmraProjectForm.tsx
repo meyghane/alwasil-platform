@@ -18,7 +18,7 @@ const fields = [
   { name: 'personnes', label: 'Nombre de voyageurs', type: 'number', min: 1, max: 50 },
 ] as const;
 
-export default function OmraProjectForm() {
+export default function OmraProjectForm({ departure }: { departure?: { id: string; period: string; airport: string } }) {
   const [status, setStatus] = useState<'idle' | 'sending' | 'saved' | 'duplicate'>('idle');
   const [error, setError] = useState('');
   const [unknownBudget, setUnknownBudget] = useState(false);
@@ -39,7 +39,7 @@ export default function OmraProjectForm() {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: OMRA_PROJECT_TYPE, fields: values, honeypot: data.get('website_confirm'), provenance: { page: '/hajj/projet-omra' } }),
+        body: JSON.stringify({ type: OMRA_PROJECT_TYPE, editorialDeparture: departure?.id, fields: values, honeypot: data.get('website_confirm'), provenance: { page: '/hajj/projet-omra' } }),
       });
       if (response.status === 409) {
         setStatus('duplicate');
@@ -69,7 +69,7 @@ export default function OmraProjectForm() {
       {fields.map(field => (
         <label key={field.name} style={{ display: 'block', fontWeight: 600 }}>
           {field.label}
-          <input required name={field.name} type={field.type} maxLength={'maxLength' in field ? field.maxLength : undefined} autoComplete={'autoComplete' in field ? field.autoComplete : undefined}
+          <input required name={field.name} type={field.type} defaultValue={field.name === 'periode' ? departure?.period : field.name === 'ville_depart' ? departure?.airport : undefined} maxLength={'maxLength' in field ? field.maxLength : undefined} autoComplete={'autoComplete' in field ? field.autoComplete : undefined}
             placeholder={'placeholder' in field ? field.placeholder : undefined} min={'min' in field ? field.min : undefined} max={'max' in field ? field.max : undefined} style={inputStyle} />
         </label>
       ))}
@@ -83,7 +83,7 @@ export default function OmraProjectForm() {
       <p style={{ margin: 0, fontSize: '.85rem' }}><Link href="/legal#confidentialite" style={{ color: '#543398', textDecoration: 'underline' }}>Politique de confidentialité</Link></p>
       {error && <p role="alert" style={{ margin: 0, color: '#932521', fontWeight: 600 }}>{error}</p>}
       <button type="submit" disabled={status === 'sending'} style={{ minHeight: 48, border: '1px solid #080808', borderRadius: '999px', background: '#ECFF58', color: '#080808', font: 'inherit', fontWeight: 700, padding: '.6rem 1rem', cursor: status === 'sending' ? 'wait' : 'pointer' }}>
-        {status === 'sending' ? 'Envoi en cours…' : 'Envoyer mon projet'}
+        {status === 'sending' ? 'Envoi en cours…' : departure ? 'Envoyer ma demande pour ce départ' : 'Envoyer mon projet'}
       </button>
     </form>
   );

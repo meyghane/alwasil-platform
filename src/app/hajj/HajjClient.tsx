@@ -92,7 +92,7 @@ export default function HajjClient({ hajjPackages, editorial }: HajjClientProps 
 
  return (
  <div>
- <PageHeader title="Hajj & Omra" titleAr="الحج والعمرة" description="Repérez des dates et des budgets pour votre Omra, ou consultez les démarches du Hajj 2027." color="#7652CA" emoji="" />
+ <PageHeader title="Hajj & Omra" titleAr="الحج والعمرة" description="Trouvez un départ Omra et comparez les dates, les hôtels et les prestations." color="#7652CA" emoji="" />
  <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1200px' }}>
 
  <section aria-labelledby="projet-omra-titre" style={{ background: '#f0ebfa', borderRadius: '1.25rem', padding: 'clamp(1rem, 3vw, 1.75rem)', marginBottom: '1.5rem' }}>
@@ -287,7 +287,7 @@ export default function HajjClient({ hajjPackages, editorial }: HajjClientProps 
   <h2 id="hajj-faq" style={{ fontSize: '1.35rem', marginBottom: '0.75rem' }}>Questions fréquentes</h2>
   {[
    ['Al-Wasil vend-il directement les séjours ?', 'Non. Al-Wasil présente des offres et organise, sur demande, la mise en relation avec l’agence concernée. Le contrat et le paiement sont conclus avec l’agence.'],
-   ['Comment contacter une agence ?', 'Les coordonnées directes des agences ne sont pas affichées. Contactez Al-Wasil depuis l’offre qui vous intéresse ; Al-Wasil vous accompagnera pour organiser la mise en relation.'],
+   ['Comment contacter une agence ?', 'Les coordonnées directes des agences ne sont pas affichées. Contactez Al-Wasil depuis l’offre qui vous intéresse ; Al-Wasil vous recontactera pour voir quelle suite donner à votre projet.'],
    ['Les prix et les places sont-ils définitifs ?', 'Non. Ils correspondent à la dernière information disponible au moment de la vérification. Le professionnel doit confirmer le prix, les places et les conditions avant toute réservation.'],
    ['Quelles informations transmettre à Al-Wasil ?', 'Indiquez vos dates souhaitées, votre ville de départ, le nombre de voyageurs, votre budget et vos besoins particuliers. Al-Wasil pourra ainsi préparer la mise en relation autour de l’offre choisie.'],
   ].map(([question, answer]) => <details key={question} style={{ background: 'white', border: '1px solid #e2d7f5', borderRadius: 10, padding: '0.8rem 1rem', marginBottom: '0.55rem' }}><summary style={{ cursor: 'pointer', fontWeight: 700 }}>{question}</summary><p style={{ color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: 0 }}>{answer}</p></details>)}
