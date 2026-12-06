@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createHash } from 'node:crypto';
 import { DISCOVERY_CATEGORIES, type Source, type RecordData, type RunReport } from './contracts';
-import { discoverSources, searchGroundedSources } from './discovery';
+import { discoverSources, searchGroundedSources, type GroundedSearchResult } from './discovery';
 import { extractStructured, firstPartyEvidence, relatedOfficialPage } from './extraction';
 import { assessRecord } from './policy';
 
@@ -9,9 +9,12 @@ export type AgentPorts = {
   sources(): Promise<Source[]>;
   fetch(url: string): Promise<string>;
   save(record: RecordData, assessment: ReturnType<typeof assessRecord>): Promise<{ id: string; duplicate: boolean; published: boolean; updated?: boolean; blocked?: string }>;
-  verifyPublic(id: string): Promise<boolean>;
+  verifyPublic(id: string, updated: boolean): Promise<boolean>;
   rollback(id: string): Promise<void>;
+  flagPublicationForReview?(id: string): Promise<void>;
   finish(report: RunReport): Promise<void>;
+  reserveGrounding?(): Promise<boolean>;
+  search?(category: Source['category'], territory: string, departments: readonly string[], apiKey: string, timeoutMs: number): Promise<GroundedSearchResult>;
   sourceChecked?(id: string, errorCode: string | null): Promise<void>;
   rememberSource?(source: Source, department: string): Promise<string | null>;
 };
@@ -21,20 +24,21 @@ const MIN_SEARCH_MS = 8500;
 const MAX_SEARCH_MS = 20000;
 const MIN_WRITE_MS = 14000;
 const SEARCH_FOLLOWUP_MS = 19000;
+const MAX_DIRECT_SOURCES = 2;
 
 export async function runAgents(ports: AgentPorts, now = new Date(), runId: string = randomUUID(), savedCursor?: number, limits: RunLimits = {}): Promise<RunReport> {
   const deadline = limits.deadline ?? (Date.now() + 44000);
   const remaining = () => deadline - Date.now();
   const searchBudget = () => Math.min(MAX_SEARCH_MS, remaining() - SEARCH_FOLLOWUP_MS);
-  const report: RunReport = { id: runId, startedAt: now.toISOString(), zones: [], categories: [], sources: [], added: 0, rejectionReasons: [], found: 0, published: 0, corrected: 0, duplicates: 0, rejected: 0, archived: 0, deferred: 0, errors: [], quotaReached: false, uncovered: [], actions: [],
-    metrics: { groundingRequests: 0, searchQueries: 0, pagesAttempted: 0, pagesFetched: 0, candidates: 0, writes: 0, visiblePublications: 0 },
-    cursor: { start: 0, next: 0, completedSlots: 0, totalSlots: 0 },
+  const report: RunReport = { id: runId, startedAt: now.toISOString(), zones: [], categories: [], sources: [], added: 0, rejectionReasons: [], found: 0, published: 0, corrected: 0, duplicates: 0, rejected: 0, archived: 0, deferred: 0, errors: [], quotaReached: false, uncovered: [], actions: [], outcome: 'no_work',
+    metrics: { groundingRequests: 0, groundingSucceeded: 0, searchQueries: 0, pagesAttempted: 0, pagesFetched: 0, officialPagesVerified: 0, candidates: 0, writes: 0, visiblePublications: 0 },
+    cursor: { start: 0, next: 0, attemptedSlots: 0, completedSlots: 0, totalSlots: 0 },
   };
   try {
     const sourceRegistry = await ports.sources();
     const plan = discoverSources(sourceRegistry, DISCOVERY_CATEGORIES, limits.slots ?? 3, Math.floor(now.getTime()/86400000), savedCursor);
     report.uncovered = []; report.quotaReached = false;
-    report.cursor = { start: plan.startCursor, next: plan.startCursor, completedSlots: 0, totalSlots: plan.totalSlots };
+    report.cursor = { start: plan.startCursor, next: plan.startCursor, attemptedSlots: 0, completedSlots: 0, totalSlots: plan.totalSlots };
     report.actions.push(`Registre : ${sourceRegistry.length} source(s), ${sourceRegistry.filter(s => s.enabled && s.trust === 'trusted').length} fiable(s) activée(s), ${sourceRegistry.filter(s => s.trust === 'pending' || !s.enabled).length} en attente/désactivée(s), ${plan.slots.length} créneau(x) prévu(s), ${plan.selected.length} source(s) enregistrée(s) sélectionnée(s).`);
     // Server-side web discovery uses the OpenAI Responses API only. Never
     // forward credentials between providers; ChatGPT subscription access does
@@ -42,136 +46,137 @@ export async function runAgents(ports: AgentPorts, now = new Date(), runId: stri
     const apiKey = limits.allowGrounding === false ? undefined : process.env.OPENAI_API_KEY;
     const groundingUnavailable = limits.allowGrounding === false ? 'recherche payante désactivée pour ce passage' : 'OPENAI_API_KEY absente';
     const usedUrls = new Set<string>();
+    const fetchPage = async (url: string) => {
+      report.metrics.pagesAttempted++;
+      const html = await ports.fetch(url);
+      report.metrics.pagesFetched++;
+      return html;
+    };
+    const registerAttempt = (slot: typeof plan.slots[number]) => {
+      report.cursor.attemptedSlots++;
+      report.zones = [...new Set([...report.zones, ...slot.departments])];
+      report.categories = [...new Set([...report.categories, slot.category])];
+    };
+    const processOfficialPage = async (source: Source, html: string) => {
+      report.metrics.officialPagesVerified++;
+      report.sources.push(source.url);
+      const before = report.metrics.candidates;
+      await processPage(source, html, now, deadline, ports, report);
+      if (report.metrics.candidates !== before || remaining() < 5000) return;
+      const related = relatedOfficialPage(html, source.url, source.category);
+      if (!related || usedUrls.has(related)) return;
+      usedUrls.add(related);
+      try {
+        const relatedHtml = await fetchPage(related);
+        report.metrics.officialPagesVerified++;
+        await processPage({ ...source, url: related }, relatedHtml, now, deadline, ports, report);
+        report.actions.push(`${source.category} · page officielle liée consultée pour compléter l’extraction.`);
+      } catch {
+        report.errors.push(`${source.category} · page interne officielle inaccessible.`);
+      }
+    };
     for (const slot of plan.slots) {
-      if (remaining() < (slot.source || !apiKey ? 1000 : MIN_SEARCH_MS + SEARCH_FOLLOWUP_MS)) { report.quotaReached=true; report.uncovered.push(`${slot.category} · ${slot.territory} : budget de temps atteint`); break; }
-      report.cursor.completedSlots++;
-      const source = slot.source;
-      if (!source) {
-        if (!apiKey) {
-          report.uncovered.push(`${slot.category} · ${slot.territory} : ${groundingUnavailable}, recherche web non lancée`);
-          continue;
+      const label = `${slot.category} · ${slot.territory}`;
+      const errorsBefore = report.errors.length;
+      const candidatesBefore = report.metrics.candidates;
+      const groundingBefore = report.metrics.groundingSucceeded;
+      let attempted = false;
+      const noteAttempt = () => { if (!attempted) { attempted = true; registerAttempt(slot); } };
+      if (remaining() < 1000) {
+        report.quotaReached = true;
+        report.uncovered.push(`${label} : budget de temps atteint`);
+        break;
+      }
+      const directSources = (slot.source ? [slot.source, ...slot.alternateSources] : slot.alternateSources)
+        .filter((source, index, sources) =>
+          !usedUrls.has(source.url) && sources.findIndex(candidate => candidate.url === source.url) === index)
+        .slice(0, MAX_DIRECT_SOURCES);
+      let verifiedDirect = false;
+      for (const [index, source] of directSources.entries()) {
+        // Keep the write window for a fallback source. A source outage is tracked
+        // separately from a storage error and does not invalidate a healthy fallback.
+        if (index > 0 && remaining() < MIN_WRITE_MS + 5000) break;
+        noteAttempt();
+        usedUrls.add(source.url);
+        let sourceError: string | null = null;
+        let html: string | undefined;
+        try {
+          html = await fetchPage(source.url);
+          verifiedDirect = true;
+        } catch {
+          sourceError = 'source_unavailable';
+          report.actions.push(`${label} : source officielle inaccessible, autre source essayée si disponible.`);
         }
         try {
-          report.zones = [...new Set([...report.zones, ...slot.departments])];
-          report.categories = [...new Set([...report.categories, slot.category])];
-          report.metrics.groundingRequests++;
-          const search = await searchGroundedSources(slot.category, slot.territory, slot.departments, apiKey, searchBudget());
-          report.metrics.searchQueries += search.queries.length;
-          report.actions.push(`Recherche web · ${slot.category} · ${slot.territory} : ${search.queries.length} requête(s), ${search.urls.length} page(s) source à contrôler.`);
-          if (!search.urls.length) report.uncovered.push(`${slot.category} · ${slot.territory} : la recherche web n’a retourné aucune page source exploitable`);
-          for (const url of search.urls) {
-            if (remaining() < 1000 || report.found >= 50) { report.quotaReached = true; break; }
-            if (usedUrls.has(url)) continue;
-            usedUrls.add(url);
-            report.metrics.pagesAttempted++;
-            try {
-              const html = await ports.fetch(url);
-              report.metrics.pagesFetched++;
-              const legalEvidence = firstPartyEvidence(html, url);
-              if (!legalEvidence) {
-                report.uncovered.push(`${slot.category} · ${slot.territory} : source repérée mais identité de l’éditeur non établie (${new URL(url).hostname})`);
-                continue;
-              }
-              const discovered: Source = {
-                id: `web-${slot.category}-${createSourceId(url)}`, url, category: slot.category,
-                departments: [...slot.departments], trust: 'trusted', official: true,
-                evidence: `Recherche Google puis vérification de la page originale : ${legalEvidence}`,
-                enabled: true,
-              };
-              report.sources.push(url);
-              const before = report.metrics.candidates;
-              await processPage(discovered, html, now, deadline, ports, report);
-              if (report.metrics.candidates === before && remaining() >= 5000) {
-                const related = relatedOfficialPage(html, url, slot.category);
-                if (related && !usedUrls.has(related)) {
-                  usedUrls.add(related);
-                  report.metrics.pagesAttempted++;
-                  const relatedHtml = await ports.fetch(related);
-                  report.metrics.pagesFetched++;
-                  await processPage({ ...discovered, url: related }, relatedHtml, now, deadline, ports, report);
-                  report.actions.push(`${slot.category} · page officielle liée consultée pour compléter l’extraction : ${new URL(related).hostname}${new URL(related).pathname}`);
-                }
-              }
-            } catch {
-              report.errors.push(`${slot.category} · page source inaccessible : ${new URL(url).hostname}`);
-            }
-          }
-          continue;
-        } catch (error) {
-          const detail = error instanceof Error ? error.message.slice(0, 100) : 'erreur inconnue';
-          report.errors.push(`Recherche web indisponible · ${slot.category} · ${slot.territory} · ${detail}`);
-          report.uncovered.push(`${slot.category} · ${slot.territory} : recherche de secours en échec`);
-          continue;
+          if (html !== undefined) await processOfficialPage(source, html);
+          if (report.errors.length > errorsBefore) sourceError = 'partial_source';
+        } catch {
+          sourceError = 'source_or_storage_unavailable';
+          report.errors.push(`${label} : extraction ou enregistrement indisponible.`);
+        } finally {
+          await ports.sourceChecked?.(source.id, sourceError);
         }
+        if (report.metrics.candidates > candidatesBefore || report.quotaReached || report.errors.length > errorsBefore) break;
       }
-      if (!source || usedUrls.has(source.url)) continue;
-      usedUrls.add(source.url);
-      report.zones = [...new Set([...report.zones, ...slot.departments])];
-      report.categories = [...new Set([...report.categories, source.category])];
-      report.sources.push(source.url);
-      let sourceError: string | null = null;
-      try {
-        report.metrics.pagesAttempted++;
-        const html = await ports.fetch(source.url);
-        report.metrics.pagesFetched++;
-        const before = report.metrics.candidates;
-        await processPage(source, html, now, deadline, ports, report);
-        if (report.metrics.candidates === before && remaining() >= 5000) {
-          const related = relatedOfficialPage(html, source.url, slot.category);
-          if (related && !usedUrls.has(related)) {
-            usedUrls.add(related);
-            report.metrics.pagesAttempted++;
-            try {
-              const relatedHtml = await ports.fetch(related);
-              report.metrics.pagesFetched++;
-              await processPage({ ...source, url: related }, relatedHtml, now, deadline, ports, report);
-              report.actions.push(`${slot.category} · page officielle liée consultée pour compléter l’extraction : ${new URL(related).hostname}${new URL(related).pathname}`);
-            } catch { report.uncovered.push(`${slot.category} · page interne officielle inaccessible, extraction de secours poursuivie`); }
-          }
-        }
-        if (report.metrics.candidates === before) {
-          if (!apiKey) report.uncovered.push(`${slot.category} · ${slot.territory} : source enregistrée sans fiche exploitable et recherche OpenAI indisponible (${groundingUnavailable})`);
-          else if (searchBudget() >= MIN_SEARCH_MS) {
-            report.metrics.groundingRequests++;
-            let search;
-            try { search = await searchGroundedSources(slot.category, slot.territory, slot.departments, apiKey, searchBudget()); }
-            catch (error) {
-              const detail = error instanceof Error ? error.message.slice(0, 100) : 'erreur inconnue';
-              report.errors.push(`Recherche web indisponible · ${slot.category} · ${slot.territory} · ${detail}`);
-              report.uncovered.push(`${slot.category} · ${slot.territory} : recherche de complément bloquée (${detail})`);
-              continue;
-            }
+      // Use a single durable paid attempt even on timeouts. Manual runs do not
+      // request grounding; a recovered run with a prior reserve never retries it.
+      const sourceProducedCandidates = report.metrics.candidates > candidatesBefore;
+      if (!sourceProducedCandidates && !report.quotaReached && report.errors.length === errorsBefore) {
+        if (!apiKey) {
+          report.uncovered.push(`${label} : ${groundingUnavailable}, recherche web non lancée`);
+        } else if (searchBudget() < MIN_SEARCH_MS) {
+          report.quotaReached = true;
+          report.uncovered.push(`${label} : recherche web reportée, délai insuffisant`);
+        } else if (ports.reserveGrounding && !await ports.reserveGrounding()) {
+          report.uncovered.push(`${label} : tentative de recherche payante déjà réservée pour ce passage`);
+        } else {
+          noteAttempt();
+          report.metrics.groundingRequests++;
+          try {
+            const search = await (ports.search ?? searchGroundedSources)(slot.category, slot.territory, slot.departments, apiKey, searchBudget());
+            report.metrics.groundingSucceeded++;
             report.metrics.searchQueries += search.queries.length;
-            report.actions.push(`Source enregistrée sans fiche exploitable · recherche web de complément · ${slot.category} · ${slot.territory} : ${search.queries.length} requête(s), ${search.urls.length} page(s).`);
-            if (!search.urls.length) report.uncovered.push(`${slot.category} · ${slot.territory} : aucune page source trouvée après la source enregistrée.`);
+            report.actions.push(`Recherche web · ${label} : ${search.queries.length} requête(s), ${search.urls.length} page(s) source à contrôler.`);
+            if (!search.urls.length) report.uncovered.push(`${label} : aucune page source trouvée par la recherche web.`);
             for (const url of search.urls) {
               if (remaining() < 1000 || report.found >= 50) { report.quotaReached = true; break; }
               if (usedUrls.has(url)) continue;
               usedUrls.add(url);
-              report.metrics.pagesAttempted++;
-              const discoveredHtml = await ports.fetch(url);
-              report.metrics.pagesFetched++;
-              const legalEvidence = firstPartyEvidence(discoveredHtml, url);
-              if (!legalEvidence) {
-                report.uncovered.push(`${slot.category} · source trouvée mais éditeur non établi (${new URL(url).hostname})`);
-                continue;
+              try {
+                const html = await fetchPage(url);
+                const evidence = firstPartyEvidence(html, url);
+                if (!evidence) {
+                  report.uncovered.push(`${label} : source repérée mais identité de l’éditeur non établie.`);
+                  continue;
+                }
+                const discovered: Source = {
+                  id: `web-${slot.category}-${createSourceId(url)}`, url, category: slot.category,
+                  departments: [...slot.departments], trust: 'trusted', official: true,
+                  evidence: `Recherche web puis vérification de la page originale : ${evidence}`,
+                  enabled: true,
+                };
+                await processOfficialPage(discovered, html);
+              } catch {
+                report.errors.push(`${label} : page source ou enregistrement indisponible.`);
               }
-              const discovered: Source = {
-                id: `web-${slot.category}-${createSourceId(url)}`, url, category: slot.category,
-                departments: [...slot.departments], trust: 'trusted', official: true,
-                evidence: `Recherche web puis vérification de la page originale : ${legalEvidence}`,
-                enabled: true,
-              };
-              report.sources.push(url);
-              await processPage(discovered, discoveredHtml, now, deadline, ports, report);
             }
-          } else {
-            report.quotaReached = true;
-            report.uncovered.push(`${slot.category} · ${slot.territory} : recherche de complément reportée, délai insuffisant`);
+          } catch (error) {
+            const detail = error instanceof Error ? error.message.slice(0, 100) : 'erreur inconnue';
+            report.errors.push(`Recherche web indisponible · ${label} · ${detail}`);
+            report.uncovered.push(`${label} : recherche de secours en échec`);
           }
         }
-      } catch { sourceError = 'source_or_storage_unavailable'; report.errors.push(`${source.category} : recherche ou enregistrement indisponible.`); }
-      finally { await ports.sourceChecked?.(source.id, sourceError); }
+      }
+      if (directSources.length && !verifiedDirect && report.metrics.groundingSucceeded === groundingBefore && report.errors.length === errorsBefore) {
+        report.errors.push(`${label} : aucune des sources officielles consultées n’est accessible.`);
+      }
+      if (attempted && !report.quotaReached && report.errors.length === errorsBefore) {
+        report.cursor.completedSlots++;
+      } else {
+        // There is no durable completed slot after a gap: leave it for the
+        // next scheduled pass instead of advancing the cursor deceptively.
+        break;
+      }
     }
     report.uncovered.push('Hajj/Omra, cagnottes, santé et justice ne sont ajoutées que lorsque leurs champs de preuve et de qualité propres à la catégorie sont vérifiés ; aucun emploi n’est recherché.');
     if (report.published === 0) {
@@ -181,6 +186,11 @@ export async function runAgents(ports: AgentPorts, now = new Date(), runId: stri
   } catch { report.errors.push('Passage interrompu : registre ou journal des sources indisponible.'); }
   if (report.cursor.totalSlots) report.cursor.next = (report.cursor.start + report.cursor.completedSlots) % report.cursor.totalSlots;
   if (report.quotaReached) report.actions.push('Budget de temps ou de traitement atteint : certaines vérifications sont restées incomplètes.');
+  const attempted = report.cursor.attemptedSlots > 0;
+  const meaningful = report.metrics.officialPagesVerified > 0 || report.metrics.groundingSucceeded > 0 || report.published > 0;
+  report.outcome = report.errors.length || (report.quotaReached && attempted)
+    ? meaningful ? 'partial' : 'failed'
+    : report.published > 0 ? 'published' : report.cursor.completedSlots > 0 ? 'empty' : 'no_work';
   await ports.finish(report);
   return report;
 }
@@ -259,10 +269,19 @@ async function processPage(source: Source, html: string, now: Date, deadline: nu
     if (saved.updated) report.corrected++;
     else report.added++;
     if (!saved.published) { report.deferred++; continue; }
-    let visible = false;
-    try { visible = await ports.verifyPublic(saved.id); } catch { /* Unconfirmed remains unconfirmed. */ }
+    let visible: boolean;
+    try {
+      visible = await ports.verifyPublic(saved.id, saved.updated === true);
+    } catch {
+      // A transport or post-write acknowledgement failure does not prove the
+      // listing is absent. Leave the card intact, with its review marker.
+      try { await ports.flagPublicationForReview?.(saved.id); } catch { /* The durable pending marker remains. */ }
+      report.deferred++;
+      report.errors.push('Visibilité non confirmée : fiche conservée et signalée à revérifier.');
+      continue;
+    }
     if (visible) { report.published++; report.metrics.visiblePublications++; }
-    else { await ports.rollback(saved.id); report.deferred++; report.errors.push('Publication non visible : remise en attente.'); }
+    else { await ports.rollback(saved.id); report.deferred++; report.errors.push('Publication non visible lors du contrôle : remise en attente.'); }
   }
 }
 

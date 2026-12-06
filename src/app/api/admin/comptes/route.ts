@@ -4,9 +4,9 @@
 // DELETE /api/admin/comptes → désactive un compte
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserSession, getModoAccountsFromEnv, ModoAccount, Permission, UserRole } from '@/lib/user-auth';
-import { isAdminLoggedIn } from '@/lib/admin-auth';
-import { createHmac } from 'node:crypto';
+import { getModoAccountsFromEnv, ModoAccount, Permission } from '@/lib/user-auth';
+import { isAdminLoggedIn, readModeratorInvite } from '@/lib/admin-auth';
+import { isCrossOriginMutation } from '@/lib/private-response';
 
 const APPS_URL = process.env.APPS_SCRIPT_WEBHOOK_URL || '';
 
@@ -15,14 +15,8 @@ async function sha256(value: string): Promise<string> {
  return Array.from(new Uint8Array(hash)).map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function assertAdmin() {
- if (await isAdminLoggedIn()) return true;
- const session = await getUserSession();
- return !!(session && session.role === 'admin');
-}
-
 export async function GET() {
- if (!(await assertAdmin())) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
+ if (!(await isAdminLoggedIn())) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
 
  // Comptes depuis env var (test)
  const envAccounts = getModoAccountsFromEnv();
@@ -47,34 +41,28 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
- const body = await req.json();
- const admin = await assertAdmin();
- let inviteData: { email: string; name?: string; role?: UserRole; permissions?: Permission[] } | null = null;
- if (!admin && typeof body._inviteToken === 'string') {
-  const [payload, signature] = body._inviteToken.split('.');
-  try {
-   const secret = process.env.ADMIN_SESSION_SECRET || 'fallback';
-   const expected = createHmac('sha256', secret).update(payload).digest('hex');
-   const decoded = JSON.parse(Buffer.from(payload, 'base64').toString('utf8'));
-   if (signature === expected && decoded.email && decoded.exp && Date.now() <= decoded.exp) inviteData = decoded;
-  } catch { /* token invalide */ }
- }
+ if (isCrossOriginMutation(req)) return NextResponse.json({ error: 'Origine non autorisée' }, { status: 403 });
+ const body = await req.json().catch(() => null);
+ if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Requête invalide' }, { status: 400 });
+ const admin = await isAdminLoggedIn();
+ const inviteData = !admin && typeof body._inviteToken === 'string' ? await readModeratorInvite(body._inviteToken) : null;
  if (!admin && !inviteData) return NextResponse.json({ error: 'Invitation invalide ou expirée' }, { status: 401 });
 
  const email = inviteData?.email || body.email;
  const password = body.password;
  const name = inviteData?.name || body.name;
  const role = inviteData?.role || body.role;
+ if (role && role !== 'modo') return NextResponse.json({ error: 'Seuls les comptes de modération peuvent être créés ici.' }, { status: 400 });
  const permissions = inviteData?.permissions || body.permissions;
- if (!email || !password || !name) return NextResponse.json({ error: 'Champs requis manquants' }, { status: 400 });
+ if (typeof email !== 'string' || !email || typeof password !== 'string' || !password || typeof name !== 'string' || !name) return NextResponse.json({ error: 'Champs requis manquants' }, { status: 400 });
 
  const newAccount: ModoAccount = {
  id: `modo-${Date.now()}`,
  email,
  password: /^[a-f0-9]{64}$/i.test(password) ? password.toLowerCase() : await sha256(password),
  name,
- role: (role as UserRole) || 'modo',
- permissions: (permissions as Permission[]) || ['all'],
+ role: 'modo',
+ permissions: (Array.isArray(permissions) ? permissions.filter(value => typeof value === 'string' && value !== 'all').slice(0, 20) : []) as Permission[],
  actif: true,
  createdAt: new Date().toISOString(),
  createdBy: 'admin',
@@ -98,15 +86,17 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
- if (!(await assertAdmin())) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
+ if (isCrossOriginMutation(req)) return NextResponse.json({ error: 'Origine non autorisée' }, { status: 403 });
+ if (!(await isAdminLoggedIn())) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
 
- const body = await req.json();
+ const body = await req.json().catch(() => null);
+ if (!body || typeof body !== 'object' || (body.role && body.role !== 'modo')) return NextResponse.json({ error: 'Compte de modération invalide' }, { status: 400 });
  if (APPS_URL) {
  try {
  await fetch(APPS_URL, {
  method: 'POST',
  headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify({ action: 'updateUser', ...body }),
+ body: JSON.stringify({ ...body, action: 'updateUser' }),
  });
  } catch { /* Apps Script indisponible */ }
  }

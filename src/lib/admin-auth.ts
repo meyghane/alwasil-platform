@@ -1,7 +1,6 @@
 // Web Crypto API - compatible Edge Runtime (middleware) + Node.js
 const SECRET = process.env.ADMIN_SESSION_SECRET || '';
 const COOKIE_NAME = 'aw_admin';
-const MAX_AGE = 60 * 60 * 8; // 8 heures
 
 async function getKey(secret: string): Promise<CryptoKey> {
  return crypto.subtle.importKey(
@@ -29,46 +28,13 @@ async function verify(data: string, signature: string): Promise<boolean> {
  return diff === 0;
 }
 
-export async function createSessionToken(): Promise<string> {
- const payload = btoa(JSON.stringify({ ts: Date.now() }));
- const sig = await sign(payload);
- return `${payload}.${sig}`;
-}
-
-export async function verifySessionToken(token: string): Promise<boolean> {
- if (SECRET.length < 32) return false;
- const [payload, sig, unexpected] = token.split('.');
- if (token.length > 8192 || !payload || !sig || unexpected !== undefined || !/^[0-9a-f]{64}$/.test(sig)) return false;
- if (!(await verify(payload, sig))) return false;
- try {
- const { ts } = JSON.parse(atob(payload));
- return Number.isFinite(ts) && ts <= Date.now() && Date.now() - ts < MAX_AGE * 1000;
- } catch {
- return false;
- }
-}
+// The retired cookie is retained only so logout can clear it from existing browsers.
+export function getSessionCookieName() { return COOKIE_NAME; }
 
 export async function isAdminLoggedIn(): Promise<boolean> {
- const { cookies } = await import('next/headers');
- const store = await cookies();
-
- // Ancien cookie aw_admin (backward compat)
- const adminToken = store.get(COOKIE_NAME)?.value;
- if (adminToken && await verifySessionToken(adminToken)) return true;
-
- // Nouveau cookie aw_user unifié (role=admin)
- const { verifyUserToken } = await import('./user-auth');
- const userToken = store.get('aw_user')?.value;
- if (userToken) {
- const session = await verifyUserToken(userToken);
- if (session?.role === 'admin') return true;
- }
-
- return false;
+ const { getUserSession } = await import('./user-auth');
+ return (await getUserSession())?.role === 'admin';
 }
-
-export function getSessionCookieName() { return COOKIE_NAME; }
-export function getSessionMaxAge() { return MAX_AGE; }
 
 // Token de validation pour les soumissions (24h)
 export async function createValidationToken(data: object): Promise<string> {
@@ -91,4 +57,29 @@ export async function verifyValidationToken(token: string): Promise<{ data: Reco
  } catch {
  return null;
  }
+}
+
+const INVITE_PREFIX = 'invite-v1';
+type ModeratorInvite = { email: string; name?: string; role: 'modo'; permissions: string[]; exp: number };
+
+export async function createModeratorInvite(data: Omit<ModeratorInvite, 'role' | 'exp'>): Promise<string> {
+ const text = JSON.stringify({ ...data, role: 'modo', exp: Date.now() + 7 * 86400_000 });
+ const payload = btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+ const value = `${INVITE_PREFIX}.${payload}`;
+ return `${value}.${await sign(`alwasil:moderator-invitation:${value}`)}`;
+}
+
+export async function readModeratorInvite(token: string): Promise<ModeratorInvite | null> {
+ if (SECRET.length < 32 || token.length > 8192) return null;
+ const [version, payload, signature, extra] = token.split('.');
+ if (version !== INVITE_PREFIX || !payload || !/^[A-Za-z0-9_-]+$/.test(payload) || !signature || extra !== undefined || !/^[a-f0-9]{64}$/.test(signature)) return null;
+ if (!await verify(`alwasil:moderator-invitation:${version}.${payload}`, signature)) return null;
+ try {
+  const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(
+   atob(payload.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+  if (data.role !== 'modo' || typeof data.email !== 'string' || data.email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(data.email) ||
+      !Number.isSafeInteger(data.exp) || data.exp <= Date.now() || !Array.isArray(data.permissions) ||
+      data.permissions.some((permission: unknown) => typeof permission !== 'string')) return null;
+  return { email: data.email, role: 'modo', name: typeof data.name === 'string' ? data.name : undefined, permissions: data.permissions, exp: data.exp };
+ } catch { return null; }
 }
