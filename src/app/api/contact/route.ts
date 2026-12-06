@@ -5,6 +5,7 @@ import { db } from '@/db';
 import { automationErrors, formSubmissions, leadEvents, leads, reports } from '@/db/schema';
 import { and, eq, gt } from 'drizzle-orm';
 import { OMRA_PROJECT_TYPE, validateContactFields } from '@/lib/contact-validation';
+import { findEditorialOmraDeparture, omraDates } from '@/lib/editorial-omra-departures';
 import { getHajjPackages } from '@/lib/db-queries';
 import { deliverRecordedEmail } from '@/lib/email-delivery';
 
@@ -15,6 +16,7 @@ type ContactBody = {
   type?: unknown;
   fields?: unknown;
   offerId?: unknown;
+  editorialDeparture?: unknown;
   partnerId?: unknown;
   honeypot?: unknown;
   provenance?: { page?: unknown; campaign?: unknown; referrer?: unknown; utm?: unknown };
@@ -41,11 +43,19 @@ export async function POST(req: NextRequest) {
     if (type === OMRA_PROJECT_TYPE && (body.offerId !== undefined || body.partnerId !== undefined)) {
       return NextResponse.json({ error: 'Un projet Omra ne doit pas référencer une offre ou une agence.' }, { status: 400 });
     }
+    const editorialDeparture = type === OMRA_PROJECT_TYPE ? findEditorialOmraDeparture(body.editorialDeparture) : undefined;
+    if (body.editorialDeparture !== undefined && !editorialDeparture) {
+      return NextResponse.json({ error: 'Ce départ n’est plus disponible. Rechargez la page ou envoyez un projet général.' }, { status: 422 });
+    }
     const selectedOffer = type === 'hajj-devis' && requestedOfferId ? (await getHajjPackages()).find(offer => offer.id === requestedOfferId) : undefined;
     if (type === 'hajj-devis' && requestedOfferId && !selectedOffer) return NextResponse.json({ error: 'Cette offre n’est plus disponible. Recharge la page ou envoie une demande générale.' }, { status: 422 });
     if (type === 'hajj-devis' && body.partnerId && (!selectedOffer || clean(body.partnerId, 80) !== selectedOffer.agenceId)) return NextResponse.json({ error: 'Agence non vérifiée pour cette offre.' }, { status: 422 });
 
     const normalized = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, clean(value)]));
+    if (type === OMRA_PROJECT_TYPE) {
+      for (const key of ['offerId', 'partnerId', 'editorialDeparture', 'depart_selectionne']) delete normalized[key];
+      if (editorialDeparture) normalized.depart_selectionne = 'Omra depuis ' + editorialDeparture.airport + ' · ' + omraDates(editorialDeparture);
+    }
     const email = clean(normalized.email, 240);
     const validationError = validateContactFields(type, normalized);
     if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
@@ -56,7 +66,7 @@ export async function POST(req: NextRequest) {
     // l'email : sinon tous les formulaires avec message vide sont fusionnés.
     const fingerprint = hash([
       type,
-      requestedOfferId,
+      editorialDeparture?.id ?? requestedOfferId,
       email.toLowerCase(),
       clean(normalized.nom).toLowerCase(),
       clean(normalized.phone).replace(/\D/g, ''),
@@ -87,7 +97,7 @@ export async function POST(req: NextRequest) {
       // « pkg6 »/« a5 ». Ils ne sont pas des UUID Neon : on ne les injecte pas
       // dans les colonnes relationnelles, mais on conserve l’offre dans
       // qualification pour garder la traçabilité de la demande.
-      const legacyOfferId = clean(body.offerId, 80);
+      const legacyOfferId = editorialDeparture?.id ?? requestedOfferId;
       const legacyPartnerId = selectedOffer?.agenceId || '';
       // Les colonnes offer_id et partner_id sont textuelles pour conserver les
       // anciennes cartes (pkg1, a1, db-hajj-...). Ne pas les convertir en

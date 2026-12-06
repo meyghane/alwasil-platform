@@ -4,10 +4,10 @@ import HajjClient from './HajjClient';
 import OmraDepartures from './OmraDepartures';
 
 export const metadata = {
-  title: 'Offres Hajj 2027 et Omra 2026-2027 en France | Al-Wasil',
-  description: 'Repérez des départs Omra depuis la France : dates et prix indicatifs. Décrivez votre projet à Al-Wasil ou retrouvez le portail officiel du Hajj 2027.',
+  title: 'Départs Omra 2027 depuis la France | Al-Wasil',
+  description: 'Comparez les dates, les prix et les prestations des départs Omra depuis la France. Parlez à Al-Wasil du départ qui vous intéresse.',
   alternates: { canonical: 'https://al-wasil.fr/hajj' },
-  openGraph: { title: 'Offres Hajj 2027 et Omra en France | Al-Wasil', description: 'Comparez les offres Hajj et Omra puis contactez Al-Wasil pour être mis en relation.', url: 'https://al-wasil.fr/hajj', type: 'website' },
+  openGraph: { title: 'Départs Omra 2027 en France | Al-Wasil', description: 'Comparez les départs Omra et parlez à Al-Wasil de votre projet.', url: 'https://al-wasil.fr/hajj', type: 'website' },
 };
 
 // Les offres sont modérées dans Neon et doivent apparaître juste après
@@ -27,7 +27,7 @@ export default async function HajjPage() {
   const structuredData = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'CollectionPage', '@id': 'https://al-wasil.fr/hajj#page', name: 'Offres Hajj 2027 et Omra 2026-2027 en France', url: 'https://al-wasil.fr/hajj', isPartOf: { '@id': 'https://al-wasil.fr/#website' } },
+      { '@type': 'CollectionPage', '@id': 'https://al-wasil.fr/hajj#page', name: 'Départs Omra 2027 depuis la France', url: 'https://al-wasil.fr/hajj', isPartOf: { '@id': 'https://al-wasil.fr/#website' } },
       { '@type': 'FAQPage', mainEntity: faq },
       ...hajjPackages.slice(0, 50).map(pkg => ({ '@type': 'Product', name: pkg.name, description: pkg.description, offers: { '@type': 'Offer', price: pkg.price, priceCurrency: 'EUR', url: `https://al-wasil.fr/hajj/offres/${pkg.id}` } })),
     ],
