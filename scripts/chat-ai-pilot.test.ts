@@ -5,7 +5,7 @@ import { retrievePublicChat } from '../src/lib/chat-search.ts';
 
 const question = 'Cours de Coran pour ma fille samedi ? Personne Privée, privée@example.net';
 const rows = [{ id: 'private-id', category: 'institute', status: 'approved', title: 'Cours de Coran', city: 'Choisy-le-Roi', dateStart: null, isSpam: false,
-  metadata: { audience: 'enfants', raw: { contact: 'private@example.net', admin: 'internal', timeStart: '10:00' } } }];
+  metadata: { audience: 'enfants', raw: { courses: ['coran'], contact: 'private@example.net', admin: 'internal', timeStart: '10:00' } } }];
 const matches = retrievePublicChat('cours de Coran à Choisy-le-Roi', rows).matches;
 
 test('le fournisseur ne reçoit que des intentions fixes et des faits autorisés', () => {

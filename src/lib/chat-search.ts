@@ -45,8 +45,48 @@ function readScope(question: string, cities: Map<string, string>): Scope | null 
   if (!locality || /^(?:venir|confirmer|jour|voir|faire|noter|savoir|distance|domicile|quoi|pas|rien|des|du|un|une)\b/.test(locality)) return undefined;
   const known = [...cities.keys()].filter(city => locality === city || locality.startsWith(city + ' ')).sort((a, b) => b.length - a.length)[0];
   const tail = locality.split(/\s+(?:ce week end|cette semaine|aujourd hui|demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|en decembre|en janvier|en fevrier|en mars|en avril|en mai|en juin)\b/)[0].trim();
-  const key = known && (tail === known || categories.some(category => category.words.test(tail.slice(known.length)))) ? known : tail;
+  const key = known && (tail === known || categories.some(category => category.words.test(tail.slice(known.length))) || /^\s+(?:pour|qui|avec|sans|gratuit|ce|cette|plutot|en ligne)\b/.test(tail.slice(known.length))) ? known : tail;
   return { key, label: cities.get(key) || key.replace(/\b[a-z]/g, first => first.toUpperCase()), kind: 'city' };
+}
+
+type Criteria = { audience?: 'enfants' | 'adultes' | 'adolescents' | 'femmes' | 'hommes'; topics?: string[]; when?: 'today' | 'tomorrow' | 'weekend'; free?: true };
+const normalizedTerms = (value: unknown) => (Array.isArray(value) ? value : [value]).flatMap(v => typeof v === 'string' ? [cityKey(v)] : []);
+const topicLabels: Record<string, string> = { coran:'Coran', arabe:'arabe', tajwid:'tajwid', tafsir:'tafsir', memorisation:'mémorisation', sirah:'sîra', aqida:'aqida', fiqh:'fiqh', hadith:'hadith' };
+function readCriteria(query: string, previous: Criteria): Criteria {
+  const criteria: Criteria = /\b(?:sans filtre|peu importe|tous les publics)\b/.test(query) ? {} : {...previous};
+  if (/\b(?:enfants?|ma fille|mon fils|les petits)\b/.test(query)) criteria.audience = 'enfants';
+  else if (/\b(?:adolescents?|ados?|mon ado)\b/.test(query)) criteria.audience = 'adolescents';
+  else if (/\b(?:pour (?:les )?femmes?|feminin(?:es?)?)\b/.test(query)) criteria.audience = 'femmes';
+  else if (/\b(?:pour (?:les )?hommes?|masculin(?:s)?)\b/.test(query)) criteria.audience = 'hommes';
+  else if (/\badultes?\b/.test(query)) criteria.audience = 'adultes';
+  const topics = Object.keys(topicLabels).filter(key => new RegExp('\\b' + (key === 'sirah' ? 'sirah?' : key) + '\\b').test(query));
+  if (topics.length) criteria.topics = topics;
+  if (/\bdemain\b/.test(query)) criteria.when = 'tomorrow';
+  else if (/\baujourd hui\b/.test(query)) criteria.when = 'today';
+  else if (/\b(?:ce |le |du )?week ?end\b/.test(query)) criteria.when = 'weekend';
+  if (/\b(?:pas (?:forcement|obligatoirement|besoin que ce soit)|peu importe (?:le )?prix)\b/.test(query)) delete criteria.free;
+  else if (/\b(?:gratuit(?:s|e|es)?|sans payer|sans frais)\b/.test(query)) criteria.free = true;
+  return criteria;
+}
+function parisDay(now: Date) {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit' }).format(now);
+}
+function dayRange(today: string, when: Criteria['when']): [string, string] | undefined {
+  if (!when) return;
+  const start = new Date(today + 'T12:00:00Z');
+  const toISO = (day: Date) => day.toISOString().slice(0, 10);
+  if (when === 'tomorrow') start.setUTCDate(start.getUTCDate() + 1);
+  if (when !== 'weekend') return [toISO(start), toISO(start)];
+  const weekday = start.getUTCDay();
+  if (weekday !== 0) start.setUTCDate(start.getUTCDate() + ((6 - weekday + 7) % 7));
+  const end = new Date(start);
+  if (weekday !== 0) end.setUTCDate(end.getUTCDate() + 1);
+  return [toISO(start), toISO(end)];
+}
+function audienceMatches(raw: Record<string, unknown>, metadata: Record<string, unknown> | null, criteria: Criteria) {
+  if (!criteria.audience) return true;
+  return normalizedTerms(metadata?.audience ?? raw.audience ?? raw.cours_audience)
+    .some(term => term === criteria.audience || (criteria.audience === 'adolescents' && /^(?:ados|pre adolescents)$/.test(term)));
 }
 
 export function retrievePublicChat(question: string, records: ChatRecord[], now = new Date(), priorUserQuestions: string[] = []) {
@@ -54,6 +94,7 @@ export function retrievePublicChat(question: string, records: ChatRecord[], now 
   for (const { city } of records) if (city?.trim()) cities.set(cityKey(city), city.trim());
   let scope: ReturnType<typeof readScope>;
   let selection: ChatCategory[] = [];
+  let criteria: Criteria = {};
 
   // Rebuild state from the bounded user turns already sent by the widget;
   // never infer the next location from an assistant reply or its result cities.
@@ -63,12 +104,17 @@ export function retrievePublicChat(question: string, records: ChatRecord[], now 
     if (nextScope !== undefined) scope = nextScope;
     const requested = categories.filter(category => category.words.test(query));
     if (/^(?:et )?tout\b/.test(query) || /\b(?:toutes les categories|un peu de tout)\b/.test(query)) selection = categories;
-    else if (requested.length) selection = requested;
+    else if (requested.length) {
+      if (selection.length && !selection.some(current => requested.includes(current))) criteria = {};
+      selection = requested;
+    }
+    criteria = readCriteria(query, criteria);
   }
   if (!selection.length && scope) selection = categories;
   if (!selection.length) return {matches: [], text: 'Donne-moi une ville ou un département, et je te montre les fiches Al-Wasil disponibles.'};
 
-  const today = now.toISOString().slice(0, 10);
+  const today = parisDay(now);
+  const dates = dayRange(today, criteria.when);
   const localMatches = (group: ChatCategory) => records.filter(record => {
     if (record.status !== 'approved' || record.isSpam || record.category !== group.category || record.metadata?.requiresEnrichment === true) return false;
     if ((record.metadata?.editorialExclusion as { excluded?: unknown } | null)?.excluded === true) return false;
@@ -78,9 +124,15 @@ export function retrievePublicChat(question: string, records: ChatRecord[], now 
     if (scope?.kind === 'region' && !Object.hasOwn(departments, department)) return false;
     const raw = (record.metadata?.raw || {}) as Record<string, unknown>;
     if (group.category === 'institute' && (raw.type === 'mosquee' || record.metadata?.subType === 'mosquee') !== (group.key === 'mosque')) return false;
+    if ((group.category === 'institute' || group.category === 'event') && !audienceMatches(raw, record.metadata, criteria)) return false;
+    if (group.category === 'institute' && criteria.topics?.length) {
+      const topics = normalizedTerms(raw.courses);
+      if (!criteria.topics.every(topic => topics.includes(topic))) return false;
+    }
     if (group.category === 'event') {
-      const date = record.dateStart?.toISOString().slice(0, 10) || String(raw.date || '');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) return false;
+      if (criteria.free && raw.isFree !== true && record.metadata?.isFree !== true) return false;
+      const date = record.dateStart ? parisDay(record.dateStart) : String(raw.date || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today || (dates && (date < dates[0] || date > dates[1]))) return false;
     }
     return group.category !== 'hajj' || record.metadata?.publicOfferVerified === true;
   });
@@ -109,11 +161,17 @@ export function retrievePublicChat(question: string, records: ChatRecord[], now 
   const results = groups.flatMap(({group, subset}) =>
     subset.length ? [...(grouped ? [group.title + ' :'] : []), ...subset.map(record => resultLine(group, record))] : []);
   const where = scope ? ' pour ' + label(scope.label) : '';
-  if (!results.length) return {matches, text: 'Je n’ai pas trouvé de fiche publique fiable' + where + (scope
+  const onlyEvents = selection.every(group => group.category === 'event');
+  const onlyLearning = selection.every(group => group.category === 'institute');
+  const filtered = Boolean(((onlyEvents || onlyLearning) && criteria.audience) || (onlyLearning && criteria.topics?.length) || (onlyEvents && (dates || criteria.free)));
+  const note = onlyLearning && (dates || criteria.free) 
+    ? '\nLes dates demandées ou la gratuité des cours ne sont pas confirmées par cette recherche : vérifie la fiche avant de te déplacer.'
+    : '';
+  if (!results.length) return {matches, text: 'Je n’ai pas trouvé de fiche publique fiable' + where + (filtered ? ' qui confirme ces critères' : '') + (scope
     ? '. Tu peux choisir une autre catégorie ou élargir explicitement la zone.'
     : '. Précise une ville ou consulte les rubriques du site.')};
-  return {matches, text: 'Voici les fiches disponibles' + where + ' :\n' + results.join('\n')
-    + (scope?.kind === 'city' ? '\nJe n’affiche ici que les fiches de la commune indiquée.' : '')};
+  return {matches, text: (filtered ? 'Voici ce que j’ai trouvé pour ces critères' : 'Voici les fiches disponibles') + where + ' :\n' + results.join('\n')
+    + (scope?.kind === 'city' ? '\nJe n’affiche ici que les fiches de la commune indiquée.' : '') + note};
 }
 
 export function searchPublicRecords(question: string, records: ChatRecord[], now = new Date(), priorUserQuestions: string[] = []): string {
