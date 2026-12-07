@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import type { PublicOmraOffer } from '@/lib/public-omra-offer';
 import { Plane, ExternalLink, Search, Star, CheckCircle, XCircle, Globe, Users, BookOpen, Moon, Zap, type LucideIcon } from 'lucide-react';
-import PageHeader from '@/components/PageHeader';
+import styles from './hajj-experience.module.css';
 import {
  VOYAGE_TYPE_LABELS, VOYAGE_TYPE_COLORS,
  type VoyageType, type StarRating, type DepartCity,
@@ -91,29 +91,29 @@ export default function HajjClient({ hajjPackages, editorial }: HajjClientProps 
  const sorted = [...filteredPackages].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
 
  return (
- <div>
- <PageHeader title="Hajj & Omra" titleAr="الحج والعمرة" description="Repérez des dates et des budgets pour votre Omra, ou consultez les démarches du Hajj 2027." color="#7652CA" emoji="" />
- <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1200px' }}>
-
- <section aria-labelledby="projet-omra-titre" style={{ background: '#f0ebfa', borderRadius: '1.25rem', padding: 'clamp(1rem, 3vw, 1.75rem)', marginBottom: '1.5rem' }}>
- <h2 id="projet-omra-titre" style={{ margin: '0 0 .45rem', color: '#080808', fontSize: 'clamp(1.3rem, 3vw, 1.85rem)' }}>Votre Omra, selon votre projet</h2>
- <p style={{ margin: '0 0 1rem', maxWidth: '46rem', lineHeight: 1.55 }}>Même sans offre à choisir, indiquez vos dates, votre ville de départ, le nombre de voyageurs et votre budget. Nous regardons si une agence peut répondre à votre demande.</p>
- <Link href="/hajj/projet-omra" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '.45rem 1rem', borderRadius: 999, background: '#ECFF58', color: '#080808', fontWeight: 700 }}>Décrire mon projet d’Omra</Link>
- </section>
-
- {/* Tabs */}
- <div style={{ display: 'flex', gap: '0', marginBottom: '1.5rem', borderBottom: '2px solid var(--border-color)', overflowX: 'auto' }}>
- {TABS.map(t => {
- const Icon = t.icon;
- return (
- <button key={t.key} onClick={() => setTab(t.key)}
- style={{ padding: '0.75rem 1.25rem', border: 'none', borderBottom: tab === t.key ? '2px solid #7652CA' : '2px solid transparent', backgroundColor: 'transparent', color: tab === t.key ? '#7652CA' : 'var(--text-secondary)', fontWeight: tab === t.key ? 700 : 400, fontSize: '0.88rem', cursor: 'pointer', marginBottom: '-2px', whiteSpace: 'nowrap', transition: 'all 0.15s', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
- <Icon size={14} strokeWidth={1.8} />
- {t.label}
- </button>
- );
- })}
- </div>
+ <div className={styles.page}>
+  <header className={styles.hero} aria-labelledby="hajj-title">
+   <div className={styles.heroInner}>
+    <div className={styles.heroCopy}>
+     <p className={styles.eyebrow}>AL-WASIL · PRÉPARER SON PÈLERINAGE</p>
+     <h1 id="hajj-title">Hajj <mark>&amp; Omra</mark></h1>
+     <p>Comparez les départs Omra et les prestations avant de choisir.</p>
+    </div>
+    <div className={styles.heroVisual} aria-hidden="true" />
+   </div>
+  </header>
+ <div className={styles.shell}>
+  <div className={styles.nav}>
+   <div className={styles.tabs} role="group" aria-label="Explorer Hajj et Omra">
+    {TABS.map(t => {
+      const Icon = t.icon;
+      return <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => setTab(t.key)}>
+        <Icon size={16} aria-hidden="true" />{t.key === 'packages' ? 'Comparer les départs' : t.label}
+      </button>;
+    })}
+   </div>
+   <Link href="/hajj/projet-omra" className={styles.project}>Décrire mon projet</Link>
+  </div>
 
  {/* ─── COMPARATEUR PACKAGES ─── */}
  {tab === 'packages' && (
@@ -283,7 +283,7 @@ export default function HajjClient({ hajjPackages, editorial }: HajjClientProps 
  </div>
  )}
  </>}
- <section aria-labelledby="hajj-faq" style={{ marginTop: '2rem', maxWidth: '820px' }}>
+ <section aria-labelledby="hajj-faq" className={styles.faq}>
   <h2 id="hajj-faq" style={{ fontSize: '1.35rem', marginBottom: '0.75rem' }}>Questions fréquentes</h2>
   {[
    ['Al-Wasil vend-il directement les séjours ?', 'Non. Al-Wasil présente des offres et organise, sur demande, la mise en relation avec l’agence concernée. Le contrat et le paiement sont conclus avec l’agence.'],
@@ -297,7 +297,7 @@ export default function HajjClient({ hajjPackages, editorial }: HajjClientProps 
 
  {/* ─── GUIDE DU PÈLERIN ─── */}
  {tab === 'guide' && (
- <article style={{ maxWidth: '820px' }}>
+ <article className={styles.guide}>
  <header style={{ marginBottom: '2.5rem' }}><p style={{ color: '#7652CA', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.08em', fontSize: '.75rem', marginBottom: '.6rem' }}>Préparer son pèlerinage</p><h2 style={{ fontSize: 'clamp(1.7rem, 4vw, 2.6rem)', lineHeight: 1.05, margin: 0, maxWidth: 680 }}>Les informations essentielles avant votre Hajj ou votre Omra</h2><p style={{ maxWidth: 680, color: 'var(--text-secondary)', lineHeight: 1.7, marginTop: '1rem' }}>Documents, budget, calendrier et conseils pratiques : cette page vous aide à préparer votre départ avec méthode. Les conditions administratives et sanitaires doivent toujours être confirmées auprès de votre agence et des autorités compétentes.</p></header>
  {[
  {
