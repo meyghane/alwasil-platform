@@ -26,7 +26,7 @@ const departures: readonly Departure[] = [
     toConfirm: ['Chambre triple : 2 090 € ; double : 2 390 € ; individuelle : 3 590 €.', 'Supplément passeport hors UE annoncé : 150 €. Vérifier les conditions, les horaires des vols, les bagages et les repas hors petit déjeuner.'] },
   { start: '2026-12-21', end: '2026-12-30', airport: 'Paris-CDG', price: 1790, priceBasis: 'en chambre quadruple, formule Éco',
     reviewBefore: '2026-12-21', perks: ['visits'],
-    hotels: ['Éco : Maien Taiba à Médine (5 nuits), Al Ebaa à La Mecque (4 nuits)'],
+    hotels: ['Médine (Éco) : Maien Taiba, 5 nuits', 'La Mecque (Éco) : Al Ebaa, 4 nuits'],
     flight: 'Départ de Paris-CDG vers Médine. Compagnie et horaires à confirmer.',
     included: ['Hébergement pour 9 nuits', 'Programme de visites et de cours religieux'],
     activities: 'Visites de Qouba et d’Ouhoud, cours sur les rites et accompagnement pour la Omra.',
