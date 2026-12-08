@@ -37,7 +37,7 @@ function comparablePlace(value: string) {
 }
 
 function eventStructuredData(listing: NonNullable<Awaited<ReturnType<typeof getPublicListingDetail>>>) {
-  if (listing.category !== 'event' || !listing.date || !isoDay.test(listing.date) || !listing.lastVerifiedAt ||
+  if (listing.category !== 'event' || listing.eventFormat !== 'presentiel' || !listing.date || !isoDay.test(listing.date) || !listing.lastVerifiedAt ||
       !listing.location || !listing.city) return null;
   // Do not publish Event markup for virtual/private entries, closed/cancelled events,
   // or incomplete addresses; the editorial detail itself remains visible.
