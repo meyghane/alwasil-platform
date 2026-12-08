@@ -121,6 +121,7 @@ export type PublicListingDetail = {
   registration?: string;
   education?: { courses: string[]; audience: string[]; format: string[]; courseDetails: string[]; programme?: string; instagram?: string; facebook?: string };
   organizer: string;
+  eventFormat?: 'presentiel' | 'enligne' | 'hybride';
   date?: string;
   endDate?: string;
   timeStart: string;
@@ -209,6 +210,7 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
     registration: row.category === 'event' ? httpsUrl(raw.registrationUrl) ?? httpsUrl(raw.url)
       : isSolidarity ? campaign ?? (sub === 'cagnotte' ? source : raw.registrationVerified === true ? httpsUrl(raw.registrationUrl) : undefined)
       : hasPublicProgram ? approvedProgramLink(registrationUrl) ?? (raw.registrationVerified === true && registrationUrl && isInstituteSource(registrationUrl) ? registrationUrl : undefined) : undefined,
+    eventFormat: row.category === 'event' && (raw.format === 'presentiel' || raw.format === 'enligne' || raw.format === 'hybride') ? raw.format : undefined,
     date, endDate, timeStart: plain(raw.timeStart), timeEnd: plain(raw.timeEnd), price,
     location: isSolidarity || isInstitute ? '' : plain(raw.location) || plain(raw.venue) || plain(raw.lieu),
     fundraiser,

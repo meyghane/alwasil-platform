@@ -97,7 +97,7 @@ export default function HajjClient({ hajjPackages, editorial }: HajjClientProps 
     <div className={styles.heroCopy}>
      <p className={styles.eyebrow}>AL-WASIL · PRÉPARER SON PÈLERINAGE</p>
      <h1 id="hajj-title">Hajj <mark>&amp; Omra</mark></h1>
-     <p>Comparez les départs Omra et les prestations avant de choisir.</p>
+     <p>Comparez les départs Omra depuis la France : prix par personne, vols, hôtels à Médine et à La Mecque, visa et repas. Pour le Hajj, retrouvez les repères dans le guide du pèlerin.</p>
     </div>
     <div className={styles.heroVisual} aria-hidden="true" />
    </div>
@@ -119,6 +119,7 @@ export default function HajjClient({ hajjPackages, editorial }: HajjClientProps 
  {tab === 'packages' && (
  <>
  {editorial}
+ <p style={{ margin: '1rem 0', color: 'var(--text-secondary)', lineHeight: 1.6 }}>Al-Wasil vous aide à comparer les départs et à préparer votre demande. Le contrat et le paiement se font auprès de l’agence de voyage.</p>
  {currentPackages.length > 0 && <>
  {/* Filters */}
  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.875rem' }}>
