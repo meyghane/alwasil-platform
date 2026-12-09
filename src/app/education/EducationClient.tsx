@@ -9,6 +9,8 @@ import {
 import { COURSE_LABELS, type Institut, type CourseType } from '@/data/institutes';
 import NearbyFilter, { NearbyDistance, useNearby } from '@/components/NearbyFilter';
 import type { NearbyLocations } from '@/lib/nearby';
+import CommunePicker from '@/components/CommunePicker';
+import type { CommuneOption } from '@/lib/commune-search';
 import DeptFilter from '@/components/DeptFilter';
 import cardStyles from './EducationClient.module.css';
 import PageHeader from '@/components/PageHeader';
@@ -66,6 +68,7 @@ function forDirectory(inst: Institut): Institut {
 export default function EducationClient({ instituts: imported, locations, listingLinks, initialDepartment = 'Tout' }: EducationClientProps) {
  const instituts = useMemo(() => imported.map(forDirectory), [imported]);
  const nearby = useNearby(locations);
+ const [commune, setCommune] = useState<CommuneOption | null>(null);
  const [search, setSearch] = useState('');
  const [selectedCourse, setSelectedCourse] = useState<CourseType | 'all'>('all');
  const [selectedType, setSelectedType] = useState<'all' | 'institut' | 'mosquee'>('all');
@@ -146,16 +149,19 @@ export default function EducationClient({ instituts: imported, locations, listin
 
  <div className={cardStyles.filterRow}>
   <DeptFilter value={selectedDept} onChange={value => {
-   nearby.reset();
+   nearby.reset(); setCommune(null);
    if (value === '00' && selectedType === 'mosquee') setSelectedType('all');
    setSelectedDept(value);
   }} counts={deptCounts} />
   {deptCounts['00'] > 0 && <button type="button" data-aw-filter="format" className={cardStyles.onlineToggle} aria-pressed={selectedDept === '00'}
-    onClick={() => { nearby.reset(); setSearch(''); setSelectedCourse('all'); setSelectedType('all'); setSelectedDept(selectedDept === '00' ? 'Tout' : '00'); }}>
+    onClick={() => { nearby.reset(); setCommune(null); setSearch(''); setSelectedCourse('all'); setSelectedType('all'); setSelectedDept(selectedDept === '00' ? 'Tout' : '00'); }}>
     Cours en ligne <span aria-hidden="true">· {deptCounts['00']}</span>
   </button>}
  </div>
- <NearbyFilter state={nearby} total={instituts.length} mapped={Object.keys(locations).length} onLocated={() => setSelectedDept('Tout')} />
+ {selectedDept !== '00' && Object.keys(locations).length > 0 && <CommunePicker selected={nearby.active ? commune : null}
+  onSelect={option => { nearby.selectOrigin(option.center); setCommune(option); setSearch(''); setSelectedDept('Tout'); }}
+  onClear={() => { nearby.reset(); setCommune(null); }} />}
+ <NearbyFilter state={nearby} total={instituts.length} mapped={Object.keys(locations).length} onLocated={() => { setSelectedDept('Tout'); setCommune(null); }} />
 
  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }} aria-label="Filtrer par type de lieu">
  {([['all', 'Instituts et mosquées'], ['institut', 'Instituts / écoles'], ['mosquee', 'Mosquées']] as const).map(([key, label]) => {
