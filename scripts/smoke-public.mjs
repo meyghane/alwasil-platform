@@ -35,7 +35,7 @@ const routes = new Map([
   ['/education', /sciences islamiques/i],
   ['/lieux-priere', /Lieux de prière/i],
   ['/solidarity', /Solidarité musulmane/i],
-  ['/hajj', /Hajj.*Omra/i],
+  ['/hajj', /(?=.*\bHajj\b)(?=.*\bOmra\b)/i],
   ['/librairies', /Librairies arabes et musulmanes/i],
   ['/piscines', /Piscines et créneaux burkini/i],
   ['/blog', /Blog|Articles/i],
