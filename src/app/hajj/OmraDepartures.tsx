@@ -1,35 +1,75 @@
-import Link from 'next/link';
+import OmraComparison, { type PublicDeparture } from './OmraComparison';
 
-const CHECKED_DATE = '2026-12-05';
-const NEXT_REVIEW = '2026-12-19';
-const departures = [
-  { start: '2027-01-04', end: '2027-01-11', airport: 'Paris-CDG', price: 1580, quad: true },
-  { start: '2027-01-15', end: '2027-01-23', airport: 'Paris-CDG', price: 1500, quad: true },
-  { start: '2027-02-09', end: '2027-02-18', airport: 'Paris', price: 1650, quad: false },
-] as const;
-const days = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
-const euros = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0, style: 'currency', currency: 'EUR' });
-const label = (day: string) => days.format(new Date(day + 'T12:00:00Z'));
+type Departure = PublicDeparture & { reviewBefore: string };
+
+const january = {
+  airport: 'Paris-CDG',
+  perks: ['breakfast', 'visits', 'train', 'fiveStars'],
+  priceBasis: 'en chambre quadruple',
+  hotels: ['Médine : Valy Hotel, 5 étoiles annoncées', 'La Mecque : DoubleTree by Hilton, 5 étoiles annoncées'],
+  flight: 'Vol aller-retour inclus au départ de Paris-CDG.',
+  included: ['Visa', 'Petits déjeuners', 'Transferts locaux et train entre Médine et La Mecque', '5 litres d’eau de Zamzam par personne annoncés'],
+  activities: 'Visites accompagnées des lieux saints, cours de tawhid et accompagnement pendant le séjour.',
+  reviewBefore: '2026-12-19',
+} as const;
+
+// Catalogue éditorial public uniquement. Ne pas ajouter de nom d’agence, de
+// référence d’agence, d’affiche originale, de lien externe ou de données de contact.
+const departures: readonly Departure[] = [
+  { start: '2026-12-17', end: '2026-12-26', airport: 'Paris-CDG', price: 1990, priceBasis: 'en chambre quadruple avec passeport UE',
+    reviewBefore: '2026-12-17', perks: ['breakfast', 'visits'],
+    hotels: ['Médine : View Al Madinah, 5 nuits', 'La Mecque : Address, 4 nuits'],
+    flight: 'Vols Saudia inclus au départ de Paris-CDG selon l’annonce.',
+    included: ['Visa et formalités', 'Hébergement et petits déjeuners', 'Transferts et visites accompagnées'],
+    activities: 'Cours religieux, visite de la mosquée de Qouba et du site d’Ouhoud, puis accompagnement à La Mecque pour la Omra.',
+    notIncluded: 'Le train Médine–La Mecque est en option (+95 €).',
+    toConfirm: ['Chambre triple : 2 090 € ; double : 2 390 € ; individuelle : 3 590 €.', 'Supplément passeport hors UE annoncé : 150 €. Vérifier les conditions, les horaires des vols, les bagages et les repas hors petit déjeuner.'] },
+  { start: '2026-12-21', end: '2026-12-30', airport: 'Paris-CDG', price: 1790, priceBasis: 'en chambre quadruple, formule Éco',
+    reviewBefore: '2026-12-21', perks: ['visits'],
+    hotels: ['Médine (Éco) : Maien Taiba, 5 nuits', 'La Mecque (Éco) : Al Ebaa, 4 nuits'],
+    flight: 'Départ de Paris-CDG vers Médine. Compagnie et horaires à confirmer.',
+    included: ['Hébergement pour 9 nuits', 'Programme de visites et de cours religieux'],
+    activities: 'Visites de Qouba et d’Ouhoud, cours sur les rites et accompagnement pour la Omra.',
+    toConfirm: ['Variante Confort dès 2 090 € : View Al Madinah (5 nuits) et DoubleTree by Hilton (4 nuits).', 'Variante Luxe dès 2 590 € : Pullman Zamzam (5 nuits) et Swissôtel Al Maqam (4 nuits).', 'Train en option (+95 € sur la formule Éco). Vérifier repas, bagages et conditions du visa pour la formule choisie.'] },
+  { start: '2027-01-22', end: '2027-01-31', airport: 'Paris-CDG', price: 1590, priceBasis: 'en chambre quadruple',
+    reviewBefore: '2027-01-22', perks: ['visits'],
+    hotels: ['Médine : View, 4 nuits', 'La Mecque : DoubleTree by Hilton, 4 nuits'],
+    flight: 'Départ de Paris-CDG vers Médine. Compagnie et horaires à confirmer.',
+    included: ['Hébergement pour 8 nuits', 'Programme de visites et de cours religieux'],
+    activities: 'Visites de Qouba et d’Ouhoud et accompagnement pour la Omra.',
+    toConfirm: ['Chambre triple : 1 690 € ; double : 1 790 € ; individuelle : 2 490 €.', 'Train en option (+95 €). Vérifier les repas, les bagages et les conditions du visa.'] },
+  { start: '2027-02-25', end: '2027-03-11', airport: 'Paris-CDG', price: 2690, priceBasis: 'en chambre quadruple, formule Éco+ Ramadan',
+    reviewBefore: '2027-02-25', perks: ['visits'],
+    hotels: ['Médine : Maien, 3 nuits', 'La Mecque : Poinciana, 11 nuits, à 10–12 min à pied selon l’annonce'],
+    flight: 'Départ de Paris-CDG vers Médine. Compagnie et horaires à confirmer.',
+    included: ['Hébergement pour 14 nuits', 'Programme de cours et de visites'],
+    activities: 'Séjour pendant la deuxième quinzaine du Ramadan, avec visites à Médine et accompagnement pour la Omra.',
+    toConfirm: ['Vérifier le tarif final, les repas, les bagages, les transferts et les conditions du visa.'] },
+  { ...january, start: '2027-01-04', end: '2027-01-11', price: 1580,
+    toConfirm: ['Chambre triple : 1 680 € ; double : 1 850 €.', 'Conditions du paiement en plusieurs fois, repas hors petit déjeuner, bagages et horaires du vol.'] },
+  { ...january, start: '2027-01-15', end: '2027-01-23', price: 1500,
+    toConfirm: ['Chambre triple : 1 600 € ; double : 1 750 €.', 'Conditions du paiement en plusieurs fois, repas hors petit déjeuner, bagages et horaires du vol.'] },
+  { start: '2027-01-28', end: '2027-02-06', airport: 'Paris', price: 1799, reviewBefore: '2026-12-19', fromFlyer: true, perks: ['breakfast', 'visits', 'fiveStars'],
+    hotels: ['Médine : Sofitel Shahd, 5 étoiles, à environ 250 m de la mosquée du Prophète', 'La Mecque : Conrad Jabal Omar, 5 étoiles, à environ 400 m du Haram'],
+    flight: 'Vol aller-retour Saudia inclus selon l’annonce.',
+    included: ['Visa', 'Petits déjeuners', 'Transferts en bus climatisés'],
+    activities: 'Visites guidées, accompagnement pour les rites de la Omra et cours religieux.',
+    toConfirm: ['Supplément de 100 € annoncé pour les passeports étrangers : conditions à vérifier.', 'Paiement en plusieurs fois annoncé : nombre d’échéances et frais non précisés.', 'Type de chambre au tarif affiché, nombre de nuits par ville, horaires, aéroport exact, bagages, assurance et repas hors petit déjeuner.'] },
+  { start: '2027-02-09', end: '2027-02-18', airport: 'Paris', price: 1650, reviewBefore: '2026-12-19', perks: [],
+    hotels: ['Médine : Bosphorus, 4 nuits, à environ 300 m de la mosquée du Prophète', 'La Mecque : Durrat Al Sulaymaniyah, 5 nuits, à environ 800 m du Haram'],
+    flight: 'Vol aller-retour Qatar Airways inclus.',
+    included: ['Visa', 'Hébergement pour 9 nuits', 'Transferts'],
+    activities: 'Visites et activités non détaillées pour ce tarif.',
+    notIncluded: 'Les repas ne sont pas inclus dans cette formule.',
+    toConfirm: ['Aéroport exact, escales, horaires et bagages.', 'Type de chambre au tarif affiché et conditions d’annulation.'] },
+];
+const parisDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
 
 export default function OmraDepartures() {
-  const today = new Date().toISOString().slice(0, 10);
-  const upcoming = today < NEXT_REVIEW ? departures.filter(offer => offer.start > today) : [];
-  return <>
-    {upcoming.length > 0 && <section aria-labelledby="omra-departs" style={{ marginBottom: '1.5rem' }}>
-      <h2 id="omra-departs" style={{ fontSize: 'clamp(1.3rem, 3vw, 1.85rem)', margin: '0 0 .4rem' }}>Départs Omra repérés</h2>
-      <p style={{ maxWidth: '46rem', margin: '0 0 1rem', lineHeight: 1.55 }}>Tarifs publics relevés le <time dateTime={CHECKED_DATE}>{label(CHECKED_DATE)}</time>. Ces départs ne sont pas des offres partenaires. Prix et places à confirmer ; aucune réservation ni paiement sur Al-Wasil.</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: '.75rem' }}>
-        {upcoming.map(offer => <article key={offer.start} style={{ border: '1px solid #e2d7f5', borderRadius: '1rem', padding: '1rem', background: '#fff' }}>
-          <h3 style={{ margin: '0 0 .45rem', color: '#543398', fontSize: '1.1rem' }}>Omra depuis {offer.airport}</h3>
-          <p style={{ margin: '0 0 .5rem' }}>Du <time dateTime={offer.start}>{label(offer.start)}</time> au <time dateTime={offer.end}>{label(offer.end)}</time></p>
-          <p style={{ margin: 0 }}>Dès <strong>{euros.format(offer.price)}</strong> par personne{offer.quad ? ', base chambre quadruple' : ''}</p>
-        </article>)}
-      </div>
-      <p style={{ margin: '.9rem 0 0' }}><Link href="/hajj/projet-omra" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: '#543398', fontWeight: 700, textDecoration: 'underline' }}>Parler à Al-Wasil de mon projet d’Omra</Link></p>
-    </section>}
-    <section aria-labelledby="hajj-officiel" style={{ padding: '1rem', borderRadius: '1rem', border: '1px solid #e2d7f5', background: '#f0ebfa', marginBottom: '1.5rem' }}>
-      <h2 id="hajj-officiel" style={{ margin: '0 0 .45rem', color: '#543398', fontSize: '1.2rem' }}>Hajj 2027 : passer par Nusuk Hajj</h2>
-      <p style={{ margin: 0, lineHeight: 1.55 }}>Depuis la France, créez un compte sur <a href="https://hajj.nusuk.sa/" style={{ color: '#543398', fontWeight: 700, textDecoration: 'underline' }}>Nusuk Hajj, le portail officiel</a>, pour consulter les forfaits lorsqu’ils sont proposés. Al-Wasil ne vend pas de forfait Hajj.</p>
-    </section>
-  </>;
+  const today = parisDate.format(new Date());
+  const upcoming = departures.filter(offer => offer.start > today && today < offer.reviewBefore)
+    .map(({ start, end, airport, price, priceBasis, hotels, flight, included, activities, notIncluded, toConfirm, fromFlyer, perks }): PublicDeparture => ({
+      start, end, airport, price, priceBasis, hotels, flight, included, activities, notIncluded, toConfirm, fromFlyer, perks,
+    }));
+  return upcoming.length ? <OmraComparison departures={upcoming} /> : null;
 }

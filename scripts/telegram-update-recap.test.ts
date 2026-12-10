@@ -20,7 +20,7 @@ test('one message, totals, all lines and no private mail details or links', () =
     row('4','seo_live','Référencement','/admin/client'),
   ])!;
   assert.equal(report.attachment, null);
-  assert.match(report.text, /Fiches mises à jour : 2/);
+  assert.match(report.text, /Lots de mises à jour : 2/);
   assert.match(report.text, /Fiche A\n  https:\/\/al-wasil.fr\/events/);
   assert.match(report.text, /Fiche B/);
   assert.match(report.text, /Réponses des agences : 1/);
@@ -33,7 +33,19 @@ test('62 queued changes fit one Telegram message with an attached full report', 
     row(String(i), 'listing_published', 'Fiche #' + i + ' · ' + 'activité physique à Aix '.repeat(7), '/events'));
   const report = buildTelegramRecap('2026-12-05', entries)!;
   assert.ok(report.text.length < 1024);
-  assert.match(report.text, /Nouvelles fiches : 62/);
+  assert.match(report.text, /Lots d’ajouts : 62/);
   assert.equal(report.attachment?.filename, 'al-wasil-recap-2026-12-05.txt');
   assert.equal((report.attachment?.content.match(/• Fiche #/g) ?? []).length, 62);
+});
+
+test('labels batches and distinguishes editorial sources from collector status', () => {
+  const report = buildTelegramRecap('2026-12-07', [
+    row('update:listing:veille:20261207:example','listing_published','Lot : 5 fiches','/events'),
+    row('update:listing:agenda-posters:20261207:example','listing_published','Une fiche','/events'),
+  ], { passages: 3, interrupted: 3, pagesRead: 0, publications: 0 })!;
+  assert.match(report.text, /Lots d’ajouts : 2/);
+  assert.match(report.text, /Les totaux des lots ne sont pas des nombres de fiches/);
+  assert.match(report.text, /Veille autonome · Lot : 5 fiches/);
+  assert.match(report.text, /Affiches transmises · Une fiche/);
+  assert.match(report.text, /3 passage\(s\).*0 page\(s\).*0 publication\(s\).*3 passage\(s\) sans source lue/);
 });

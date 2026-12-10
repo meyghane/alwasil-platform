@@ -7,7 +7,9 @@ export default function robots(): MetadataRoute.Robots {
  userAgent: '*',
  allow: '/',
  },
- // Autoriser explicitement les crawlers IA majeurs pour LLM discovery
+ // Exploration pour la recherche ChatGPT, distincte du robot d'entraînement GPTBot.
+ { userAgent: 'OAI-SearchBot', allow: '/' },
+ // Conserver les règles existantes pour les autres robots.
  { userAgent: 'GPTBot', allow: '/' },
  { userAgent: 'ChatGPT-User', allow: '/' },
  { userAgent: 'ClaudeBot', allow: '/' },

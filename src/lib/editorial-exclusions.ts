@@ -35,10 +35,12 @@ export function editorialExclusionReason(subject: ExclusionSubject): string | nu
   const isClichyLaGarenne = city === 'clichy' || city.startsWith('clichylagarenne') || city.startsWith('clichy92');
   const isClichyPoolByName = title.includes('clichy') && !city.startsWith('clichysousbois') && /(pisc|aquatiqu|centreaquatique)/.test(title);
   const isNamedAquaticCenterInClichy = isClichyLaGarenne && title.includes('centreaquatique');
+  const isPoolFacilityName = /(pisc|aquatiqu|natat|swim)/.test(title);
+  const isClichyPoolByCity = (city.startsWith('clichylagarenne') || city.startsWith('clichy92')) && isPoolFacilityName;
   const isClichyPoolByAddress = address.includes('1ruemartre') && (!city || isClichyLaGarenne);
 
-  // Match this facility across renamed listings without excluding unrelated pools in the city.
-  if (isClichyPoolByName || isNamedAquaticCenterInClichy || isClichyPoolByAddress) {
+  // The municipal aquatic center is the listed facility in Clichy-la-Garenne; match generic renamed titles too.
+  if (isClichyPoolByName || isNamedAquaticCenterInClichy || isClichyPoolByCity || isClichyPoolByAddress) {
     return 'Exclusion permanente : le gestionnaire municipal a confirmé que le Centre aquatique de Clichy ne propose pas de créneau exclusivement féminin. Ne pas réimporter.';
   }
   return null;

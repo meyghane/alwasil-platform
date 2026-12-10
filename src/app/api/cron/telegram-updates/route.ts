@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { moderationChatId, sendModerationText, sendModerationDocument } from '@/lib/telegram-moderation';
-import { buildTelegramRecap, recapKinds, type RecapEntry } from '@/lib/telegram-update-recap';
+import { buildTelegramRecap, recapKinds, type RecapEntry, type CollectorSummary } from '@/lib/telegram-update-recap';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -46,7 +46,26 @@ export async function GET(req: Request) {
       FROM candidates c JOIN claim_entries e ON e.dedupe_key = 'update:' || c.event_key
       ORDER BY c.created_at, c.event_key
     `, [recapKinds, batchKey, recipient]) as RecapEntry[];
-    const report = buildTelegramRecap(day, rows);
+    let collector: CollectorSummary | undefined;
+    if (rows.length) {
+      try {
+        const [stats] = await sql.query(`
+          SELECT count(*)::int AS passages,
+            count(*) FILTER (WHERE status = 'attention'
+              AND report->'metrics'->>'pagesFetched' = '0'
+              AND jsonb_typeof(report->'errors') = 'array'
+              AND report->'errors' <> '[]'::jsonb)::int AS interrupted,
+            coalesce(sum(CASE WHEN jsonb_typeof(report->'metrics'->'pagesFetched') = 'number'
+              THEN (report->'metrics'->>'pagesFetched')::int ELSE 0 END), 0)::int AS pages_read,
+            coalesce(sum(CASE WHEN jsonb_typeof(report->'metrics'->'visiblePublications') = 'number'
+              THEN (report->'metrics'->>'visiblePublications')::int ELSE 0 END), 0)::int AS publications
+          FROM public.agent_runs
+          WHERE run_key = ANY($1::text[]) AND completed_at IS NOT NULL
+        `, [[`agents:${day}`, `agents:${day}:midday`, `agents:${day}:evening`]]);
+        if (stats?.passages) collector = { passages: Number(stats.passages), interrupted: Number(stats.interrupted), pagesRead: Number(stats.pages_read), publications: Number(stats.publications) };
+      } catch { /* Optional metrics must not delay or prevent the already claimed recap. */ }
+    }
+    const report = buildTelegramRecap(day, rows, collector);
     if (!report) return Response.json({ ok: true, sent: 0, entries: 0 });
     const keys = [batchKey, ...rows.map(row => row.key)];
     let result: 'sent' | 'uncertain' = 'uncertain';

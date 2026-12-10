@@ -23,6 +23,11 @@ export function useNearby(locations: NearbyLocations) {
   setMessage('');
  }
 
+ function selectOrigin(origin: GeoPoint) {
+  reset();
+  setOrigin(origin);
+ }
+
  function locate(onLocated?: () => void) {
   setMessage('');
   if (!navigator.geolocation) { setMessage('La géolocalisation est indisponible. Tu peux toujours chercher par ville ou département.'); return; }
@@ -47,7 +52,7 @@ export function useNearby(locations: NearbyLocations) {
  const distance = (id: string) => distances.get(id);
  const includes = (id: string) => origin === null || (distance(id) ?? Infinity) <= radius;
  const compare = (a: string, b: string) => origin ? (distance(a) ?? Infinity) - (distance(b) ?? Infinity) : 0;
- return { active: origin !== null, radius, setRadius, pending, message, locate, reset, includes, compare, distance };
+ return { active: origin !== null, radius, setRadius, pending, message, locate, reset, selectOrigin, includes, compare, distance };
 }
 
 export default function NearbyFilter({ state, total, mapped, onLocated }: {
@@ -60,7 +65,7 @@ export default function NearbyFilter({ state, total, mapped, onLocated }: {
  return (
   <div aria-label="Recherche autour de moi" style={{ display: 'flex', flexDirection: 'column', gap: '.45rem', color: '#383044' }}>
    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem', alignItems: 'center' }}>
-    <button type="button" onClick={() => state.locate(onLocated)} disabled={state.pending} style={{ border: '1px solid #7652ca', color: '#513399', background: '#f5f0ff', borderRadius: 999, padding: '.45rem .8rem', fontWeight: 700, display: 'inline-flex', gap: '.4rem', alignItems: 'center' }}><LocateFixed aria-hidden="true" size={16} />{state.pending ? 'Recherche de ta position…' : state.active ? 'Actualiser ma position' : 'Autour de moi'}</button>
+    <button type="button" onClick={() => state.locate(onLocated)} disabled={state.pending} style={{ border: '1px solid #7652ca', color: '#513399', background: '#f5f0ff', borderRadius: 999, padding: '.45rem .8rem', fontWeight: 700, display: 'inline-flex', gap: '.4rem', alignItems: 'center' }}><LocateFixed aria-hidden="true" size={16} />{state.pending ? 'Recherche de ta position…' : 'Autour de moi'}</button>
     <div role="group" aria-label="Distance à vol d’oiseau" style={{ display: 'flex', gap: '.35rem' }}>
      {([5, 10, 20] as const).map(km => <button key={km} type="button" aria-pressed={km === state.radius} onClick={() => state.setRadius(km)} style={{ border: '1px solid #d6c9f0', borderRadius: 999, padding: '.4rem .6rem', background: km === state.radius ? '#5d3bad' : 'white', color: km === state.radius ? 'white' : '#513399' }}>{km} km</button>)}
     </div>
