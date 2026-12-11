@@ -18,6 +18,7 @@ type BlogCard = {
  excerpt: string; tags: string[]; featured: boolean; image?: string; imageAlt?: string;
 };
 const articles: BlogCard[] = [
+ {"slug":"cours-arabe-coran-chelles","title":"Cours d’arabe et de Coran à Chelles : deux adresses à comparer","category":"Apprentissage","date":"2026-12-11","readTime":"4 min","excerpt":"Arabe, Coran ou fiqh : comparez les cursus d’Averoes et les cours adultes annoncés par la mosquée Aboubaker Essadik à Chelles.","tags":["Chelles","arabe","Coran"],"featured":true,"image":"/images/blog/cours-arabe-coran-chelles.webp","imageAlt":"Un cahier d’apprentissage ouvert et un carnet violet sur une table de cours."},
  ...weeklyAgendas.map(edition => ({
   slug: agendaIssuePath(edition.week).replace(/^\/blog\//, ''), title: edition.title, category: 'Événements',
   date: edition.issued, readTime: edition.readTime, excerpt: edition.excerpt, tags: edition.tags,
