@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { loginRetryAfter } from '@/lib/auth-login-rate';
+import { loginRetryAfter, sharedLoginRetryAfter } from '@/lib/auth-login-rate';
 import { isCrossOriginMutation, privateResponse } from '@/lib/private-response';
 import { authenticateUser, createUserToken, getUserCookieName, getUserMaxAge } from '@/lib/user-auth';
 
@@ -21,6 +21,10 @@ export async function POST(req: NextRequest) {
  if (!email || !password) {
  return json({ error: 'Email et mot de passe requis' }, { status: 400 });
  }
+
+ const sharedLimit = await sharedLoginRetryAfter(req);
+ if (sharedLimit === null) return json({ error: 'Connexion temporairement indisponible. Réessaie dans quelques minutes.' }, { status: 503 });
+ if (sharedLimit > 0) return json({ error: 'Trop de tentatives. Réessaie dans quelques minutes.' }, { status: 429, headers: { 'Retry-After': String(sharedLimit) } });
 
  const session = await authenticateUser(email, password);
  if (!session) {

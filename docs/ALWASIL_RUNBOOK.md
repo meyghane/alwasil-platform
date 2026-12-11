@@ -1,0 +1,14 @@
+# Exploitation Al-Wasil : collecte et retour arrière
+
+## Vérifier sans déclencher de recherche payante
+Lire le dernier rapport de la collecte et son heure. Un passage vide mais réussi a effectué un contrôle ; un passage non lancé, partiel ou échoué ne doit pas compter comme couvert. Une exécution active rend un signal occupé et un délai de reprise ; une exécution interrompue rend la main après expiration du bail. La réservation du passage payant survit à la reprise : ne pas créer un nouveau créneau artificiel pour contourner le budget. Les fiches qui demandent un contrôle de disponibilité restent dans la file de revérification, sans retrait automatique sur une erreur transitoire.
+
+Vercel est la cadence de référence. Tant que le premier cycle automatique corrigé n’a pas été observé, conserver le déclencheur GitHub existant comme filet, sans lancer un passage manuellement ni augmenter le budget. À la première observation de bout en bout, vérifier le rôle du déclencheur GitHub et basculer le doublon en manuel si les trois horaires Vercel suffisent.
+
+## Base et restauration
+La configuration observée le 05/12/2026 est 6 h d’historique Neon. La lecture historique a fonctionné sur le schéma à −30 min ; cela n’est ni un test de restauration complète, ni un RTO garanti, ni une sauvegarde indépendante. Réaliser un exercice sur une branche historique temporaire, avec accès limité, dans la fenêtre disponible. Vérifier schéma, intégrité, comptes agrégés, quelques fiches publiques et invariants du collecteur sur la copie. Ne pas exporter de contacts, ni remplacer la branche de production pendant l’exercice. Chronométrer création, vérification et remise en service sur la copie, consigner le résultat et laisser expirer la copie.
+Pour un incident hors fenêtre, prévoir un plan de sauvegarde chiffrée avec accès restreint, rétention documentée et validation du coût par la propriétaire avant activation. Source : https://neon.com/docs/introduction/plans#instant-restore.
+
+## Publication
+La barrière Vercel exécute les tests dans un environnement sans secrets, puis le build. Le contrôle GitHub vérifie la branche avant publication (install, types, qualité, tests et parcours HTTP). Pour exiger ce contrôle avant toute fusion, un administrateur doit l’ajouter aux contrôles obligatoires du dépôt ; vérifier l’état actif de cette règle plutôt que supposer qu’elle est en place.
+En cas de régression applicative, revenir au dernier déploiement stable depuis Vercel, puis vérifier accueil, agenda, apprentissage et protection de l’administration. Une restauration du code n’annule pas une migration ni les dernières écritures. Les migrations proposées sont additives : conserver les colonnes tant que le déploiement précédent fonctionne. Pour un incident DB, valider une branche historique avant toute décision de remise en ligne.

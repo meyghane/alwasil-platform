@@ -1,6 +1,8 @@
-// Gestion des sessions utilisateur (admin + modo)
+// Sessions internes (administration et modération), distinctes des jetons d’action.
 const SECRET = process.env.ADMIN_SESSION_SECRET || '';
 const USER_COOKIE = 'aw_user';
+const SESSION_VERSION = 'v1';
+const SESSION_AUDIENCE = 'alwasil:staff-session';
 const MAX_AGE = 60 * 60 * 8; // 8h
 
 export type UserRole = 'admin' | 'modo';
@@ -38,35 +40,70 @@ async function sign(data: string): Promise<string> {
  return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function verifySignature(data: string, signature: string): Promise<boolean> {
- const expected = await sign(data);
- if (expected.length !== signature.length) return false;
- let diff = 0;
- for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
- return diff === 0;
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder('utf-8', { fatal: true });
+
+function encodePayload(payload: object): string {
+ return btoa(String.fromCharCode(...textEncoder.encode(JSON.stringify(payload)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-// ── Session token ────────────────────────────────────────────────
+function decodePayload(value: string) {
+ return JSON.parse(textDecoder.decode(Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+}
+
+async function staffSessionBinding(session: Pick<UserSession, 'role' | 'id' | 'email'>): Promise<string | null> {
+ const epoch = process.env.STAFF_SESSION_EPOCH || '';
+ if (session.role === 'modo') {
+  if (trustedAdminEmail(session.email)) return null;
+  return sign(JSON.stringify([SESSION_AUDIENCE, 'binding', epoch, session.role, session.id, session.email]));
+ }
+
+ // Bind the owner and explicitly configured administrators to their current credential.
+ const credential = session.email === normalEmail(process.env.ADMIN_EMAIL) && session.id === 'admin'
+  ? process.env.ADMIN_PASSWORD
+  : getModoAccountsFromEnv().find(account =>
+      account.actif && account.role === 'admin' && account.id === session.id && normalEmail(account.email) === session.email
+    )?.password;
+ if (!credential) return null;
+ return sign(JSON.stringify([SESSION_AUDIENCE, 'binding', epoch, session.role, session.id, session.email, credential]));
+}
+
 export async function createUserToken(session: UserSession): Promise<string> {
- const payload = btoa(JSON.stringify({ ...session, ts: Date.now() }));
- const sig = await sign(payload);
- return `${payload}.${sig}`;
+ const binding = await staffSessionBinding(session);
+ if (!binding) throw new Error('Session non autorisée');
+ const issued = Date.now();
+ const payload = encodePayload({
+  aud: SESSION_AUDIENCE, issued, expires: issued + MAX_AGE * 1000, binding,
+  id: session.id, email: session.email, name: session.name, role: session.role,
+  permissions: session.role === 'admin' ? ['all'] : allowedPermissions(session.permissions),
+ });
+ const signed = `${SESSION_VERSION}.${payload}`;
+ const sig = await sign(`${SESSION_AUDIENCE}:${signed}`);
+ return `${signed}.${sig}`;
 }
 
 export async function verifyUserToken(token: string): Promise<UserSession | null> {
- if (SECRET.length < 32) return null;
- if (token.length > 8192) return null;
- const [payload, sig, unexpected] = token.split('.');
- if (!payload || !sig || unexpected !== undefined || !/^[0-9a-f]{64}$/.test(sig)) return null;
- if (!(await verifySignature(payload, sig))) return null;
+ if (SECRET.length < 32 || token.length > 8192) return null;
+ const [version, payload, sig, unexpected] = token.split('.');
+ if (version !== SESSION_VERSION || !payload || !/^[A-Za-z0-9_-]+$/.test(payload) || !sig || unexpected !== undefined || !/^[0-9a-f]{64}$/.test(sig)) return null;
+ if (!safeEqual(await sign(`${SESSION_AUDIENCE}:${version}.${payload}`), sig)) return null;
+
  try {
- const data = JSON.parse(atob(payload));
- if (!Number.isFinite(data.ts) || data.ts > Date.now() || Date.now() - data.ts > MAX_AGE * 1000 || !['admin','modo'].includes(data.role)) return null;
- if (typeof data.id !== 'string' || typeof data.name !== 'string' || !normalEmail(data.email)) return null;
- if (data.role === 'admin' && !trustedAdminEmail(data.email)) return null;
- return { id: data.id, email: data.email, role: data.role, name: data.name, permissions: allowedPermissions(data.permissions) };
+  const data = decodePayload(payload);
+  const now = Date.now();
+  if (data.aud !== SESSION_AUDIENCE || !Number.isSafeInteger(data.issued) || !Number.isSafeInteger(data.expires) ||
+      data.issued > now || data.expires <= now || data.expires - data.issued !== MAX_AGE * 1000 ||
+      (data.role !== 'admin' && data.role !== 'modo') || typeof data.id !== 'string' || !data.id ||
+      typeof data.name !== 'string' || !normalEmail(data.email) || normalEmail(data.email) !== data.email ||
+      typeof data.binding !== 'string') return null;
+  const session: UserSession = {
+   id: data.id, email: data.email, role: data.role, name: data.name,
+   permissions: data.role === 'admin' ? ['all'] : allowedPermissions(data.permissions),
+  };
+  const binding = await staffSessionBinding(session);
+  return binding && safeEqual(binding, data.binding) ? session : null;
  } catch {
- return null;
+  return null;
  }
 }
 
@@ -156,19 +193,34 @@ function passwordMatches(configured: string, password: string, hashed: string): 
  return safeEqual(configured, password);
 }
 
-export async function authenticateUser(email: string, password: string): Promise<UserSession | null> {
- if (SECRET.length < 32 || typeof password !== 'string' || !password || password.length > 1024) return null;
- email = normalEmail(email);
- if (!email) return null;
+async function authenticateConfiguredUser(email: string, password: string): Promise<UserSession | null> {
  const hashed = await sha256(password);
  if (email === normalEmail(process.env.ADMIN_EMAIL)) {
   return passwordMatches(process.env.ADMIN_PASSWORD || '', password, hashed)
    ? { id: 'admin', email, role: 'admin', name: 'Admin', permissions: ['all'] } : null;
  }
+ const match = getModoAccountsFromEnv().find(u => u.actif && normalEmail(u.email) === email && passwordMatches(u.password, password, hashed));
+ return match ? { id: match.id, email, role: match.role, name: match.name, permissions: allowedPermissions(match.permissions) } : null;
+}
 
- const envUser = getModoAccountsFromEnv().find(u => u.actif && normalEmail(u.email) === email && passwordMatches(u.password, password, hashed));
- if (envUser) return { id: envUser.id, email, role: envUser.role, name: envUser.name, permissions: allowedPermissions(envUser.permissions) };
+function validCredentials(email: unknown, password: unknown): email is string {
+ return SECRET.length >= 32 && !!normalEmail(email) && typeof password === 'string' && !!password && password.length <= 1024;
+}
+
+// The admin-only endpoint never asks a third-party provider to authenticate an owner.
+export async function authenticateAdmin(email: string, password: string): Promise<UserSession | null> {
+ if (!validCredentials(email, password)) return null;
+ const session = await authenticateConfiguredUser(normalEmail(email), password);
+ return session?.role === 'admin' ? session : null;
+}
+
+export async function authenticateUser(email: string, password: string): Promise<UserSession | null> {
+ if (!validCredentials(email, password)) return null;
+ email = normalEmail(email);
+ const configured = await authenticateConfiguredUser(email, password);
+ if (configured) return configured;
  if (trustedAdminEmail(email)) return null;
+ const hashed = await sha256(password);
 
  // A legacy provider may authenticate moderators, but never mint an administrator session.
  const url = process.env.APPS_SCRIPT_WEBHOOK_URL;
