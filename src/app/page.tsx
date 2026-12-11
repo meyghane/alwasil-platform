@@ -51,6 +51,9 @@ export const metadata: Metadata = {
   title: { absolute: 'Al-Wasil | Annuaire de la communauté musulmane en France' },
   description: 'Retrouvez des événements, des mosquées, des cours et des initiatives solidaires près de chez vous sur Al-Wasil, l’annuaire de la communauté musulmane en France.',
   alternates: { canonical: HOME_URL },
+  other: process.env.OPENAI_BUSINESS_PROFILE_VERIFICATION
+    ? { 'business-profile-verification': process.env.OPENAI_BUSINESS_PROFILE_VERIFICATION }
+    : undefined,
   openGraph: {
     url: HOME_URL,
     type: 'website',
