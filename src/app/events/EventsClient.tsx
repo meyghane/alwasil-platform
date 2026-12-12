@@ -209,6 +209,16 @@ function AgendaDay({day,today,items,detailLinks,distance}: {day:string; today:st
  </section>;
 }
 
+// An editorial prayer reference is a display label, never an exact start time.
+function prayerTimeLabel(description?: string) {
+ const match = description?.match(/\bapr[eè]s\s+(?:la prière (?:de |du |d[’']))?(?:l[’']|le )?(icha|isha|maghr[ei]b|asr|fajr|dho?uhr|dohr)(?=[\s.,(;]|$)(?:\s*\(prière vers\s+([01]?\d|2[0-3])\s*h(?:\s*([0-5]\d))?(?=[\s)]))?/iu);
+ if (!match) return undefined;
+ const name = match[1].toLowerCase();
+ const prayer = /^(icha|isha)$/.test(name) ? 'l’icha' : /^maghr/.test(name) ? 'le maghrib' : name === 'asr' ? 'l’asr' : 'le ' + name;
+ const estimate = match[2] ? ' (prière vers ' + Number(match[2]) + ' h' + (match[3] && match[3] !== '00' ? ' ' + match[3] : '') + ')' : '';
+ return 'Après ' + prayer + estimate;
+}
+
 function EventCard({ event, day, detailUrl, distance }: { event: Event; day: string; detailUrl?: string; distance?: number }) {
  const color = EVENT_CATEGORY_COLORS[event.category];
  const fallbackImage = {
@@ -281,7 +291,7 @@ function EventCard({ event, day, detailUrl, distance }: { event: Event; day: str
  </div>
  <div>
  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#080808' }}>
- {multiDay ? 'Événement sur plusieurs jours' : (event.timeStart || 'Horaire à vérifier')}{!multiDay && event.timeEnd ? ` - ${event.timeEnd}` : ''}
+ {multiDay ? 'Événement sur plusieurs jours' : (event.timeStart || prayerTimeLabel(event.description) || 'Horaire à vérifier')}{!multiDay && event.timeEnd ? ` - ${event.timeEnd}` : ''}
  </div>
  <div style={{ fontSize: '0.72rem', color: '#a8a29e', marginTop: '1px', textTransform: 'capitalize' }}>
  {multiDay ? `Du ${headingFor(multiDay[0],day)} au ${headingFor(multiDay[1],day)}` : displayDay.weekday}
