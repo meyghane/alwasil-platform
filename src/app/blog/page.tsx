@@ -18,6 +18,7 @@ type BlogCard = {
  excerpt: string; tags: string[]; featured: boolean; image?: string; imageAlt?: string;
 };
 const articles: BlogCard[] = [
+ {"slug":"cours-arabe-coran-toulouse-as-salam-mirail","title":"Cours d’arabe et de Coran à Toulouse : As-Salam et la bibliothèque du Mirail","category":"Apprentissage","date":"2026-12-12","readTime":"4 min","excerpt":"Cours pour enfants et adultes à Bellefontaine, bibliothèque gratuite au Mirail : adresses, créneaux et démarches pour apprendre à Toulouse.","tags":["Toulouse","arabe","Coran"],"featured":true,"image":"/images/blog/cours-arabe-coran-toulouse.webp","imageAlt":"Un cahier ouvert, un livre vert et un crayon violet sur une table en bois."},
  {"slug":"cours-arabe-coran-chelles","title":"Cours d’arabe et de Coran à Chelles : deux adresses à comparer","category":"Apprentissage","date":"2026-12-11","readTime":"4 min","excerpt":"Arabe, Coran ou fiqh : comparez les cursus d’Averoes et les cours adultes annoncés par la mosquée Aboubaker Essadik à Chelles.","tags":["Chelles","arabe","Coran"],"featured":true,"image":"/images/blog/cours-arabe-coran-chelles.webp","imageAlt":"Un cahier d’apprentissage ouvert et un carnet violet sur une table de cours."},
  ...weeklyAgendas.map(edition => ({
   slug: agendaIssuePath(edition.week).replace(/^\/blog\//, ''), title: edition.title, category: 'Événements',
