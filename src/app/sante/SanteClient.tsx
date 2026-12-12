@@ -200,7 +200,7 @@ export default function SanteClient({
  style={{ padding: '0.45rem 1rem', borderRadius: '8px', border: '1.5px solid var(--border-color)', background: 'white', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', color: 'var(--text-primary)' }}>
  Effacer les filtres
  </button>
- <Link href="/contact?type=general" style={{ padding: '0.45rem 1rem', borderRadius: '8px', backgroundColor: ACCENT, color: 'white', fontSize: '0.82rem', fontWeight: 700, textDecoration: 'none' }}>
+ <Link href="/contact?type=profil-sante" style={{ padding: '0.45rem 1rem', borderRadius: '8px', backgroundColor: ACCENT, color: 'white', fontSize: '0.82rem', fontWeight: 700, textDecoration: 'none' }}>
  Référencer un praticien
  </Link>
  </div>
@@ -210,7 +210,7 @@ export default function SanteClient({
  <div style={{ marginTop: '2.5rem', padding: '1.5rem', borderRadius: '1rem', backgroundColor: 'rgba(236,72,153,0.05)', border: '1px solid rgba(236,72,153,0.2)', textAlign: 'center' }}>
  <h3 style={{ fontWeight: 600, marginBottom: '0.4rem' }}>Vous êtes praticien·ne ?</h3>
  <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>Référencez-vous gratuitement pour être visible de la communauté.</p>
- <Link href="/contact?type=general" className="btn btn-primary" style={{ backgroundColor: ACCENT, textDecoration: 'none' }}>Ajouter mon profil</Link>
+ <Link href="/contact?type=profil-sante" className="btn btn-primary" style={{ backgroundColor: ACCENT, textDecoration: 'none' }}>Ajouter mon profil</Link>
  </div>
  </>
  )}
@@ -371,7 +371,7 @@ export default function SanteClient({
  style={{ padding: '0.45rem 1rem', borderRadius: '8px', border: '1.5px solid var(--border-color)', background: 'white', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', color: 'var(--text-primary)' }}>
  Effacer les filtres
  </button>
- <Link href="/contact?type=general" style={{ padding: '0.45rem 1rem', borderRadius: '8px', backgroundColor: MEDICAL_COLOR, color: 'white', fontSize: '0.82rem', fontWeight: 700, textDecoration: 'none' }}>
+ <Link href="/contact?type=profil-sante" style={{ padding: '0.45rem 1rem', borderRadius: '8px', backgroundColor: MEDICAL_COLOR, color: 'white', fontSize: '0.82rem', fontWeight: 700, textDecoration: 'none' }}>
  Référencer un praticien
  </Link>
  </div>
@@ -381,7 +381,7 @@ export default function SanteClient({
  <div style={{ marginTop: '2.5rem', padding: '1.5rem', borderRadius: '1rem', backgroundColor: 'rgba(8,145,178,0.05)', border: `1px solid rgba(8,145,178,0.2)`, textAlign: 'center' }}>
  <h3 style={{ fontWeight: 600, marginBottom: '0.4rem' }}>Vous êtes sage-femme ou médecin ?</h3>
  <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>Référencez-vous gratuitement pour être visible de la communauté.</p>
- <Link href="/contact?type=general" className="btn btn-primary" style={{ backgroundColor: MEDICAL_COLOR, textDecoration: 'none' }}>Ajouter mon profil</Link>
+ <Link href="/contact?type=profil-sante" className="btn btn-primary" style={{ backgroundColor: MEDICAL_COLOR, textDecoration: 'none' }}>Ajouter mon profil</Link>
  </div>
  </>
  )}

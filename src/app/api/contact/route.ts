@@ -8,7 +8,7 @@ import { OMRA_PROJECT_TYPE, validateContactFields } from '@/lib/contact-validati
 import { getHajjPackages } from '@/lib/db-queries';
 import { deliverRecordedEmail } from '@/lib/email-delivery';
 
-const FORM_TYPES = new Set(['initiative', 'evenement', 'cagnotte', 'librairie', 'revendiquer-librairie', 'piscine', 'correction', 'question-juridique', 'hajj-devis', 'avis', 'mosquee', 'suggestion', 'annonceur', 'general', OMRA_PROJECT_TYPE]);
+const FORM_TYPES = new Set(['initiative', 'evenement', 'cagnotte', 'librairie', 'revendiquer-librairie', 'piscine', 'correction', 'question-juridique', 'hajj-devis', 'avis', 'mosquee', 'suggestion', 'annonceur', 'general', 'profil-sante', OMRA_PROJECT_TYPE]);
 const MAX_FIELDS = 40;
 
 type ContactBody = {
@@ -65,6 +65,7 @@ export async function POST(req: NextRequest) {
       clean(normalized.ville_depart || normalized.depart).toLowerCase(),
       clean(normalized.titre).toLowerCase(),
       clean(normalized.message).toLowerCase(),
+      ...(type === 'profil-sante' ? [clean(normalized.profil), clean(normalized.ville), clean(normalized.description)] : []),
       ...(type === OMRA_PROJECT_TYPE ? [clean(normalized.periode).toLowerCase(), clean(normalized.personnes)] : []),
     ].join('|'));
     const recent = new Date(Date.now() - 30 * 60 * 1000);
