@@ -8,7 +8,7 @@ type FormType =
  | 'initiative' | 'evenement'
  | 'cagnotte' | 'librairie' | 'revendiquer-librairie' | 'piscine'
  | 'correction' | 'question-juridique' | 'hajj-devis' | 'avis'
- | 'mosquee' | 'suggestion' | 'annonceur' | 'general';
+ | 'mosquee' | 'suggestion' | 'annonceur' | 'general' | 'profil-sante';
 
 // ── Catégories du menu déroulant ──────────────────────────────
 const SUJET_OPTIONS: { value: string; label: string; redirectTo?: string }[] = [
@@ -20,6 +20,7 @@ const SUJET_OPTIONS: { value: string; label: string; redirectTo?: string }[] = [
  { value: 'revendiquer-librairie', label: ' Je gère une librairie référencée', redirectTo: 'revendiquer-librairie' },
  { value: 'piscine', label: 'Ajouter un créneau burkini', redirectTo: 'piscine' },
  { value: 'hajj-devis', label: ' Mise en relation Hajj / Omra', redirectTo: 'hajj-devis' },
+ { value: 'profil-sante', label: 'Proposer mon profil Santé ou Bien-être', redirectTo: 'profil-sante' },
  // Corrections & questions
  { value: 'correction', label: ' Corriger une information erronée', redirectTo: 'correction' },
  { value: 'question-juridique', label: ' Proposer une question juridique', redirectTo: 'question-juridique' },
@@ -38,6 +39,25 @@ const FORM_CONFIG: Record<FormType, {
  title: string; emoji: string; color: string; description: string;
  fields: { name: string; label: string; type: string; placeholder?: string; required?: boolean; options?: string[] }[];
 }> = {
+ 'profil-sante': {
+ title: 'Proposer mon profil Santé ou Bien-être', emoji: '', color: '#7652CA',
+ description: 'Les demandes sont vérifiées avant publication. Ne transmettez aucun dossier patient ni aucune donnée de santé. Votre email de suivi reste privé.',
+ fields: [
+ { name: 'nom', label: 'Nom et prénom', type: 'text', required: true },
+ { name: 'email', label: 'Email de suivi (non publié)', type: 'email', required: true },
+ { name: 'profil', label: 'Type d’activité', type: 'select', required: true, options: ['Profession de santé ou titre réglementé', 'Pratique de bien-être ou accompagnement'] },
+ { name: 'titre', label: 'Intitulé exact de votre profession ou pratique', type: 'text', required: true },
+ { name: 'rpps', label: 'Numéro RPPS ou lien vers le registre professionnel applicable (non publié)', type: 'text', required: true },
+ { name: 'formation', label: 'Intitulés des formations et organismes qui les ont délivrées', type: 'textarea', required: true },
+ { name: 'preuve_activite', label: 'SIRET ou lien professionnel permettant de vérifier votre activité (non publié)', type: 'text', required: true },
+ { name: 'ville', label: 'Commune et code postal (ou En ligne uniquement)', type: 'text', required: true },
+ { name: 'visio', label: 'Format des rendez-vous', type: 'select', required: true, options: ['Présentiel', 'À distance', 'Les deux'] },
+ { name: 'adresse_publique', label: 'Adresse du cabinet si vous souhaitez la publier', type: 'text' },
+ { name: 'description', label: 'Prestations et publics accompagnés (sans données patient)', type: 'textarea', required: true },
+ { name: 'contact_public', label: 'Contact professionnel à publier pour prendre rendez-vous (lien ou coordonnées)', type: 'text', required: true },
+ { name: 'accord_public', label: 'J’autorise Al-Wasil à afficher les informations et coordonnées indiquées comme publiques si ma demande est retenue.', type: 'checkbox', required: true },
+ ],
+ },
  initiative: {
  title: 'Proposer une initiative solidaire', emoji: '', color: '#ef4444',
  description: 'Maraude, visite de malades, repas solidaire… Décrivez votre initiative et nous la publions gratuitement.',
@@ -257,7 +277,7 @@ function ContactForm() {
  const res = await fetch('/api/contact', {
  method: 'POST',
  headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify({ type, offerId: offerId || undefined, partnerId: partnerId || undefined, fields: { ...values, sujet_precision: sujetAutre || undefined }, honeypot: values.website_confirm, provenance: provenance() }),
+ body: JSON.stringify({ type, offerId: offerId || undefined, partnerId: partnerId || undefined, fields: { ...values, ...(type === 'profil-sante' && { rpps: values.profil === 'Profession de santé ou titre réglementé' ? values.rpps : undefined, formation: values.profil === 'Pratique de bien-être ou accompagnement' ? values.formation : undefined, preuve_activite: values.profil === 'Pratique de bien-être ou accompagnement' ? values.preuve_activite : undefined }), sujet_precision: sujetAutre || undefined }, honeypot: values.website_confirm, provenance: provenance() }),
  });
  if (!res.ok) {
   const payload = await res.json().catch(() => null) as { error?: string } | null;
@@ -305,7 +325,12 @@ function ContactForm() {
  <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
  <label>Site web<input tabIndex={-1} autoComplete="off" value={values.website_confirm ?? ''} onChange={e => setValues(p => ({ ...p, website_confirm: e.target.value }))} /></label>
  </div>
- {config.fields.map(field => (
+ {config.fields.filter(field => {
+   if (type !== 'profil-sante') return true;
+   if (field.name === 'rpps') return values.profil === 'Profession de santé ou titre réglementé';
+   if (['formation', 'preuve_activite'].includes(field.name)) return values.profil === 'Pratique de bien-être ou accompagnement';
+   return true;
+ }).map(field => (
  <div key={field.name}>
  <label style={{ fontSize: '0.83rem', fontWeight: 600, display: 'block', marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
  {field.label}{field.required && <span style={{ color: ACCENT }}> *</span>}
