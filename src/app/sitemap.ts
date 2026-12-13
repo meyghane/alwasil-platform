@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
  { url: '/lieux-priere', priority: 0.8, changeFrequency: 'weekly' as const },
  { url: '/guide', priority: 0.7, changeFrequency: 'monthly' as const },
  { url: '/blog', priority: 0.7, changeFrequency: 'weekly' as const },
+  { url: '/blog/visiter-grande-mosquee-strasbourg', priority: 0.65, changeFrequency: 'monthly' as const, lastModified: '2026-12-13' },
  { url: '/blog/librairie-islamique-corbeil-essonnes', priority: 0.65, changeFrequency: 'monthly' as const, lastModified: '2026-12-12' },
  { url: '/blog/cours-arabe-coran-toulouse-as-salam-mirail', priority: 0.65, changeFrequency: 'monthly' as const, lastModified: '2026-12-12' },
  { url: '/blog/cours-arabe-coran-chelles', priority: 0.65, changeFrequency: 'monthly' as const, lastModified: '2026-12-11' },
