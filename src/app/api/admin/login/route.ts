@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { loginRetryAfter } from '@/lib/auth-login-rate';
+import { loginRetryAfter, sharedLoginRetryAfter } from '@/lib/auth-login-rate';
 import { isCrossOriginMutation, privateResponse } from '@/lib/private-response';
-import { authenticateUser, createUserToken, getUserCookieName, getUserMaxAge } from '@/lib/user-auth';
+import { authenticateAdmin, createUserToken, getUserCookieName, getUserMaxAge } from '@/lib/user-auth';
 
 const json = <T>(body: T, init?: ResponseInit) => privateResponse(NextResponse.json(body, init));
 
@@ -19,7 +19,11 @@ export async function POST(req: NextRequest) {
  return json({ error: 'Connexion temporairement indisponible. Contacter l’administration.' }, { status: 503 });
  }
 
- const session = await authenticateUser(email, password);
+ const sharedLimit = await sharedLoginRetryAfter(req);
+ if (sharedLimit === null) return json({ error: 'Connexion temporairement indisponible. Réessaie dans quelques minutes.' }, { status: 503 });
+ if (sharedLimit > 0) return json({ error: 'Trop de tentatives. Réessaie dans quelques minutes.' }, { status: 429, headers: { 'Retry-After': String(sharedLimit) } });
+
+ const session = await authenticateAdmin(email, password);
  if (session?.role !== 'admin') {
  return json({ error: 'Identifiants incorrects' }, { status: 401 });
  }

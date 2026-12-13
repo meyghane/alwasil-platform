@@ -21,6 +21,7 @@ export type DiscoverySlot = {
   territory: string;
   departments: readonly string[];
   source?: Source;
+  alternateSources: Source[];
 };
 
 export function discoverSources(sources: Source[], categories: readonly AgentCategory[], budget: number, day: number, cursor?: number) {
@@ -37,16 +38,18 @@ export function discoverSources(sources: Source[], categories: readonly AgentCat
     const territoryIndex = Math.floor(index / safeCategories.length);
     const category = safeCategories[index % safeCategories.length];
     const departments = REGION_ZONES[territoryIndex];
-    const source = sources.find(candidate =>
+    const matching = sources.filter(candidate =>
       candidate.enabled && candidate.trust === 'trusted' && candidate.official &&
       candidate.category === category &&
       candidate.departments.some(department => (departments as readonly string[]).includes(department)) &&
       !usedIds.has(candidate.id),
     );
+    const source = matching[0];
+    const alternateSources = matching.slice(1);
     if (source) { selected.push(source); usedIds.add(source.id); }
     slots.push({
       index, category, territory: TERRITORY_NAMES[territoryIndex],
-      departments, source,
+      departments, source, alternateSources,
     });
   }
 

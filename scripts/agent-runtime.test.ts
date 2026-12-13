@@ -31,7 +31,9 @@ test('one slot per scheduled pass and next pass resumes from the saved cursor', 
   const second = setup();
   const b = await runAgents(second.ports, new Date(), 'second', a.cursor.next, { slots: 1, allowGrounding: false });
   assert.equal(b.cursor.start, 1);
-  assert.equal(b.cursor.next, 2);
+  assert.equal(b.cursor.next, 1);
+  assert.equal(b.cursor.attemptedSlots, 0);
+  assert.equal(b.outcome, 'no_work');
   assert.equal(b.metrics.groundingRequests, 0);
 });
 
@@ -73,6 +75,48 @@ test('a search that fails on timeout still saves diagnostics for the next run', 
   const result = await runAgents(ports, new Date(), 'timeout', 139, { slots: 1 });
   assert.equal(result.metrics.groundingRequests, 1);
   assert.match(result.errors[0], /Recherche web indisponible/);
-  assert.equal(result.cursor.next, 0);
+  assert.equal(result.cursor.next, 139);
+  assert.equal(result.cursor.attemptedSlots, 1);
+  assert.equal(result.cursor.completedSlots, 0);
+  assert.equal(result.outcome, 'failed');
   assert.equal(calls.reports.length, 1);
+});
+
+test('un créneau réussi sans fiche se distingue d’un passage sans travail', async () => {
+  const { ports } = setup(registry);
+  const a = await runAgents(ports, new Date(), 'source-empty', 0, { slots: 1, allowGrounding: false });
+  assert.equal(a.outcome, 'empty');
+  assert.equal(a.metrics.pagesFetched, 1);
+  assert.equal(a.metrics.officialPagesVerified, 1);
+  assert.equal(a.cursor.attemptedSlots, 1);
+  assert.equal(a.cursor.completedSlots, 1);
+});
+
+test('une reprise sans réserve disponible n’appelle aucun fournisseur', async t => {
+  const { ports } = setup();
+  const prior = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = 'test-not-a-real-key';
+  t.after(() => { if (prior === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = prior; });
+  let reserves = 0;
+  ports.reserveGrounding = async () => { reserves++; return false; };
+  ports.search = async () => assert.fail('aucun appel fournisseur sur une reprise déjà réservée');
+  const r = await runAgents(ports, new Date(), 'recovered', 0, { slots: 1 });
+  assert.equal(reserves, 1);
+  assert.equal(r.metrics.groundingRequests, 0);
+  assert.equal(r.cursor.completedSlots, 0);
+  assert.equal(r.cursor.next, 0);
+});
+
+test('un retour web valide mais vide termine le créneau', async t => {
+  const { ports } = setup();
+  const prior = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = 'test-not-a-real-key';
+  t.after(() => { if (prior === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = prior; });
+  ports.reserveGrounding = async () => true;
+  ports.search = async () => ({ urls: [], queries: ['test'] });
+  const r = await runAgents(ports, new Date(), 'web-empty', 0, { slots: 1 });
+  assert.equal(r.metrics.groundingSucceeded, 1);
+  assert.equal(r.metrics.officialPagesVerified, 0);
+  assert.equal(r.cursor.completedSlots, 1);
+  assert.equal(r.outcome, 'empty');
 });
