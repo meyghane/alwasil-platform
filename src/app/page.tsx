@@ -14,6 +14,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { Institut } from '@/data/institutes';
 import type { Event } from '@/data/events';
 import { getInstituts, getEvents } from '@/lib/db-queries';
+import { emergencyListings, isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import { HOME_THEME as V } from '@/lib/home-theme';
 import RubriqueCard from '@/components/home/RubriqueCard';
 import EditorialHero from '@/components/home/EditorialHero';
@@ -150,13 +151,20 @@ function buildUpcomingEvents(events: Event[]) {
 
 // ── Page ──────────────────────────────────────────────────────────
 export default async function Home() {
-  const [instituts, events, nearbyPins] = await Promise.all([
-    getInstituts(),
-    getEvents(),
-    getHomeMapPins(),
-  ]);
-  const STATS = buildStats(events, instituts);
-  const UPCOMING_EVENTS = buildUpcomingEvents(events);
+  const catalogue = await Promise.all([getInstituts(true), getEvents(true)]).catch((error: unknown) => {
+    if (!isCatalogQuotaError(error)) throw error;
+    return null;
+  });
+  const nearbyPins = catalogue ? await getHomeMapPins() : [];
+  const STATS = catalogue ? buildStats(catalogue[1], catalogue[0]) : [];
+  const UPCOMING_EVENTS = catalogue ? buildUpcomingEvents(catalogue[1]) : [];
+  const fallbackEvents = catalogue ? [] : emergencyListings('event')
+    .filter(event => event.date)
+    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
+    .slice(0, 6);
+  const formatFallbackDate = (date: string) => new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric', month: 'long', timeZone: 'Europe/Paris',
+  }).format(new Date(date + 'T12:00:00Z'));
 
   return (
     <div style={{ fontFamily: "'Poppins', sans-serif", backgroundColor: '#fff', color: V.dark }}>
@@ -185,7 +193,20 @@ export default async function Home() {
         <div style={{ maxWidth: 1540, margin: '0 auto' }}>
           <div className="events-showcase__label" aria-hidden="true">ÉVÉNEMENTS</div>
           <h2 className="events-showcase__agenda-title"><Link href="/events"><mark>Agenda des événements musulmans</mark></Link></h2>
-          {UPCOMING_EVENTS.length === 0 ? (
+          {!catalogue ? (
+            <div style={{ margin: '0 clamp(18px, 4vw, 56px)', padding: '1.25rem', background: '#fff', borderRadius: 18, border: `1px solid ${V.border}` }}>
+              <p>Une partie de l’annuaire est temporairement indisponible. Voici les prochains événements que tu peux encore consulter.</p>
+              <ul style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: '1rem', padding: 0, listStyle: 'none' }}>
+                {fallbackEvents.map(event => (
+                  <li key={event.id} style={{ border: `1px solid ${V.border}`, borderRadius: 14, padding: '1rem' }}>
+                    <Link href={event.path} style={{ color: V.primary, fontWeight: 700 }}>{event.title}</Link>
+                    <p style={{ marginBottom: 0 }}>{event.date && <time dateTime={event.date}>{formatFallbackDate(event.date)}</time>}{event.timeStart ? ` · ${event.timeStart}` : ''}{event.city ? ` · ${event.city}` : ''}</p>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/events" style={{ color: V.primary, fontWeight: 700 }}>Ouvrir l’agenda →</Link>
+            </div>
+          ) : UPCOMING_EVENTS.length === 0 ? (
             <div style={{ margin: '0 clamp(18px, 4vw, 56px)', textAlign: 'center', padding: '3rem', backgroundColor: '#fff', borderRadius: 18, border: `1px solid ${V.border}` }}>
               <p style={{ color: V.muted, margin: 0, fontSize: '0.9rem' }}>
                 Aucun événement à venir pour le moment.{' '}
@@ -198,7 +219,12 @@ export default async function Home() {
         </div>
       </section>
 
-      <HomeNearbyMap pins={nearbyPins} />
+      {catalogue ? <HomeNearbyMap pins={nearbyPins} /> : (
+        <section className="container" style={{ paddingBlock: '1.5rem' }} aria-labelledby="nearby-temporary-title">
+          <h2 id="nearby-temporary-title">Autour de moi</h2>
+          <p>La carte complète est temporairement indisponible. Tu peux toujours consulter les <Link href="/lieux-priere">lieux de prière</Link> et les <Link href="/education">cours et instituts</Link> déjà rétablis.</p>
+        </section>
+      )}
 
       <SolidarityPreview />
 
@@ -256,7 +282,7 @@ export default async function Home() {
       </section>
 
       {/* ─── TICKER STATS ───────────────────────────────────── */}
-      <section style={{ background: V.dark, padding: '0.85rem 0', overflow: 'hidden' }}>
+      {catalogue && <section style={{ background: V.dark, padding: '0.85rem 0', overflow: 'hidden' }}>
         <div style={{ position: 'relative' }}>
           <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '80px', zIndex: 2, background: `linear-gradient(to right, ${V.dark}, transparent)`, pointerEvents: 'none' }} />
           <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '80px', zIndex: 2, background: `linear-gradient(to left, ${V.dark}, transparent)`, pointerEvents: 'none' }} />
@@ -273,7 +299,7 @@ export default async function Home() {
             })}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* ─── CONTRIBUTION CTA ───────────────────────────────── */}
       <section style={{ background: V.primary, padding: '5rem 0', position: 'relative', overflow: 'hidden' }}>
