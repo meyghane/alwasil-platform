@@ -334,6 +334,101 @@ const selection: Entry[] = [
     "timeStart": "",
     "timeEnd": "",
     "price": ""
+  },
+  {
+    "kind": "event",
+    "department": "67",
+    "description": "Les bénévoles se retrouvent pour préparer des repas chauds, puis les distribuent dans le centre de Strasbourg. Réservation avant midi le jour même, dans la limite des places. Fin indicative vers 21 h 30.",
+    "address": "13 rue Jacques Peirotes, 67000 Strasbourg",
+    "location": "La Plage Digitale",
+    "organizer": "Humani’Care Strasbourg",
+    "source": "https://humanicare-strasbourg.fr/calendrier/",
+    "registration": "https://www.helloasso.com/associations/humanicare-strasbourg/evenements/humaraudes",
+    "date": "2026-12-15",
+    "end": "2026-12-15",
+    "price": "Inscription gratuite, adhésion obligatoire à 1 €",
+    "timeStart": "18 h",
+    "timeEnd": "",
+    "id": "2842db54-95be-449e-bf76-b13e2c481b0c",
+    "slug": "hu-maraude-participer-a-la-distribution-de-repas-a-strasbourg-le-15-decembre",
+    "title": "Hu’Maraude : distribution de repas à Strasbourg",
+    "city": "Strasbourg"
+  },
+  {
+    "kind": "library",
+    "department": "94",
+    "description": "Librairie musulmane de la mosquée Sahaba. Le catalogue propose des livres en français et en arabe : Coran, apprentissage de l’arabe, sciences islamiques et ouvrages jeunesse. Retrait en boutique à Créteil.",
+    "address": "4 rue Jean Gabin, 94000 Créteil",
+    "location": "Librairie Averroes",
+    "organizer": "Librairie Averroes",
+    "source": "https://mosquee-sahaba.fr/les-commerces/",
+    "registration": "https://librairie-averroes.fr/",
+    "date": "",
+    "end": "2026-12-31",
+    "price": "",
+    "timeStart": "",
+    "timeEnd": "",
+    "id": "320a40a4-721f-41c7-9f72-0871541ebd78",
+    "slug": "librairie-averroes-creteil",
+    "title": "Librairie Averroes à Créteil",
+    "city": "Créteil"
+  },
+  {
+    "kind": "mosque",
+    "department": "95",
+    "description": "Lieu de prière au 82 rue Claude Bénard. Consulte la page Mawaqit de la mosquée pour les horaires et annonces.",
+    "address": "82 rue Claude Bénard, 95610 Éragny",
+    "location": "Mosquée Essalam",
+    "organizer": "Mosquée Essalam",
+    "source": "https://mawaqit.net/fr/mosquee-essalam-eragny",
+    "registration": "",
+    "date": "",
+    "end": "2026-12-31",
+    "price": "",
+    "timeStart": "",
+    "timeEnd": "",
+    "id": "cdefe2e9-8a4f-4bd3-a7f6-2e59e8d074e6",
+    "slug": "mosquee-essalam-d-eragny",
+    "title": "Mosquée Essalam d’Éragny",
+    "city": "Éragny"
+  },
+  {
+    "kind": "mosque",
+    "department": "91",
+    "description": "Lieu de prière référencé par la Ville de Yerres. La mosquée publie ses horaires et annonces sur Mawaqit.",
+    "address": "101 rue Raymond Poincaré, 91330 Yerres",
+    "location": "Mosquée Annour",
+    "organizer": "Mosquée Annour",
+    "source": "https://mawaqit.net/fr/annour-yerres",
+    "registration": "",
+    "date": "",
+    "end": "2026-12-31",
+    "price": "",
+    "timeStart": "",
+    "timeEnd": "",
+    "id": "daa79342-cf11-433d-bc07-628be5d77db9",
+    "slug": "mosquee-annour-de-yerres",
+    "title": "Mosquée Annour de Yerres",
+    "city": "Yerres"
+  },
+  {
+    "kind": "mosque",
+    "department": "77",
+    "description": "Lieu de prière et espace pour les femmes. La mosquée annonce sur Mawaqit des cours d’arabe et de Coran pour adultes, et séparément du soutien scolaire. Consulte l’annonce pour les modalités.",
+    "address": "Chemin de la Guette, 77500 Chelles",
+    "location": "Mosquée Aboubaker Essadik",
+    "organizer": "Mosquée Aboubaker Essadik",
+    "source": "https://mawaqit.net/fr/m/mosquee-de-chelles-chelles-77500-france",
+    "registration": "",
+    "date": "",
+    "end": "2026-12-31",
+    "price": "",
+    "timeStart": "",
+    "timeEnd": "",
+    "id": "10e9460b-7b45-4a37-ab9f-5d8cd8e22467",
+    "slug": "mosquee-aboubaker-essadik-de-chelles",
+    "title": "Mosquée Aboubaker Essadik de Chelles",
+    "city": "Chelles"
   }
 ];
 const parisDay = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -381,5 +476,5 @@ export function lastPublishedListingPaths() {
   // Preserve already-public discovery URLs during the incident; this never restores their contents.
   if (parisDay() >= '2027-01-03') return emergencyListings().map(row => row.path);
   const expired = new Set(selection.filter(row => row.end < parisDay()).map(row => row.id));
-  return previousPaths.filter(path => !expired.has(path.split('/')[2]));
+  return [...new Set([...previousPaths.filter(path => !expired.has(path.split('/')[2])), ...emergencyListings().map(row => row.path)])];
 }
