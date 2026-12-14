@@ -1,6 +1,4 @@
-import { getNearbyLocations } from '@/lib/public-nearby';
-import { getEvents } from '@/lib/db-queries';
-import { getPublicListingLinks } from '@/lib/public-listing-details';
+import { readPublicCatalog } from '@/lib/public-listing-details';
 import EventsClient from './EventsClient';
 import { parisDay } from './agendaDates';
 import type { Metadata } from 'next';
@@ -20,8 +18,8 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 export default async function EventsPage() {
-  const [events, detailLinks] = await Promise.all([getEvents(), getPublicListingLinks('event')]);
-  const locations = await getNearbyLocations('event', events.map(item => item.id));
+  const { events, listings, locations = {} } = await readPublicCatalog();
+  const detailLinks = Object.fromEntries(listings.filter(row => row.category === 'event').map(({ id, path }) => [id, path]));
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',

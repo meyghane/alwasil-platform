@@ -5,12 +5,13 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-no-emdash.mjs && next build",
+    "build": "node scripts/check-no-emdash.mjs && npm run export:public-catalog && next build",
     "start": "next start",
     "lint": "next lint",
     "import": "npx tsx scripts/import.ts",
     "publish:prod": "bash scripts/publish-production.sh",
     "test": "node --import tsx --test scripts/*.test.ts",
+    "export:public-catalog": "tsx --tsconfig tsconfig.catalog-export.json scripts/export-public-catalog.ts",
     "audit:hajj": "node --import tsx scripts/audit-hajj-offers.mjs"
   },
   "keywords": [],
@@ -45,3 +46,4 @@
     "typescript": "^5.9.3"
   }
 }
+
