@@ -1,3 +1,5 @@
+import EmergencyCatalog from '@/components/EmergencyCatalog';
+import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import { getLibrairies } from '@/lib/db-queries';
 import { getPublicListingLinks } from '@/lib/public-listing-details';
 import LibrairiesClient from './LibrairiesClient';
@@ -15,6 +17,12 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function LibrairiesPage() {
-  const [librairies, detailLinks] = await Promise.all([getLibrairies(), getPublicListingLinks('library')]);
+  try { return await livePage(); } catch (error) {
+    if (!isCatalogQuotaError(error)) throw error;
+    return <EmergencyCatalog category="library" />;
+  }
+}
+async function livePage() {
+  const [librairies, detailLinks] = await Promise.all([getLibrairies(true), getPublicListingLinks('library')]);
   return <LibrairiesClient librairies={librairies} detailLinks={detailLinks} />;
 }

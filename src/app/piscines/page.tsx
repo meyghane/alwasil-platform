@@ -1,3 +1,5 @@
+import EmergencyCatalog from '@/components/EmergencyCatalog';
+import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import { getNearbyLocations } from '@/lib/public-nearby';
 import { getPublicPools } from '@/lib/public-places';
 import PiscinesClient from './PiscinesClient';
@@ -14,7 +16,13 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 export default async function PiscinesPage() {
-  const piscines = await getPublicPools();
+  try { return await livePage(); } catch (error) {
+    if (!isCatalogQuotaError(error)) throw error;
+    return <EmergencyCatalog category="pool" />;
+  }
+}
+async function livePage() {
+  const piscines = await getPublicPools(true);
   const locations = await getNearbyLocations('pool', piscines.map(item => item.id));
   return <PiscinesClient piscines={piscines} locations={locations} />;
 }

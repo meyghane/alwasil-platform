@@ -1,3 +1,5 @@
+import EmergencyCatalog from '@/components/EmergencyCatalog';
+import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import PageHeader from '@/components/PageHeader';
 import Link from 'next/link';
 import LieuxPriereMap from '@/components/LieuxPriereMap';
@@ -17,7 +19,13 @@ export const metadata = {
 };
 
 export default async function LieuxPrierePage() {
-  const [lieux, listingLinks] = await Promise.all([getPublicMosques(), getPublicListingLinks('institute')]);
+  try { return await livePage(); } catch (error) {
+    if (!isCatalogQuotaError(error)) throw error;
+    return <EmergencyCatalog category="mosque" />;
+  }
+}
+async function livePage() {
+  const [lieux, listingLinks] = await Promise.all([getPublicMosques(true), getPublicListingLinks('institute')]);
   const locations = await getNearbyLocations('institute', lieux.map(lieu => lieu.id_osm));
   const points = lieux.flatMap(lieu => locations[lieu.id_osm] ? [{ id: lieu.id_osm, title: lieu.nom, ...locations[lieu.id_osm] }] : []);
   return <main>

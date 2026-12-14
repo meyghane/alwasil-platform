@@ -78,9 +78,9 @@ export async function getEvents(strict = false) {
   const rows = (await getRaw<Event>('event', 'event', strict)).filter((event) => event.id !== 'ici-dj-lyss-2026');
   return rows;
 }
-export const getInstituts = () => getRaw<Institut>('institute', 'institut');
-export async function getLibrairies(): Promise<Librairie[]> {
-  const rows = await getRaw<Record<string, unknown>>('library', 'librairie');
+export const getInstituts = (strict = false) => getRaw<Institut>('institute', 'institut', strict);
+export async function getLibrairies(strict = false): Promise<Librairie[]> {
+  const rows = await getRaw<Record<string, unknown>>('library', 'librairie', strict);
   const specialties: Array<[RegExp, Librairie['specialites'][number]]> = [
     [/coran|tafs[iî]r/i, 'coran-tafsir'], [/hadith/i, 'hadith'], [/fiqh|jurisprudence/i, 'fiqh'],
     [/arabe/i, 'arabe'], [/jeunesse|enfant/i, 'enfants'], [/histoire|biographie/i, 'histoire-islam'],
