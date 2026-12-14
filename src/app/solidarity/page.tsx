@@ -1,3 +1,5 @@
+import EmergencyCatalog from '@/components/EmergencyCatalog';
+import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import { getNearbyLocations } from '@/lib/public-nearby';
 import { getPublicListingLinks } from '@/lib/public-listing-details';
 import {
@@ -21,9 +23,16 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function SolidarityPage() {
+  try { return await liveSolidarity(); } catch (error) {
+    if (!isCatalogQuotaError(error)) throw error;
+    return <EmergencyCatalog category="solidarity" />;
+  }
+}
+
+async function liveSolidarity() {
   const [cagnottes, initiatives, visiteMalades, voyagesHumanitaires, associations, listings, eventListings] =
     await Promise.all([
-      getCagnottes(),
+      getCagnottes(true),
       getInitiatives(),
       getVisiteMalades(),
       getVoyagesHumanitaires(),

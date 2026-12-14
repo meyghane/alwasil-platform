@@ -1,3 +1,5 @@
+import EmergencyCatalog from '@/components/EmergencyCatalog';
+import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import { getNearbyLocations } from '@/lib/public-nearby';
 import { getEvents } from '@/lib/db-queries';
 import { getPublicListingLinks } from '@/lib/public-listing-details';
@@ -20,7 +22,14 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 export default async function EventsPage() {
-  const [events, detailLinks] = await Promise.all([getEvents(), getPublicListingLinks('event')]);
+  try { return await liveEvents(); } catch (error) {
+    if (!isCatalogQuotaError(error)) throw error;
+    return <EmergencyCatalog category="event" />;
+  }
+}
+
+async function liveEvents() {
+  const [events, detailLinks] = await Promise.all([getEvents(true), getPublicListingLinks('event')]);
   const locations = await getNearbyLocations('event', events.map(item => item.id));
   const structuredData = {
     '@context': 'https://schema.org',
