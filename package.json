@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-no-emdash.mjs && npm run export:public-catalog && next build",
+    "build": "node scripts/check-no-emdash.mjs && tsx --tsconfig tsconfig.catalog-export.json scripts/prepare-synthetic-catalog.ts && next build",
     "start": "next start",
     "lint": "next lint",
     "import": "npx tsx scripts/import.ts",
@@ -46,4 +46,3 @@
     "typescript": "^5.9.3"
   }
 }
-
