@@ -47,8 +47,6 @@ const departures: readonly Departure[] = [
     toConfirm: ['Vérifier le tarif final, les repas, les bagages, les transferts et les conditions du visa.'] },
   { ...january, start: '2027-01-04', end: '2027-01-11', price: 1580,
     toConfirm: ['Chambre triple : 1 680 € ; double : 1 850 €.', 'Conditions du paiement en plusieurs fois, repas hors petit déjeuner, bagages et horaires du vol.'] },
-  { ...january, start: '2027-01-15', end: '2027-01-23', price: 1500,
-    toConfirm: ['Chambre triple : 1 600 € ; double : 1 750 €.', 'Conditions du paiement en plusieurs fois, repas hors petit déjeuner, bagages et horaires du vol.'] },
   { start: '2027-01-28', end: '2027-02-06', airport: 'Paris', price: 1799, reviewBefore: '2026-12-19', fromFlyer: true, perks: ['breakfast', 'visits', 'fiveStars'],
     hotels: ['Médine : Sofitel Shahd, 5 étoiles, à environ 250 m de la mosquée du Prophète', 'La Mecque : Conrad Jabal Omar, 5 étoiles, à environ 400 m du Haram'],
     flight: 'Vol aller-retour Saudia inclus selon l’annonce.',
