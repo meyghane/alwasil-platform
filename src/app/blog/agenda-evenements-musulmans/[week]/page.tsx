@@ -42,6 +42,7 @@ function EventEntry({ item }: { item: AgendaItem }) {
     </a>}
     <p>{item.desc}</p>
     {item.fee && <p className={styles.fee}>{item.fee}</p>}
+    {item.listingHref && <p><Link href={item.listingHref}>Voir la fiche Al-Wasil</Link></p>}
     <a className={styles.external} href={item.href}>{item.cta} <span aria-hidden="true">↗</span></a>
   </li>;
 }
