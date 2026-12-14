@@ -1,3 +1,5 @@
+import EmergencyCatalog from '@/components/EmergencyCatalog';
+import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import { getNearbyLocations } from '@/lib/public-nearby';
 import { getPublicListingLinks } from '@/lib/public-listing-details';
 import { getInstituts } from '@/lib/db-queries';
@@ -15,8 +17,14 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function EducationPage({ searchParams }: { searchParams: Promise<{ format?: string | string[] }> }) {
+  try { return await livePage({ searchParams }); } catch (error) {
+    if (!isCatalogQuotaError(error)) throw error;
+    return <EmergencyCatalog category="institute" />;
+  }
+}
+async function livePage({ searchParams }: { searchParams: Promise<{ format?: string | string[] }> }) {
   const initialDepartment = (await searchParams).format === 'en-ligne' ? '00' : 'Tout';
-  const [instituts, listingLinks] = await Promise.all([getInstituts(), getPublicListingLinks('institute')]);
+  const [instituts, listingLinks] = await Promise.all([getInstituts(true), getPublicListingLinks('institute')]);
   const locations = await getNearbyLocations('institute', instituts.map(item => item.id));
   return <EducationClient key={initialDepartment} initialDepartment={initialDepartment} instituts={instituts} locations={locations} listingLinks={listingLinks} />;
 }

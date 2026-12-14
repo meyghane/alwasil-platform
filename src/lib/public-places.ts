@@ -2,8 +2,8 @@ import { getRaw } from '@/lib/db-queries';
 import type { Mosquee, PiscineSheet } from '@/lib/sheets';
 const list = (value: unknown): string[] => Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 const text = (value: unknown) => typeof value === 'string' ? value : '';
-export async function getPublicMosques(): Promise<Mosquee[]> {
-  const records = await getRaw<Record<string,unknown>>('institute','institut');
+export async function getPublicMosques(strict = false): Promise<Mosquee[]> {
+  const records = await getRaw<Record<string,unknown>>('institute','institut',strict);
   return records.filter(raw=>raw.type==='mosquee').map(raw=>({
     id_osm:text(raw.id),nom:text(raw.name || raw.title),adresse:text(raw.address),ville:text(raw.city),code_postal:text(raw.postalCode),departement:text(raw.department),territoire:text(raw.territoire),
     latitude:Number(raw.latitude)||0,longitude:Number(raw.longitude)||0,website:text(raw.website),telephone:text(raw.phone),horaires:text(raw.horaires),instagram:text(raw.instagram) || text(raw.instagramUrl),facebook:text(raw.facebook) || text(raw.facebookUrl),
