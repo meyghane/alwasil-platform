@@ -74,8 +74,8 @@ export async function getRaw<T>(category: Category, subType: string, strict = fa
 }
 
 
-export async function getEvents() {
-  const rows = (await getRaw<Event>('event', 'event')).filter((event) => event.id !== 'ici-dj-lyss-2026');
+export async function getEvents(strict = false) {
+  const rows = (await getRaw<Event>('event', 'event', strict)).filter((event) => event.id !== 'ici-dj-lyss-2026');
   return rows;
 }
 export const getInstituts = () => getRaw<Institut>('institute', 'institut');
@@ -130,10 +130,10 @@ function officialInstagramUrl(value: unknown): string | undefined {
   } catch { return; }
 }
 
-export async function getCagnottes() {
+export async function getCagnottes(strict = false) {
   // A public fundraiser needs an explicit active state. Missing deadlines or
   // counters are not evidence that a campaign is still running.
-  const rows = await getRaw<Cagnotte>('solidarity', 'cagnotte');
+  const rows = await getRaw<Cagnotte>('solidarity', 'cagnotte', strict);
   return rows.filter((row) => row.isActive === true || row.campaignStatus === 'active')
     .map(row => ({ ...row, instagramUrl: officialInstagramUrl(row.instagramUrl) }));
 }

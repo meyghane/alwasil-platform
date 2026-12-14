@@ -1,4 +1,5 @@
 import 'server-only';
+import { emergencyListings, isCatalogQuotaError, lastPublishedListingPaths } from './emergency-catalog-dec14';
 
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '@/db';
@@ -221,8 +222,15 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
 
 export async function getPublicListingDetail(id: string): Promise<PublicListingDetail | null> {
   if (!PUBLIC_LISTING_UUID.test(id)) return null;
-  const [row] = await db.select(selectFields).from(items).where(and(composeScope(), eq(items.id, id))).limit(1);
-  return row ? project(row) : null;
+  try {
+    const [row] = await db.select(selectFields).from(items).where(and(composeScope(), eq(items.id, id))).limit(1);
+    return row ? project(row) : null;
+  } catch (error) {
+    if (!isCatalogQuotaError(error)) throw error;
+    const fallback = emergencyListings().find(row => row.id === id.toLowerCase());
+    if (!fallback) throw error;
+    return fallback;
+  }
 }
 
 async function listDetails(category?: ListingCategory): Promise<PublicListingDetail[]> {
@@ -240,5 +248,10 @@ export async function getPublicListingLinks(category: ListingCategory): Promise<
 }
 
 export async function getPublicListingSitemapEntries(): Promise<Array<{ url: string; lastModified?: Date }>> {
-  return (await listDetails()).map(({ path, updatedAt }) => ({ url: 'https://al-wasil.fr' + path, ...(updatedAt ? { lastModified: updatedAt } : {}) }));
+  try {
+    return (await listDetails()).map(({ path, updatedAt }) => ({ url: 'https://al-wasil.fr' + path, ...(updatedAt ? { lastModified: updatedAt } : {}) }));
+  } catch (error) {
+    if (!isCatalogQuotaError(error)) throw error;
+    return lastPublishedListingPaths().map(path => ({ url: 'https://al-wasil.fr' + path }));
+  }
 }
