@@ -74,8 +74,8 @@ export async function getRaw<T>(category: Category, subType: string, strict = fa
 }
 
 
-export async function getEvents() {
-  const rows = (await getRaw<Event>('event', 'event')).filter((event) => event.id !== 'ici-dj-lyss-2026');
+export async function getEvents(strict = false) {
+  const rows = (await getRaw<Event>('event', 'event', strict)).filter((event) => event.id !== 'ici-dj-lyss-2026');
   return rows;
 }
 export const getInstituts = () => getRaw<Institut>('institute', 'institut');

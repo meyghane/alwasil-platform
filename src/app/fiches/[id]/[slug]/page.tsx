@@ -6,7 +6,8 @@ import { BookOpen, CalendarDays, HeartHandshake, MapPin } from 'lucide-react';
 import styles from './listing.module.css';
 import { getPublicListingDetail } from '@/lib/public-listing-details';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
+export function generateStaticParams() { return []; }
 
 const origin = 'https://al-wasil.fr';
 const getDetail = cache(getPublicListingDetail);
