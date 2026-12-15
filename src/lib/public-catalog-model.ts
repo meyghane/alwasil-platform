@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Event, EventCategory } from '../data/events';
 import type { PublicListingDetail } from './public-listing-live';
 
@@ -75,15 +76,39 @@ export function hydrateListing(row: ListingWire): PublicListingDetail {
     lastVerifiedAt: row.lastVerifiedAt ? new Date(row.lastVerifiedAt) : null };
 }
 
-export async function loadPublishedCatalog(read: () => Promise<PublicCatalog>, seed: PublicCatalog | null, now = new Date()) {
-  // A successful refresh, even empty, is authoritative. Never restore withdrawn records.
+type PublishedHead = { version: 1; publishedAt: string; sha256: string };
+const maxSnapshotAgeMs = 21 * 86400_000;
+
+export function catalogHead(data: PublicCatalog): PublishedHead {
+  return { version: 1, publishedAt: data.publishedAt,
+    sha256: createHash('sha256').update(JSON.stringify(data)).digest('hex') };
+}
+
+function validAge(data: PublicCatalog, now: Date) {
+  const age = now.getTime() - Date.parse(data.publishedAt);
+  return data.version === 1 && Array.isArray(data.listings) && Array.isArray(data.events) &&
+    Number.isFinite(age) && age >= 0 && age <= maxSnapshotAgeMs;
+}
+
+export async function loadPublishedCatalog(
+  read: () => Promise<PublicCatalog>,
+  seed: PublicCatalog | null,
+  now = new Date(),
+  readPublishedHead?: () => Promise<PublishedHead | null>,
+) {
   try {
     const data = await read();
-    if (now.getTime() - Date.parse(data.publishedAt) > 21 * 86400_000) throw new Error('Public catalog refresh overdue');
+    if (!validAge(data, now)) throw new Error('Public catalog refresh invalid');
     return { ...usableCatalog(data, now), fallback: false };
   } catch (error) {
-    if (!seed || seed.version !== 1 || !Number.isFinite(Date.parse(seed.publishedAt)) || now.getTime() - Date.parse(seed.publishedAt) > 21 * 86400_000) throw error;
-    if (Date.parse(seed.publishedAt) > now.getTime()) throw error;
+    // A packaged seed is not proof that it is still the latest public revision.
+    // The head must come from an independent, current store, not this seed, a
+    // process-local variable, or the same volatile cache as the main read.
+    if (!seed || !validAge(seed, now) || !readPublishedHead) throw error;
+    const verifiedHead = await readPublishedHead().catch(() => null);
+    const seedHead = catalogHead(seed);
+    if (!verifiedHead || verifiedHead.version !== 1 || verifiedHead.publishedAt !== seedHead.publishedAt ||
+        verifiedHead.sha256 !== seedHead.sha256) throw error;
     return { ...usableCatalog(seed, now), fallback: true };
   }
 }

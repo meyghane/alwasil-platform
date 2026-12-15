@@ -10,16 +10,20 @@ secret, or dependency is required.
   The production build fails if no valid export can be produced; it does not
   replace a known-good deployment with an unusable one. Preview and ordinary
   local builds do not export production data. Never commit a filled seed file.
-- A cold cache and unavailable database use the packaged seed for up to 21
-  days. Missing addresses and links are not invented. A missing ID in the
+- A cold cache and unavailable database can use a seed aged up to 21 days
+  only if a current, independently stored published revision matches its digest.
+  The draft deliberately refuses the packaged seed until that adapter is wired
+  and verified. Do not generate the expected digest from the fallback itself. Missing addresses and links are not invented. A missing ID in the
   fallback is not treated as proof of deletion. Expired events are filtered
   again at request time, using the Paris calendar date.
 - Only data already intended for public display enters the seed, using a field
   allowlist. It must not include raw metadata, contact messages or admin data.
   Confirm no sensitive or token-bearing links are present before first release.
-- Check time-sensitive changes and withdrawals against the updated model. For
-  urgent corrections during an outage, do not rely on the seed: roll back or
-  publish a reviewed rejection rule before allowing the affected link to show.
+- Check time-sensitive changes and withdrawals against the updated model. A withdrawal must advance the publication revision as part of the same public
+  publication operation. Never roll back availability by serving an older
+  release with withdrawn records. Before connecting production, test that the
+  refresh also updates the durable public copy and compare the latest published
+  revision before promoting an older deployment.
 - Nearby points are optional; agenda results remain usable without them.
   Forms, admin tools, transaction flows and other listing cards are not moved
   to the copy and can still fail if their own database access is unavailable.

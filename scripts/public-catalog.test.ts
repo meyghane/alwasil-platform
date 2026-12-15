@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPublicCatalog, hydrateListing, loadPublishedCatalog } from '../src/lib/public-catalog-model.ts';
+import { buildPublicCatalog, catalogHead, hydrateListing, loadPublishedCatalog } from '../src/lib/public-catalog-model.ts';
 import type { PublicListingDetail } from '../src/lib/public-listing-live.ts';
 import type { Event } from '../src/data/events.ts';
 
@@ -22,7 +22,7 @@ const event = { id, title: 'Rendez-vous', date: '2026-12-16', format: 'presentie
 test('offline copy retains canonical URL and action, including after JSON round trip', async () => {
   const row = listing({ registration: 'https://organisateur.fr/inscription' });
   const seed = JSON.parse(JSON.stringify(buildPublicCatalog([row], [event as Event], now)));
-  const catalog = await loadPublishedCatalog(outage, seed, now);
+  const catalog = await loadPublishedCatalog(outage, seed, now, async () => catalogHead(seed));
   assert.equal(catalog.fallback, true);
   assert.equal(catalog.events[0].id, id);
   assert.equal(catalog.listings[0].path, row.path);
@@ -31,10 +31,11 @@ test('offline copy retains canonical URL and action, including after JSON round 
 });
 
 test('expired events are not revived; multiday events remain through their last day', async () => {
-  const results = await loadPublishedCatalog(outage, buildPublicCatalog([
+  const seed = buildPublicCatalog([
     listing({ date: '2026-12-14' }),
     listing({ date: '2026-12-14', endDate: '2026-12-15' }),
-  ], [{ ...event, date: '2026-12-14' } as Event], now), now);
+  ], [{ ...event, date: '2026-12-14' } as Event], now);
+  const results = await loadPublishedCatalog(outage, seed, now, async () => catalogHead(seed));
   assert.equal(results.events.length, 0);
   assert.equal(results.listings.length, 1);
   assert.equal(results.listings[0].endDate, '2026-12-15');
@@ -68,4 +69,27 @@ test('online events do not leak a physical address into the offline agenda', () 
   const snapshot = buildPublicCatalog([], [{ ...event, format: 'enligne', address: 'private', location: 'private' } as Event], now);
   assert.equal(snapshot.events[0].address, undefined);
   assert.equal(snapshot.events[0].location, '');
+});
+
+test('withdrawal then cache loss cannot revive the deployment copy', async () => {
+  const old = buildPublicCatalog([listing()], [event as Event], now);
+  const withdrawn = buildPublicCatalog([], [], now);
+  const current = async () => catalogHead(withdrawn);
+  await assert.rejects(loadPublishedCatalog(outage, old, now, current), /Neon unavailable/);
+  const result = await loadPublishedCatalog(outage, withdrawn, now, current);
+  assert.deepEqual(result.events, []);
+  assert.deepEqual(result.listings, []);
+});
+
+test('missing or unavailable published head fails closed on a cold cache', async () => {
+  const seed = buildPublicCatalog([listing()], [event as Event], now);
+  await assert.rejects(loadPublishedCatalog(outage, seed, now), /Neon unavailable/);
+  await assert.rejects(loadPublishedCatalog(outage, seed, now, async () => null), /Neon unavailable/);
+  await assert.rejects(loadPublishedCatalog(outage, seed, now, outage), /Neon unavailable/);
+});
+
+test('a same-timestamp edit also invalidates the old seed', async () => {
+  const seed = buildPublicCatalog([listing()], [event as Event], now);
+  const edited = buildPublicCatalog([listing({ title: 'Nouvelle version' })], [event as Event], now);
+  await assert.rejects(loadPublishedCatalog(outage, seed, now, async () => catalogHead(edited)), /Neon unavailable/);
 });
