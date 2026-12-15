@@ -6,6 +6,42 @@ export type EmergencySection = 'event' | 'solidarity' | 'library' | 'institute' 
 type Entry = { solidarityKind?: 'maraude' | 'visit' | 'action' | 'association'; kind?: EmergencySection; id: string; slug: string; title: string; city: string; department: string; description: string; address: string; location: string; organizer: string; source: string; registration: string; date: string; end: string; price: string; timeStart?: string; timeEnd?: string; actionLabel?: string; eventFormat?: 'presentiel' | 'enligne' | 'hybride' };
 const selection: Entry[] = [
   {
+    "kind": "solidarity",
+    "id": "e181130f-fc7f-4a8d-802a-e3ab57e8b71a",
+    "slug": "ummanite-urgence-gaza-3-eau-potable-pour-tous",
+    "title": "Eau potable à Gaza : collecte d’Ummanité",
+    "organizer": "Ummanité et Collectif HOPE",
+    "description": "Ummanité et le Collectif HOPE collectent des dons pour financer la livraison d’eau potable aux familles à Gaza. Le formulaire officiel HelloAsso permet de choisir un montant libre dès 1 €.",
+    "source": "https://www.helloasso.com/associations/ummanite/collectes/urgence-gaza-3-eau-potable-pour-tous",
+    "location": "Gaza, Palestine",
+    "actionLabel": "Voir la collecte officielle",
+    "city": "",
+    "department": "",
+    "address": "",
+    "date": "",
+    "end": "2026-12-31",
+    "price": "",
+    "registration": "https://www.helloasso.com/associations/ummanite/collectes/urgence-gaza-3-eau-potable-pour-tous"
+  },
+  {
+    "kind": "solidarity",
+    "id": "9671ec27-46e7-4683-a0a3-269b2d527e49",
+    "slug": "life-ong-grand-froid-repas-et-kits-d-hiver-en-france",
+    "title": "Grand Froid : repas et kits d’hiver en France",
+    "organizer": "LIFE ONG",
+    "description": "La campagne Grand Froid de LIFE soutient des maraudes, des repas chauds et des kits d’hiver pour des personnes en situation de précarité en France. La page officielle présente la campagne et comment y contribuer.",
+    "source": "https://life-ong.org/grand-froid",
+    "location": "France",
+    "actionLabel": "Voir la campagne officielle",
+    "city": "",
+    "department": "",
+    "address": "",
+    "date": "",
+    "end": "2026-12-31",
+    "price": "",
+    "registration": "https://life-ong.org/grand-froid"
+  },
+  {
     "kind": "event",
     "end": "2026-12-17",
     "actionLabel": "Voir les modalités de réservation",
