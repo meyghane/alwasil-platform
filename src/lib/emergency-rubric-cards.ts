@@ -67,6 +67,8 @@ export function emergencyEducationCards() {
 }
 
 const fundCategories: Record<string, CagnotteCategory> = {
+  'ummanite-urgence-gaza-3-eau-potable-pour-tous': 'palestine',
+  'life-ong-grand-froid-repas-et-kits-d-hiver-en-france': 'urgence',
   'soutenir-l-ecole-louqman-a-nanterre': 'education',
   'future-mosquee-de-pontault-combault-acquisition-du-terrain': 'mosquee',
   'construction-de-la-mosquee-de-tours-nord': 'mosquee',
@@ -84,7 +86,9 @@ export function emergencySolidarityCards() {
     const host = new URL(url).hostname;
     const platform = /(^|\.)helloasso\.com$/.test(host) ? 'helloasso' : /(^|\.)launchgood\.com$/.test(host) ? 'launchgood' : 'direct';
     return [{ id: row.id, title: row.title, organizer: row.organizer, platform, url,
-      description: row.description, category, currency: 'EUR', imageKeyword: 'solidarite',
+      description: row.description, category, currency: 'EUR',
+      country: row.slug === 'ummanite-urgence-gaza-3-eau-potable-pour-tous' ? 'Palestine' : undefined,
+      imageKeyword: 'solidarite',
       verified: true }];
   });
   const initiatives = rows.flatMap((row): Initiative[] => row.solidarityKind === 'maraude' || row.solidarityKind === 'action' ? [{
