@@ -33,18 +33,23 @@ export default function BeforeAfter() {
   return (
     <section className={styles.section} aria-labelledby="before-after-title">
       <div className={styles.inner}>
-        <h2 id="before-after-title">Avant / <mark>Avec Al-Wasil</mark></h2>
-        <p className={styles.intro}>Moins de temps à chercher. Plus de temps pour apprendre, se retrouver et s’entraider.</p>
+        <div className={styles.heading}>
+          <div>
+            <p className={styles.eyebrow}>LE QUOTIDIEN, SIMPLIFIÉ</p>
+            <h2 id="before-after-title">Avant / <mark>Avec Al-Wasil</mark></h2>
+          </div>
+          <p className={styles.intro}>Moins de temps à chercher. Plus de temps pour apprendre, se retrouver et s’entraider.</p>
+        </div>
         <div className={styles.board}>
           <div className={styles.head} aria-hidden="true">
-            <span>Avant Al-Wasil</span><span>Avec Al-Wasil</span>
+            <span>Dans la vraie vie</span><span>Avant</span><span>Avec Al-Wasil <ArrowUpRight size={17} /></span>
           </div>
-          {rows.map(({ label, icon: Icon, before, after, href, action }) => (
+          {rows.map(({ label, icon: Icon, before, after, href, action }, index) => (
             <article key={label} className={styles.row}>
-              <h3><Icon size={17} aria-hidden="true" />{label}</h3>
+              <h3><span className={styles.icon}><Icon size={19} aria-hidden="true" /></span>{label}<span className={styles.index} aria-hidden="true">0{index + 1}</span></h3>
               <dl className={styles.pair}>
                 <div className={styles.before}>
-                  <dt>Avant Al-Wasil</dt>
+                  <dt>Avant</dt>
                   <dd>{before}</dd>
                 </div>
                 <div className={styles.after}>

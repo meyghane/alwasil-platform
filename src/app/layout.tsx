@@ -51,6 +51,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
  <body>
  <Navigation />
  <main style={{ minHeight: 'calc(100vh - 4rem - 300px)' }}>
+ <aside aria-label="Maintenance du catalogue" data-aw-maintenance="catalogue" style={{ background: '#f0e9fa', borderBottom: '1px solid #e2d7f5', color: '#392266', padding: '.6rem 1rem' }}>
+  <p style={{ maxWidth: '74rem', margin: '0 auto', fontSize: '.84rem', lineHeight: 1.5 }}>
+   <strong>Catalogue en maintenance.</strong> Certaines fiches sont temporairement indisponibles. Reprise complète prévue à partir du 1er janvier.
+  </p>
+ </aside>
  {children}
  </main>
  <Footer />
