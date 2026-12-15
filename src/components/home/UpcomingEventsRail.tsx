@@ -13,6 +13,7 @@ export type UpcomingEventItem = {
   organizer: string;
   tag: string;
   category: EventCategory;
+  href?: string;
 };
 
 export default function UpcomingEventsRail({ events }: { events: UpcomingEventItem[] }) {
