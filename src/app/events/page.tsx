@@ -1,4 +1,4 @@
-import EmergencyCatalog from '@/components/EmergencyCatalog';
+import { emergencyAgendaCards } from '@/lib/emergency-rubric-cards';
 import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import { getNearbyLocations } from '@/lib/public-nearby';
 import { getEvents } from '@/lib/db-queries';
@@ -24,7 +24,8 @@ export const revalidate = 300;
 export default async function EventsPage() {
   try { return await liveEvents(); } catch (error) {
     if (!isCatalogQuotaError(error)) throw error;
-    return <EmergencyCatalog category="event" />;
+    const { events, detailLinks } = emergencyAgendaCards();
+    return <><p role="status" style={{ maxWidth: '75rem', margin: '1rem auto', padding: '.6rem 1rem', color: '#57534e' }}>Affichage temporaire : seules les fiches rétablies sont visibles. Certaines recherches et certains filtres peuvent donner des résultats incomplets.</p><EventsClient events={events} detailLinks={detailLinks} locations={{}} initialDay={parisDay(new Date())} /></>;
   }
 }
 
