@@ -1,4 +1,4 @@
-import EmergencyCatalog from '@/components/EmergencyCatalog';
+import { emergencyEducationCards } from '@/lib/emergency-rubric-cards';
 import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import { getNearbyLocations } from '@/lib/public-nearby';
 import { getPublicListingLinks } from '@/lib/public-listing-details';
@@ -19,7 +19,9 @@ export const dynamic = 'force-dynamic';
 export default async function EducationPage({ searchParams }: { searchParams: Promise<{ format?: string | string[] }> }) {
   try { return await livePage({ searchParams }); } catch (error) {
     if (!isCatalogQuotaError(error)) throw error;
-    return <EmergencyCatalog category="institute" />;
+    const { instituts, listingLinks } = emergencyEducationCards();
+    const initialDepartment = (await searchParams).format === 'en-ligne' ? '00' : 'Tout';
+    return <><p role="status" style={{ maxWidth: '75rem', margin: '1rem auto', padding: '.6rem 1rem', color: '#57534e' }}>Affichage temporaire : seules les fiches rétablies sont visibles. Certaines recherches et certains filtres peuvent donner des résultats incomplets.</p><EducationClient initialDepartment={initialDepartment} instituts={instituts} locations={{}} listingLinks={listingLinks} /></>;
   }
 }
 async function livePage({ searchParams }: { searchParams: Promise<{ format?: string | string[] }> }) {
