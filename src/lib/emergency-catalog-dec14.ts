@@ -1090,7 +1090,7 @@ const rubric = {
   mosque: ['/lieux-priere','Lieux de prière','Mosquée','Voir les cours'],
   pool: ['/piscines','Piscines','Piscine','Consulter le studio'],
 } as const;
-export function emergencyListings(category?: EmergencySection): PublicListingDetail[] {
+export function emergencyListings(category?: EmergencySection): (PublicListingDetail & Pick<Entry, 'solidarityKind'>)[] {
   return selection.filter(row => row.end >= parisDay() && (!category || category === section(row) || (category === 'institute' && section(row) === 'mosque'))).map(({date,end,kind,...row}) => {
     const key = kind ?? (date ? 'event' : 'solidarity');
     const [categoryPath, categoryLabel, categorySingular, actionLabel] = rubric[key];
