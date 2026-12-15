@@ -46,7 +46,7 @@ export default function BeforeAfter() {
           </div>
           {rows.map(({ label, icon: Icon, before, after, href, action }, index) => (
             <article key={label} className={styles.row}>
-              <h3><span className={styles.icon}><Icon size={19} aria-hidden="true" /></span>{label}<span className={styles.index} aria-hidden="true">0{index + 1}</span></h3>
+              <h3><span className={styles.icon}><Icon size={19} aria-hidden="true" /></span><span className={styles.rowTitle}><mark>{label}</mark></span><span className={styles.index} aria-hidden="true">0{index + 1}</span></h3>
               <dl className={styles.pair}>
                 <div className={styles.before}>
                   <dt>Avant</dt>
