@@ -32,6 +32,7 @@ type SolidarityClientProps = {
  associations: Association[];
  locations: NearbyLocations;
  listingLinks: Record<string, string>;
+ partialCatalogue?: boolean;
 };
 
 const ASSOCIATION_VISUALS = {
@@ -147,6 +148,7 @@ export default function SolidarityClient({
  associations,
  locations,
  listingLinks,
+ partialCatalogue = false,
 }: SolidarityClientProps) {
  const nearby = useNearby(locations);
  const listingTitle = (id: string, title: string) => listingLinks[id]
@@ -279,7 +281,7 @@ export default function SolidarityClient({
  }}
  >
  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
- {t.icon}{t.label}{t.count !== undefined ? ` (${t.count})` : ''}
+ {t.icon}{t.label}{!partialCatalogue && t.count !== undefined ? ` (${t.count})` : ''}
  </span>
  </button>
  ))}
@@ -298,6 +300,9 @@ export default function SolidarityClient({
  </div>
 
  {/* ─── CAGNOTTES ─── */}
+ {partialCatalogue && <p role="status" style={{ color: '#57534e', margin: '1rem 0' }}>{tab === 'voyages'
+   ? 'Les fiches de voyages humanitaires n’ont pas encore été rétablies.'
+   : 'Affichage temporaire : seules les fiches rétablies sont visibles dans cette rubrique.'}</p>}
  {tab === 'cagnottes' && (
  <>
  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '2rem' }}>
@@ -387,7 +392,7 @@ export default function SolidarityClient({
  {themeFilters}
  <div style={ACTION_GRID_STYLE}>
  {filteredActions.map(renderActionCard)}
- {filteredActions.length === 0 && <p>Aucune action solidaire ne correspond à la recherche.</p>}
+ {filteredActions.length === 0 && !partialCatalogue && <p>Aucune action solidaire ne correspond à la recherche.</p>}
  </div>
  </section>
  )}

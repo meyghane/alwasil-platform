@@ -25,8 +25,7 @@ export const dynamic = 'force-dynamic';
 export default async function SolidarityPage() {
   try { return await liveSolidarity(); } catch (error) {
     if (!isCatalogQuotaError(error)) throw error;
-    const { cagnottes, listingLinks } = emergencySolidarityCards();
-    return <><p role="status" style={{ maxWidth: '75rem', margin: '1rem auto', padding: '.6rem 1rem', color: '#57534e' }}>Affichage temporaire : seules les fiches rétablies sont visibles. Certaines recherches et certains filtres peuvent donner des résultats incomplets.</p><SolidarityClient cagnottes={cagnottes} initiatives={[]} visiteMalades={[]} voyagesHumanitaires={[]} associations={[]} locations={{}} listingLinks={listingLinks} /></>;
+    return <SolidarityClient {...emergencySolidarityCards()} voyagesHumanitaires={[]} locations={{}} partialCatalogue />;
   }
 }
 

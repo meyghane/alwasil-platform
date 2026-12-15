@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { Event, EventCategory } from '@/data/events';
 import type { Institut } from '@/data/institutes';
-import type { Cagnotte, CagnotteCategory } from '@/data/solidarity';
+import type { Cagnotte, CagnotteCategory, Initiative, Association, VisiteMalade } from '@/data/solidarity';
 import { emergencyListings } from './emergency-catalog-dec14';
 
 type Listings = ReturnType<typeof emergencyListings>;
@@ -87,5 +87,19 @@ export function emergencySolidarityCards() {
       description: row.description, category, currency: 'EUR', imageKeyword: 'solidarite',
       verified: true }];
   });
-  return { cagnottes, listingLinks: links(rows) };
+  const initiatives = rows.flatMap((row): Initiative[] => row.solidarityKind === 'maraude' || row.solidarityKind === 'action' ? [{
+    id: row.id, title: row.title, type: row.solidarityKind, organizer: row.organizer, city: row.city,
+    department: row.department, description: row.description, contactUrl: row.source,
+    imageKeyword: 'volunteer food distribution night', tags: [], recurring: row.solidarityKind === 'maraude',
+  }] : []);
+  const visiteMalades = rows.flatMap((row): VisiteMalade[] => row.solidarityKind === 'visit' ? [{
+    id: row.id, title: row.title, lieu: row.city ? 'Établissements du Val-de-Marne' : 'Selon la demande',
+    typeLieu: 'hopital', organizer: row.organizer, city: row.city, department: row.department,
+    description: row.description, contactUrl: row.source, tags: [], recurring: false,
+  }] : []);
+  const associations = rows.flatMap((row): Association[] => row.solidarityKind === 'association' ? [{
+    id: row.id, name: row.title, description: row.description, domaine: 'humanitaire',
+    url: row.source, national: true, logoEmoji: '', tags: [],
+  }] : []);
+  return { cagnottes, initiatives, visiteMalades, associations, listingLinks: links(rows) };
 }
