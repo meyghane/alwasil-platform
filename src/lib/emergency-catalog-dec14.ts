@@ -1405,7 +1405,7 @@ const selection: Entry[] = [
     "price": ""
   }
 ];
-const parisDay = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const parisDay = (now = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 
 export function isCatalogQuotaError(error: unknown): boolean {
   for (let cursor = error, depth = 0; cursor && depth < 5; depth++) {
@@ -1425,8 +1425,33 @@ const rubric = {
   mosque: ['/lieux-priere','Lieux de prière','Mosquée','Voir les cours'],
   pool: ['/piscines','Piscines','Piscine','Consulter le studio'],
 } as const;
-export function emergencyListings(category?: EmergencySection): (PublicListingDetail & Pick<Entry, 'solidarityKind'>)[] {
-  return selection.filter(row => row.end >= parisDay() && (!category || category === section(row) || (category === 'institute' && section(row) === 'mosque'))).map(({date,end,kind,...row}) => {
+const normalEmergencyEnd = '2026-12-31';
+const continuityLastDay = '2027-01-02';
+// Only already-public, revalidated permanent resources. Never apply to an event,
+// a current donation campaign, or an entry with its own earlier expiration.
+const continuityIds = new Set([
+  'ecd5e689-e6ba-4757-a2ad-e9b34b498b09',
+  '778b6502-d519-4634-9511-fca22b96a321',
+  'a0fb1e3a-ddd2-4319-b517-436934bfab1a',
+  'cedb146c-5242-433a-a33f-6e6a185069a2',
+  '06c190f8-efa7-4b19-bb03-09aa9622508f',
+  '3354417a-2e2b-4d6f-a21f-3d47e0d68c93',
+  'cab4557d-2f35-44cb-b7ca-843a79ce6011',
+]);
+
+function emergencyVisible(row: Entry, day: string): boolean {
+  if (row.end >= day) return true;
+  return day <= continuityLastDay
+    && row.end === normalEmergencyEnd
+    && !row.date
+    && continuityIds.has(row.id)
+    && (row.kind === 'mosque' || row.kind === 'library' || row.kind === 'institute'
+      || (row.kind === 'solidarity' && row.solidarityKind === 'action'));
+}
+
+export function emergencyListings(category?: EmergencySection, now = new Date()): (PublicListingDetail & Pick<Entry, 'solidarityKind'>)[] {
+  const day = parisDay(now);
+  return selection.filter(row => emergencyVisible(row, day) && (!category || category === section(row) || (category === 'institute' && section(row) === 'mosque'))).map(({date,end,kind,...row}) => {
     const key = kind ?? (date ? 'event' : 'solidarity');
     const [categoryPath, categoryLabel, categorySingular, actionLabel] = rubric[key];
     return { ...row, path: `/fiches/${row.id}/${row.slug}`, hours: '', timeStart: row.timeStart ?? '', timeEnd: row.timeEnd ?? '',
@@ -1446,9 +1471,17 @@ export function emergencyPools() {
     { title: 'Aqua Be Herblay', city: 'Herblay-sur-Seine', address: '1 allée des Bois Courlains, 95220 Herblay-sur-Seine', description, registration: 'https://aqua-be.com/nos-studios/studio-herblay/' },
   ];
 }
-export function lastPublishedListingPaths() {
+export function lastPublishedListingPaths(now = new Date()) {
   // Preserve already-public discovery URLs during the incident; this never restores their contents.
-  if (parisDay() >= '2027-01-03') return emergencyListings().map(row => row.path);
-  const expired = new Set(selection.filter(row => row.end < parisDay()).map(row => row.id));
-  return [...new Set([...previousPaths.filter(path => !expired.has(path.split('/')[2])), ...emergencyListings().map(row => row.path)])];
+  const day = parisDay(now);
+  const active = emergencyListings(undefined, now).map(row => row.path);
+  if (day > continuityLastDay) return active;
+  const expired = new Set(selection.filter(row => !emergencyVisible(row, day)).map(row => row.id));
+  const historic = previousPaths.filter(path => {
+    const id = path.split('/')[2];
+    // During the bridge, the live selection alone provides these canonical paths.
+    // An allowlisted ID removed from selection must not return through the old sitemap.
+    return !expired.has(id) && !(day > normalEmergencyEnd && continuityIds.has(id));
+  });
+  return [...new Set([...historic, ...active])];
 }
