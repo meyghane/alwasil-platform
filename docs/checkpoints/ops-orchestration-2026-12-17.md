@@ -1,0 +1,11 @@
+# OPS-ORCH-20261217 | Brain coordinator | configuration verified
+
+Root cause: the operations document returned 404 on main, while identical originals existed on refactor/catalog-neon-independence and growth/editorial-2026-12-17. Repository access and README on main succeeded. No evidence of deleted documents.
+
+Changes: stable documentation ref ops/brain-orchestration; verified base main fe7505354dfcc3bb73745047b07cf120f187343f. Original operations restored e5900e84a36085a856dc1cc8291740da703de5c9, mobile gates 6ecc445d85677cbab312cbd350737097a47ae2f8, deterministic roadmap cdfb76fa3f5585f1b886b48e2ae50bf2c6d3cab2, dispatch index 619c1d4ec4c87d68849e51ee39fa1c85822948a0. Immutable fallback is the last of these commits. Mosque handoff branch research/mosques checkpoint 24a7038d2aaf2f68b507fe95642152ea38af40a1.
+
+Verification: re-read all four documents on branch and on immutable fallback; three originals matched their source blob SHAs, index matched written content, fallback blobs matched branch blobs. Re-read mosque checkpoint. Comparison against main confirmed only four added documentation files on ops branch and one checkpoint on mosque branch before this receipt, no application changes. Independently re-read all three saved automation prompts after updating them; exact expected prompts, unchanged schedules, enabled flags confirmed. No application/integration tests or fresh scheduled execution performed.
+
+Cursor: configuration repair complete, runtime monitoring pending. At next triggers each lane should read the explicit documentation ref and its latest registered checkpoint, perform ready work and write verified evidence. Technical lane resumes REC-EXPORT-02 and checks editorial handoffs; mosque lane reads its recovery checkpoint and verifies the Sheet; growth lane resumes from its latest verified checkpoint. No production merge or deployment initiated; no new paid service or spending approved. Keep operational docs branch available, retain prior checkpoints. Only technical lane integrates tested changes.
+
+Next action: verify actual subsequent scheduled run receipts and investigate only genuinely new blockers. Do not mark the larger Brain ledger, complete catalogue recovery, or integration of candidates as complete.
