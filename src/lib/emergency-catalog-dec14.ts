@@ -1417,6 +1417,10 @@ export function isCatalogQuotaError(error: unknown): boolean {
 }
 
 const section = (row: Entry): EmergencySection => row.kind ?? (row.date ? 'event' : 'solidarity');
+// Undated mosque records describe permanent places, not dated events.
+// Their review deadline must not remove the listing during catalogue recovery.
+const isActive = (row: Entry, day: string): boolean =>
+  (section(row) === 'mosque' && !row.date) || row.end >= day;
 const rubric = {
   event: ['/events','Événements','Événement','Programme et inscription'],
   solidarity: ['/solidarity','Solidarité','Cagnotte','Voir la collecte officielle'],
@@ -1426,7 +1430,7 @@ const rubric = {
   pool: ['/piscines','Piscines','Piscine','Consulter le studio'],
 } as const;
 export function emergencyListings(category?: EmergencySection): (PublicListingDetail & Pick<Entry, 'solidarityKind'>)[] {
-  return selection.filter(row => row.end >= parisDay() && (!category || category === section(row) || (category === 'institute' && section(row) === 'mosque'))).map(({date,end,kind,...row}) => {
+  return selection.filter(row => isActive(row, parisDay()) && (!category || category === section(row) || (category === 'institute' && section(row) === 'mosque'))).map(({date,end,kind,...row}) => {
     const key = kind ?? (date ? 'event' : 'solidarity');
     const [categoryPath, categoryLabel, categorySingular, actionLabel] = rubric[key];
     return { ...row, path: `/fiches/${row.id}/${row.slug}`, hours: '', timeStart: row.timeStart ?? '', timeEnd: row.timeEnd ?? '',
@@ -1449,6 +1453,6 @@ export function emergencyPools() {
 export function lastPublishedListingPaths() {
   // Preserve already-public discovery URLs during the incident; this never restores their contents.
   // Retire this fallback only after the replacement catalogue has been validated.
-  const expired = new Set(selection.filter(row => row.end < parisDay()).map(row => row.id));
+  const expired = new Set(selection.filter(row => !isActive(row, parisDay())).map(row => row.id));
   return [...new Set([...previousPaths.filter(path => !expired.has(path.split('/')[2])), ...emergencyListings().map(row => row.path)])];
 }
