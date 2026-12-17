@@ -19,14 +19,16 @@ export function reconcile(paths, entries) {
     if (byId.has(id)) throw new Error('Duplicate recovery ID');
     byId.set(id, path);
   }
+  const historicalIds = new Set(historical.values());
   const matched = [...historical].filter(([, id]) => byId.has(id));
   return {
     historicalPaths: historical.size,
     recoveryEntries: byId.size,
     matchedById: matched.length,
     exactPaths: matched.filter(([path,id]) => byId.get(id) === path).length,
+    renamedPaths: matched.filter(([path,id]) => byId.get(id) !== path).map(([path,id]) => ({ historicalPath: path, recoveryPath: byId.get(id) })),
     missingPaths: [...historical].filter(([,id]) => !byId.has(id)).map(([path]) => path),
-    newRecoveryPaths: [...byId].filter(([id]) => ![...historical.values()].includes(id)).map(([,path]) => path),
+    newRecoveryPaths: [...byId].filter(([id]) => !historicalIds.has(id)).map(([,path]) => path),
   };
 }
 export function readRecoveryEntries(source) {
