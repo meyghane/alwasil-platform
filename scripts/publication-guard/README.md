@@ -10,4 +10,10 @@
 
 Tests locaux : `node --test scripts/publication-guard/preflight.test.mjs`
 
-Le prototype traite les événements horodatés. Les annonces où seule la date est connue doivent conserver cette précision dans un adaptateur dédié, pas recevoir une heure inventée.
+
+
+### Dates et reçu de publication
+
+- Un horaire précis doit indiquer son décalage. Un horaire se terminant par `Z` désigne un instant UTC. Une heure avec décalage numérique et `timeZone` affirme aussi l'heure locale du lieu, qui est vérifiée. Une heure locale inexistante est refusée. Lors d'un retour à l'heure d'hiver, le décalage annoncé distingue les deux occurrences.
+- Sans heure confirmée, utiliser une date civile `YYYY-MM-DD` et le fuseau IANA du lieu. Un événement peut préciser `prayer: 'isha'` (ou fajr, dhuhr, asr, maghrib), sans heure de début inventée. L'expiration d'une date civile commence après son dernier jour local. Une fiche dont l'heure devient connue est signalée comme doublon possible si son identité et son jour correspondent.
+- Avant de produire `contentHash`, l'adaptateur doit appeler `hashPublicationPayload(row, fields)` avec les champs JSON éditoriaux projetés, sans recopier les horaires ni leur format d'affichage dans `fields`. Le début, la fin et les champs JSON ordonnés alimentent le reçu canonique. Ne pas brancher ce reçu sur un ancien stockage sans migration : cette version n'a encore aucun reçu en production.

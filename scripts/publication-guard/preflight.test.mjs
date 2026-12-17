@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planPublication, verifyPublication } from './preflight.mjs';
+import { planPublication, verifyPublication, hashPublicationPayload } from './preflight.mjs';
 
 const id = '07000000-0000-4000-8000-000000000001';
 const other = '07000000-0000-4000-8000-000000000002';
@@ -43,7 +43,7 @@ test('a conflicting official source or expired event never reaches ready', () =>
   assert.equal(plan({ startsAt:'2026-12-16T10:00:00Z', endsAt:'2026-12-16T12:00:00Z' }).reason,'expired');
 });
 test('an event without a verified hour never gets a guessed identity', () => {
-  assert.equal(plan({startsAt:'2026-12-20'}).reason,'identity-incomplete');
+  assert.equal(plan({startsAt:'2026-12-20'}).reason,'invalid-date');
   assert.equal(plan({startsAt:'2026-12-16T10:00:00Z',endsAt:undefined}).reason,'expired');
 });
 test('the same applied mutation is a no-op, not a second write', () => {
@@ -65,4 +65,51 @@ test('published only after three matching public surfaces', () => {
   assert.equal(verifyPublication({id,expectedVersion:'v8',probes:{...probes,detail:{...probes.detail,status:500}}}),false);
   assert.equal(verifyPublication({id,expectedVersion:'v8',probes:{...probes,sitemap:{...probes.sitemap,paths:[canonicalPath,canonicalPath]}}}),false);
   assert.equal(verifyPublication({id,expectedVersion:'v8',probes:{...probes,listing:{...probes.listing,version:'v7'}}}),false);
+});
+
+test('invalid calendar input is not normalised to a different day',()=>{
+  assert.equal(plan({startsAt:'2027-02-29T10:00:00+01:00',endsAt:undefined}).reason,'invalid-date');
+  assert.equal(plan({startsAt:'2028-02-29T10:00:00+01:00',endsAt:undefined}).reason,'create-once');
+  assert.equal(plan({startsAt:'2027-02-28T24:00:00+01:00',endsAt:undefined}).reason,'invalid-date');
+});
+test('a Paris gap is rejected but a UTC instant remains valid',()=>{
+  const move = {timeZone:'Europe/Paris',endsAt:undefined};
+  assert.equal(plan({...move,startsAt:'2027-03-28T02:30:00+01:00'}).reason,'invalid-date');
+  assert.equal(plan({...move,startsAt:'2027-03-28T01:30:00Z'}).reason,'create-once');
+});
+test('the explicit fall-back offsets distinguish the two Paris occurrences',()=>{
+  const timed = {timeZone:'Europe/Paris',endsAt:undefined};
+  const first = plan({...timed,startsAt:'2027-10-31T02:30:00+02:00'});
+  const later = plan({...timed,startsAt:'2027-10-31T02:30:00+01:00'});
+  assert.equal(first.state,'ready');
+  assert.equal(later.state,'ready');
+  assert.notEqual(first.fingerprint,later.fingerprint);
+  assert.equal(plan({...timed,startsAt:'2027-10-31T02:30:00'}).reason,'invalid-date');
+});
+test('equivalent start, end and payload forms replay the same receipt',()=>{
+  const local = {...req,timeZone:'Europe/Paris'};
+  const utc = {...local,startsAt:'2026-12-20T13:00:00Z',endsAt:'2026-12-20T15:00:00Z'};
+  const localHash = hashPublicationPayload(local,{fee:12,info:{b:true,a:null}});
+  const utcHash = hashPublicationPayload(utc,{info:{a:null,b:true},fee:12});
+  assert.equal(localHash,utcHash);
+  assert.notEqual(localHash,hashPublicationPayload(utc,{fee:13,info:{a:null,b:true}}));
+  assert.equal(hashPublicationPayload(utc,{startsAt:utc.startsAt}),null);
+  const receipt = { environment:'preview',requestId:req.requestId,
+    fingerprint:plan({...local,contentHash:localHash}).fingerprint };
+  assert.equal(plan({...utc,contentHash:utcHash},{},[receipt]).reason,'already-applied');
+});
+test('date-only Omra and prayer-relative events keep their precision',()=>{
+  const omra={category:'omra',startsAt:'2027-02-07',endsAt:'2027-02-16',timeZone:'Asia/Riyadh'};
+  assert.equal(plan(omra).reason,'create-once');
+  assert.equal(plan({...omra,startsAt:'2027-02-29'}).reason,'invalid-date');
+  const relative={startsAt:'2026-12-17',endsAt:undefined,timeZone:'Europe/Paris',prayer:'isha'};
+  assert.equal(plan(relative).reason,'create-once');
+  assert.equal(plan({...relative,startsAt:'2026-12-16'}).reason,'expired');
+  assert.equal(plan({...relative,timeZone:'not-a-zone'}).reason,'invalid-date');
+});
+test('a same-day listing without an hour is flagged when the exact hour becomes known',()=>{
+  const existing = {...old,startsAt:'2026-12-20',endsAt:undefined,timeZone:'Europe/Paris'};
+  assert.equal(plan({sourceKey:'new.example:1'}, {records:[existing]}).reason,'possible-duplicate');
+  assert.equal(plan({sourceKey:'new.example:1',startsAt:'2026-12-21T13:00:00Z',
+    endsAt:'2026-12-21T15:00:00Z'}, {records:[existing]}).reason,'create-once');
 });
