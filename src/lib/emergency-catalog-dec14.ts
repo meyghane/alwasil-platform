@@ -1,10 +1,31 @@
-// Temporary selection: previously public records revalidated on 2026-12-14.
+// Temporary selection: revalidated public records and verified urgent additions during the catalogue incident.
 import type { PublicListingDetail } from './public-listing-details';
 import previousPaths from '../data/emergency-sitemap-dec14.json';
 
 export type EmergencySection = 'event' | 'solidarity' | 'library' | 'institute' | 'mosque' | 'pool';
 type Entry = { solidarityKind?: 'maraude' | 'visit' | 'action' | 'association'; kind?: EmergencySection; id: string; slug: string; title: string; city: string; department: string; description: string; address: string; location: string; organizer: string; source: string; registration: string; date: string; end: string; price: string; timeStart?: string; timeEnd?: string; actionLabel?: string; eventFormat?: 'presentiel' | 'enligne' | 'hybride' };
 const selection: Entry[] = [
+  {
+    "kind": "event",
+    "id": "83ae5444-32b2-4bf7-8b5c-b1c5216e6c27",
+    "slug": "stage-d-initiation-a-la-lecture-du-coran-massy",
+    "title": "Stage d’initiation à la lecture du Coran",
+    "city": "Massy",
+    "department": "91",
+    "description": "Dix séances pour débutants, du 19 au 30 décembre 2026 (sauf les 25 et 26 décembre), pour apprendre les lettres arabes, les voyelles et les bases de la lecture à travers des exercices.",
+    "address": "123 avenue de Paris, 91300 Massy",
+    "location": "Mosquée de Massy",
+    "organizer": "Conseil des musulmans à Massy",
+    "source": "https://www.helloasso.com/associations/conseil-des-musulmans-a-massy/evenements/apprendre-l-arabe",
+    "registration": "https://www.helloasso.com/associations/conseil-des-musulmans-a-massy/evenements/apprendre-l-arabe",
+    "date": "2026-12-19",
+    "end": "2026-12-30",
+    "price": "30 €",
+    "timeStart": "10h00",
+    "timeEnd": "12h30",
+    "actionLabel": "Consulter la billetterie officielle",
+    "eventFormat": "presentiel"
+  },
   {
     "kind": "solidarity",
     "solidarityKind": "action",
