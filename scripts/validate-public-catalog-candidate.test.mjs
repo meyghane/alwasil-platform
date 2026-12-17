@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateCandidate } from './validate-public-catalog-candidate.mjs';
+const row = {id:'a',category:'mosque',title:'Fixture'};
+const wrap = items => ({schemaVersion:1,count:items.length,items});
+test('accepts a valid candidate',()=>assert.equal(validateCandidate(wrap([row])),1));
+test('rejects empty or unexpectedly small candidate',()=>{assert.throws(()=>validateCandidate(wrap([])));assert.throws(()=>validateCandidate(wrap([row]),2));});
+test('rejects duplicate IDs',()=>assert.throws(()=>validateCandidate(wrap([row,row]))));
+test('rejects unapproved fields and jobs',()=>{assert.throws(()=>validateCandidate(wrap([{...row,metadata:{}}])));assert.throws(()=>validateCandidate(wrap([{...row,category:'job'}])));});
+test('rejects invalid titles and envelope',()=>{assert.throws(()=>validateCandidate(wrap([{...row,title:' '}])));assert.throws(()=>validateCandidate({...wrap([row]),count:2}));});
