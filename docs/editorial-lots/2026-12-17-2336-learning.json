@@ -1,0 +1,53 @@
+{
+  "task": "GROW-LEARN-20261217-05",
+  "status": "review",
+  "checkedAt": "2026-12-17",
+  "candidates": [
+    {
+      "title": "Stage d’initiation à la lecture du Coran",
+      "organizer": "Conseil des musulmans à Massy",
+      "city": "Massy",
+      "address": "123 avenue de Paris, 91300 Massy",
+      "startDate": "2026-12-19",
+      "endDate": "2026-12-30",
+      "excludedDates": [
+        "2026-12-25",
+        "2026-12-26"
+      ],
+      "timeStart": "10:00",
+      "timeEnd": "12:30",
+      "price": 30,
+      "currency": "EUR",
+      "description": "Dix séances intensives pour débutants : lettres arabes, voyelles et exercices de lecture.",
+      "source": "https://www.helloasso.com/associations/conseil-des-musulmans-a-massy/evenements/apprendre-l-arabe",
+      "registration": "https://www.helloasso.com/associations/conseil-des-musulmans-a-massy/evenements/apprendre-l-arabe",
+      "status": "review",
+      "note": "Urgent. Ne pas afficher un nombre de places non actualisé. Déduplication titre/source ciblée Neon négative, vérifier variantes et catalogue historique avant insertion."
+    },
+    {
+      "title": "Session semestrielle 2027 pour adultes débutants",
+      "organizer": "ELA Tarbiyah",
+      "startDate": "2027-01-10",
+      "registrationLastSession": "2026-12-19",
+      "registrationHours": "08:30–12:30",
+      "price": 190,
+      "currency": "EUR",
+      "source": "https://elatarbiyah.fr/inscription/",
+      "status": "needs_enrichment",
+      "note": "Vérifier adresse, matière exacte, fiche existante et disponibilité avant publication. Ne pas créer un événement récurrent fictif."
+    }
+  ],
+  "quality": [
+    {
+      "id": "6ce241cb-688c-431f-8fb0-c07ad5e41864",
+      "title": "Librairie Le Savoir",
+      "status": "no_change",
+      "sources": [
+        "https://www.librairie-le-savoir.com/",
+        "https://www.librairie-le-savoir.com/contactez-nous",
+        "https://www.librairie-le-savoir.com/faq"
+      ],
+      "note": "Adresse, retrait gratuit et livraison déjà présents dans Neon et annuaire public. Ne pas réintroduire ancienne adresse rue de Paris. Pas de changement SEO sans valeur ajoutée."
+    }
+  ]
+}
