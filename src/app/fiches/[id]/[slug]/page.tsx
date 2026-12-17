@@ -4,7 +4,10 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
 import { BookOpen, CalendarDays, HeartHandshake, MapPin } from 'lucide-react';
 import styles from './listing.module.css';
-import { getPublicListingDetail } from '@/lib/public-listing-details';
+import { getPublicListingDetail, getPublicLearningSessions } from '@/lib/public-listing-details';
+
+import LearningSessions from '@/components/LearningSessions';
+import { parisDay } from '@/app/events/agendaDates';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,6 +90,10 @@ export default async function ListingPage({ params }: Props) {
   const listing = await getDetail(id);
   if (!listing) notFound();
   if (id !== listing.id || slug !== listing.slug) permanentRedirect(listing.path);
+  const [organizer, sessions] = await Promise.all([
+    listing.organizerId ? getDetail(listing.organizerId).catch(() => null) : Promise.resolve(null),
+    listing.category === 'institute' ? getPublicLearningSessions(listing.id).catch(() => []) : Promise.resolve([]),
+  ]);
   const breadcrumbs = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -127,10 +134,11 @@ export default async function ListingPage({ params }: Props) {
         <dl className={styles.details}>
           {listing.destination && <div><dt><strong>Destination</strong></dt><dd style={{ margin: 0 }}>{listing.destination}</dd></div>}
           {listing.date && <div><dt><strong>Date</strong></dt><dd style={{ margin: 0 }}><time dateTime={listing.date}>{calendarDate(listing.date)}</time>{listing.endDate && listing.endDate !== listing.date ? <> au <time dateTime={listing.endDate}>{calendarDate(listing.endDate)}</time></> : null}</dd></div>}
+          {listing.registrationDeadline && <div><dt><strong>Dernière permanence d’inscription annoncée</strong></dt><dd style={{ margin: 0 }}><time dateTime={listing.registrationDeadline}>{calendarDate(listing.registrationDeadline)}</time></dd></div>}
           {listing.timeStart && <div><dt><strong>Horaire</strong></dt><dd style={{ margin: 0 }}>{listing.timeStart}{listing.timeEnd ? ' à ' + listing.timeEnd : ''}</dd></div>}
           {listing.location && <div><dt><strong>Lieu</strong></dt><dd style={{ margin: 0 }}>{listing.location}</dd></div>}
           {listing.address && <div><dt><strong>Adresse</strong></dt><dd style={{ margin: 0 }}>{listing.address}</dd></div>}
-          {listing.organizer && <div><dt><strong>Organisation</strong></dt><dd style={{ margin: 0 }}>{listing.organizer}</dd></div>}
+          {listing.organizer && <div><dt><strong>Organisation</strong></dt><dd style={{ margin: 0 }}>{organizer?.category === 'institute' ? <Link href={organizer.path}>{listing.organizer}</Link> : listing.organizer}</dd></div>}
           {listing.hours && <div><dt><strong>Horaires annoncés</strong></dt><dd style={{ margin: 0, whiteSpace: 'pre-line' }}>{listing.hours}</dd></div>}
           {listing.price && <div><dt><strong>Tarif annoncé</strong></dt><dd style={{ margin: 0 }}>{listing.price}</dd></div>}
         </dl></>}
@@ -143,6 +151,7 @@ export default async function ListingPage({ params }: Props) {
           </dl>
           {education.courseDetails.length > 0 && <ul style={{ lineHeight: 1.65 }}>{education.courseDetails.map(detail => <li key={detail}>{detail}</li>)}</ul>}
         </section>}
+        <LearningSessions sessions={sessions} today={parisDay(new Date())} title="Prochaines formations de cet organisme" />
         {fundraiser && formatMoney && <section aria-label="Suivi de la collecte">
           <h2>Suivi de la collecte</h2>
           <p>{fundraiser.raised !== undefined && <>Collectés : <strong>{formatMoney.format(fundraiser.raised)}</strong>. </>}{fundraiser.goal !== undefined && <>Objectif : <strong>{formatMoney.format(fundraiser.goal)}</strong>.</>}</p>
@@ -159,6 +168,7 @@ export default async function ListingPage({ params }: Props) {
         </ul>
         {listing.lastVerifiedAt && <p className={styles.note}>Informations vérifiées le <time dateTime={listing.lastVerifiedAt.toISOString()}>{dateFormat.format(listing.lastVerifiedAt)}</time>.</p>}
         <p className={styles.note}>{listing.category === 'solidarity' ? 'Vérifie les informations auprès de l’organisme avant de participer ou de faire un don.' : education ? 'Vérifie les cours, les horaires et les inscriptions auprès de l’organisme avant de te déplacer.' : <>Vérifie les informations auprès {listing.category === 'event' ? 'de l’organisateur' : 'de la librairie'} avant de te déplacer.</>} <Link href={'/contact?type=correction&page=' + encodeURIComponent(listing.categoryLabel) + '&element=' + encodeURIComponent(listing.title)}>Signaler une correction</Link>.</p>
+        {listing.eventCategory === 'cours' && <p><Link href="/education" style={{ color: '#543398', fontWeight: 700 }}>Voir les autres formations dans Apprentissage</Link></p>}
         <Link className={styles.back} href={listing.categoryPath}>Retour à la rubrique {listing.categoryLabel.toLocaleLowerCase('fr')}</Link>
         </div>
       </article>

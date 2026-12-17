@@ -11,6 +11,7 @@ const links = (rows: Listings) => Object.fromEntries(rows.map(row => [row.id, ro
 // Adapt only the approved public emergency selection to the normal presentation.
 // Don't use the old seed data, invent missing values, or vary the canonical URLs.
 const eventCategories: Record<string, EventCategory> = {
+  'session-semestrielle-2027-pour-adultes-debutants-bobigny': 'cours',
   'stage-d-initiation-a-la-lecture-du-coran-massy': 'cours',
   'vive-la-langue-arabe-conference-et-initiation-a-tourcoing': 'conference',
   'assise-entre-femmes-a-la-mosquee-de-massy': 'conference',
@@ -40,6 +41,7 @@ export function emergencyAgendaCards() {
 }
 
 const courses: Record<string, Institut['courses']> = {
+  'ela-tarbiyah-bobigny': ['arabe', 'coran', 'tajwid'],
   'mosquee-de-massy': ['arabe'],
   'mosquee-as-salam-de-toulouse': ['arabe', 'coran'],
   'institut-clemence-cursus-soukoun-mosquee-de-woippy': ['sciences-islamiques'],

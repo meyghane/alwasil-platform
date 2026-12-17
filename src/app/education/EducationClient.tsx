@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
  Search, MapPin, Star, BookOpen, Building2, CheckCircle, ExternalLink,
@@ -16,7 +16,7 @@ import cardStyles from './EducationClient.module.css';
 import PageHeader from '@/components/PageHeader';
 
 type EducationClientProps = {
- initialDepartment?: 'Tout' | '00'; instituts: Institut[]; locations: NearbyLocations; listingLinks: Record<string, string> };
+ initialDepartment?: 'Tout' | '00'; instituts: Institut[]; locations: NearbyLocations; listingLinks: Record<string, string>; learning?: ReactNode };
 const normalizeSearch = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr').trim();
 
 const FORMAT_LABELS = {
@@ -65,7 +65,7 @@ function forDirectory(inst: Institut): Institut {
  };
 }
 
-export default function EducationClient({ instituts: imported, locations, listingLinks, initialDepartment = 'Tout' }: EducationClientProps) {
+export default function EducationClient({ instituts: imported, locations, listingLinks, learning, initialDepartment = 'Tout' }: EducationClientProps) {
  const instituts = useMemo(() => imported.map(forDirectory), [imported]);
  const nearby = useNearby(locations);
  const [commune, setCommune] = useState<CommuneOption | null>(null);
@@ -116,6 +116,8 @@ export default function EducationClient({ instituts: imported, locations, listin
  </div>
  <small style={{ display: 'block', marginTop: '0.5rem', color: '#57534e' }}>Consultez les sites des organismes pour confirmer dates, inscriptions, formats et places disponibles.</small>
  </div>
+
+ {learning}
 
  {/* Search & Filters */}
  <div style={{ 
