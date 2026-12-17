@@ -1,0 +1,4 @@
+# Recovery checkpoint 2026-12-17
+Read branch source and executed the unmodified reconciliation and parsing function bodies from scripts/audit-catalog-recovery.mjs in an isolated JavaScript runtime against the two actual repository recovery files. CLI filesystem entrypoint and full application build not executed.
+Results: 694 historical paths; 74 emergency entries; 64 matching IDs and exact paths; 630 historical paths absent from this emergency selection; 10 emergency entries outside historical inventory. Validation did not throw. These are not confirmed missing production records or proof of current eligibility. Do not publish this partial selection as complete.
+Next: locate authoritative export or independent backup, reconcile IDs and canonical paths with explicit expiration/exclusion decisions; preserve historical sitemap coverage pending verification. No production changes, no Neon queries, no private data published.
