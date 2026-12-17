@@ -28,5 +28,13 @@
       "path": "/api/cron/telegram-updates",
       "schedule": "0 20 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "ops/brain-orchestration": false,
+      "research/mosques": false,
+      "growth/editorial-2026-12-17": false,
+      "refactor/catalog-neon-independence": false
+    }
+  }
 }
