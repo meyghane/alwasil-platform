@@ -1,7 +1,7 @@
 {
   "task": "GROW-LEARN-20261217-05",
   "status": "review",
-  "checkedAt": "2026-12-17",
+  "checkedAt": "2026-12-18",
   "candidates": [
     {
       "title": "Stage d’initiation à la lecture du Coran",
@@ -21,8 +21,9 @@
       "description": "Dix séances intensives pour débutants : lettres arabes, voyelles et exercices de lecture.",
       "source": "https://www.helloasso.com/associations/conseil-des-musulmans-a-massy/evenements/apprendre-l-arabe",
       "registration": "https://www.helloasso.com/associations/conseil-des-musulmans-a-massy/evenements/apprendre-l-arabe",
-      "status": "review",
-      "note": "Urgent. Ne pas afficher un nombre de places non actualisé. Déduplication titre/source ciblée Neon négative, vérifier variantes et catalogue historique avant insertion."
+      "status": "approved_in_database_public_unverified",
+      "note": "Source officielle revalidée le 18 décembre, billetterie active. ID approuvé retrouvé par source exacte. Ne pas réinsérer. Agenda public en maintenance, stage absent du rendu consulté; URL directe non vérifiable. Priorité technique avant le 19 décembre.",
+      "id": "83ae5444-32b2-4bf7-8b5c-b1c5216e6c27"
     },
     {
       "title": "Session semestrielle 2027 pour adultes débutants",
@@ -33,8 +34,15 @@
       "price": 190,
       "currency": "EUR",
       "source": "https://elatarbiyah.fr/inscription/",
-      "status": "needs_enrichment",
-      "note": "Vérifier adresse, matière exacte, fiche existante et disponibilité avant publication. Ne pas créer un événement récurrent fictif."
+      "status": "review",
+      "note": "Adresse officielle confirmée; inscription adultes débutants le 19 décembre 08:30 à 12:30, cours le dimanche à partir du 10 janvier, femmes 14:30 à 17:30, hommes 15:00 à 18:00. Matière précise non confirmée: ne pas attribuer de programme spécifique. Aucun résultat Neon par nom/domaine. Vérifier historique avant insertion; ne pas inventer date de fin. Fiche organisateur permanente et session datée unique, affichage apprentissage et agenda si supporté.",
+      "city": "Bobigny",
+      "address": "8 rue René Goscinny, 93000 Bobigny",
+      "sources": [
+        "https://elatarbiyah.fr/inscription/",
+        "https://elatarbiyah.fr/contact/",
+        "https://elatarbiyah.fr/cours-adulte/"
+      ]
     }
   ],
   "quality": [
