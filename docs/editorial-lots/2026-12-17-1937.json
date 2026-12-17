@@ -1,23 +1,7 @@
 {
   "task": "GROW-EVT-20261217-01",
   "status": "review",
-  "candidates": [
-    {
-      "title": "L’islam et les musulmans : doctrines, écoles et tendances actuelles",
-      "start": "2027-01-07T18:00:00+01:00",
-      "end": "2027-01-07T19:30:00+01:00",
-      "organizer": "Institut Catholique de Paris / ISTR",
-      "city": "Paris",
-      "address": "21 rue d’Assas, 75006 Paris",
-      "format": "Présentiel et en ligne",
-      "category": "Conférence",
-      "description": "Rencontre universitaire avec Michel Younès sur les traditions musulmanes, les débats autour du Coran et la transmission religieuse.",
-      "source": "https://www.icp.fr/a-propos-de-licp/agenda/comprendre-lislam-dans-sa-diversite-deux-conferences-de-listr",
-      "registration": "https://www.billetweb.fr/istr-conf",
-      "price": null,
-      "review": "Vérifier doublon dans catalogue complet, pertinence éditoriale et tarif avant publication."
-    }
-  ],
+  "candidates": [],
   "quality": [
     {
       "title": "Conférence : La langue arabe en Europe",
@@ -34,6 +18,24 @@
       "issue": "Description 15 EUR ou 10 EUR solidaire; badge 30 EUR par personne",
       "source": "https://al-wasil.fr/events",
       "action": "Vérifier formulaire officiel et champ prix avant correction; ne pas choisir arbitrairement."
+    }
+  ],
+  "candidatesRejected": [
+    {
+      "title": "L’islam et les musulmans : doctrines, écoles et tendances actuelles",
+      "start": "2027-01-07T18:00:00+01:00",
+      "end": "2027-01-07T19:30:00+01:00",
+      "organizer": "Institut Catholique de Paris / ISTR",
+      "city": "Paris",
+      "address": "21 rue d’Assas, 75006 Paris",
+      "format": "Présentiel et en ligne",
+      "category": "Conférence",
+      "description": "Rencontre universitaire avec Michel Younès sur les traditions musulmanes, les débats autour du Coran et la transmission religieuse.",
+      "source": "https://www.icp.fr/a-propos-de-licp/agenda/comprendre-lislam-dans-sa-diversite-deux-conferences-de-listr",
+      "registration": "https://www.billetweb.fr/istr-conf",
+      "price": null,
+      "review": "Rejet éditorial explicite de la propriétaire le 17 décembre 2026. Conférence universitaire hors périmètre des ressources pratiques et enseignements recherchés. Ne pas importer.",
+      "status": "rejected"
     }
   ]
 }
