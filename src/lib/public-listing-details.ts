@@ -1,7 +1,7 @@
 import 'server-only';
 import { emergencyListings, isCatalogQuotaError, lastPublishedListingPaths } from './emergency-catalog-dec14';
 
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { items } from '@/db/schema';
 import { editorialExclusionReason } from '@/lib/editorial-exclusions';
@@ -9,6 +9,8 @@ import { itemEventDate, normalizeEventDate } from '@/lib/event-dates';
 import { publicationIssues } from '@/lib/publication';
 import { point } from '@/lib/nearby';
 import { publicEventPrice } from '@/lib/public-event-price';
+import { emergencyAgendaCards } from './emergency-rubric-cards';
+import { selectLearningSessions } from './learning-sessions';
 
 const categories = ['event', 'library', 'solidarity', 'institute'] as const;
 type ListingCategory = typeof categories[number];
@@ -122,6 +124,9 @@ export type PublicListingDetail = {
   registration?: string;
   education?: { courses: string[]; audience: string[]; format: string[]; courseDetails: string[]; programme?: string; instagram?: string; facebook?: string };
   organizer: string;
+  organizerId?: string;
+  eventCategory?: string;
+  registrationDeadline?: string;
   eventFormat?: 'presentiel' | 'enligne' | 'hybride';
   date?: string;
   endDate?: string;
@@ -211,6 +216,9 @@ function project(row: Pick<typeof items.$inferSelect, keyof typeof selectFields>
     registration: row.category === 'event' ? httpsUrl(raw.registrationUrl) ?? httpsUrl(raw.url)
       : isSolidarity ? campaign ?? (sub === 'cagnotte' ? source : raw.registrationVerified === true ? httpsUrl(raw.registrationUrl) : undefined)
       : hasPublicProgram ? approvedProgramLink(registrationUrl) ?? (raw.registrationVerified === true && registrationUrl && isInstituteSource(registrationUrl) ? registrationUrl : undefined) : undefined,
+    organizerId: row.category === 'event' && PUBLIC_LISTING_UUID.test(plain(raw.organizerId)) ? plain(raw.organizerId) : undefined,
+    eventCategory: row.category === 'event' ? plain(raw.category) : undefined,
+    registrationDeadline: row.category === 'event' ? normalizeEventDate(raw.registrationDeadline) ?? undefined : undefined,
     eventFormat: row.category === 'event' && (raw.format === 'presentiel' || raw.format === 'enligne' || raw.format === 'hybride') ? raw.format : undefined,
     date, endDate, timeStart: plain(raw.timeStart), timeEnd: plain(raw.timeEnd), price,
     location: isSolidarity || isInstitute ? '' : plain(raw.location) || plain(raw.venue) || plain(raw.lieu),
@@ -233,8 +241,10 @@ export async function getPublicListingDetail(id: string): Promise<PublicListingD
   }
 }
 
-async function listDetails(category?: ListingCategory): Promise<PublicListingDetail[]> {
-  const rows = await db.select(selectFields).from(items).where(and(composeScope(), category ? eq(items.category, category) : undefined));
+async function listDetails(category?: ListingCategory, organizerId?: string, learningOnly = false): Promise<PublicListingDetail[]> {
+  const rows = await db.select(selectFields).from(items).where(and(composeScope(), category ? eq(items.category, category) : undefined,
+    organizerId ? sql`${items.metadata}->'raw'->>'organizerId' = ${organizerId}` : undefined,
+    learningOnly ? sql`${items.metadata}->'raw'->>'category' = 'cours'` : undefined));
   return rows.flatMap(row => {
     const detail = project(row);
     return detail ? [detail] : [];
@@ -254,4 +264,17 @@ export async function getPublicListingSitemapEntries(): Promise<Array<{ url: str
     if (!isCatalogQuotaError(error)) throw error;
     return lastPublishedListingPaths().map(path => ({ url: 'https://al-wasil.fr' + path }));
   }
+}
+
+// A learning session remains an event record; both entry points share its canonical path.
+export async function getPublicLearningSessions(organizerId?: string): Promise<PublicListingDetail[]> {
+  if (organizerId && !PUBLIC_LISTING_UUID.test(organizerId)) return [];
+  let rows: PublicListingDetail[];
+  try { rows = await listDetails('event', organizerId, true); }
+  catch (error) {
+    if (!isCatalogQuotaError(error)) throw error;
+    const categories = new Map(emergencyAgendaCards().events.map(event => [event.id, event.category]));
+    rows = emergencyListings('event').map(row => ({ ...row, eventCategory: categories.get(row.id) }));
+  }
+  return selectLearningSessions(rows, localDate(), organizerId);
 }

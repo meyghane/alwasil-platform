@@ -3,8 +3,47 @@ import type { PublicListingDetail } from './public-listing-details';
 import previousPaths from '../data/emergency-sitemap-dec14.json';
 
 export type EmergencySection = 'event' | 'solidarity' | 'library' | 'institute' | 'mosque' | 'pool';
-type Entry = { solidarityKind?: 'maraude' | 'visit' | 'action' | 'association'; kind?: EmergencySection; id: string; slug: string; title: string; city: string; department: string; description: string; address: string; location: string; organizer: string; source: string; registration: string; date: string; end: string; price: string; timeStart?: string; timeEnd?: string; actionLabel?: string; eventFormat?: 'presentiel' | 'enligne' | 'hybride' };
+type Entry = { organizerId?: string; registrationDeadline?: string; solidarityKind?: 'maraude' | 'visit' | 'action' | 'association'; kind?: EmergencySection; id: string; slug: string; title: string; city: string; department: string; description: string; address: string; location: string; organizer: string; source: string; registration: string; date: string; end: string; price: string; timeStart?: string; timeEnd?: string; actionLabel?: string; eventFormat?: 'presentiel' | 'enligne' | 'hybride' };
 const selection: Entry[] = [
+  {
+    "kind": "institute",
+    "id": "48eba247-449c-4315-903f-0834aeb7c225",
+    "slug": "ela-tarbiyah-bobigny",
+    "title": "ELA Tarbiyah",
+    "city": "Bobigny",
+    "department": "93",
+    "description": "L’institut ELA Tarbiyah enseigne l’arabe et le Coran à Bobigny, au 8 rue René Goscinny. Les adultes disposent de plusieurs niveaux d’arabe et de cours de récitation du Coran avec tajwid. Le site présente aussi une offre de cours pour enfants. Pour les niveaux et créneaux, consulter les programmes officiels.",
+    "address": "8 rue René Goscinny, 93000 Bobigny",
+    "location": "ELA Tarbiyah",
+    "organizer": "ELA Tarbiyah",
+    "source": "https://elatarbiyah.fr/",
+    "registration": "https://elatarbiyah.fr/cours-adulte/",
+    "date": "",
+    "end": "",
+    "price": "",
+    "actionLabel": "Voir les programmes de l’institut"
+  },
+  {
+    "kind": "event",
+    "id": "2e8436de-9d51-45d7-b9fa-5d52cd444687",
+    "slug": "session-semestrielle-2027-pour-adultes-debutants-bobigny",
+    "title": "Session semestrielle 2027 pour adultes débutants",
+    "city": "Bobigny",
+    "department": "93",
+    "description": "Rentrée de la session semestrielle 2027 à ELA Tarbiyah, réservée aux adultes débutants. Dernière permanence d’inscription annoncée le samedi 19 décembre 2026 de 8 h 30 à 12 h 30. Cours le dimanche à partir du 10 janvier : femmes de 14 h 30 à 17 h 30, hommes de 15 h à 18 h. Cotisation de 190 €. Créer son compte en ligne avant l’inscription. Consulter l’institut pour le programme exact et les places.",
+    "address": "8 rue René Goscinny, 93000 Bobigny",
+    "location": "ELA Tarbiyah",
+    "organizer": "ELA Tarbiyah",
+    "organizerId": "48eba247-449c-4315-903f-0834aeb7c225",
+    "source": "https://elatarbiyah.fr/inscription/",
+    "registration": "https://elatarbiyah.fr/inscription/",
+    "date": "2027-01-10",
+    "end": "2027-01-10",
+    "price": "190 €",
+    "actionLabel": "Consulter les modalités d’inscription",
+    "registrationDeadline": "2026-12-19",
+    "eventFormat": "presentiel"
+  },
   {
     "kind": "event",
     "id": "83ae5444-32b2-4bf7-8b5c-b1c5216e6c27",
@@ -16,6 +55,7 @@ const selection: Entry[] = [
     "address": "123 avenue de Paris, 91300 Massy",
     "location": "Mosquée de Massy",
     "organizer": "Conseil des musulmans à Massy",
+    "organizerId": "ecd5e689-e6ba-4757-a2ad-e9b34b498b09",
     "source": "https://www.helloasso.com/associations/conseil-des-musulmans-a-massy/evenements/apprendre-l-arabe",
     "registration": "https://www.helloasso.com/associations/conseil-des-musulmans-a-massy/evenements/apprendre-l-arabe",
     "date": "2026-12-19",
@@ -1447,7 +1487,7 @@ const rubric = {
   pool: ['/piscines','Piscines','Piscine','Consulter le studio'],
 } as const;
 export function emergencyListings(category?: EmergencySection): (PublicListingDetail & Pick<Entry, 'solidarityKind'>)[] {
-  return selection.filter(row => row.end >= parisDay() && (!category || category === section(row) || (category === 'institute' && section(row) === 'mosque'))).map(({date,end,kind,...row}) => {
+  return selection.filter(row => (!row.end || row.end >= parisDay()) && (!category || category === section(row) || (category === 'institute' && section(row) === 'mosque'))).map(({date,end,kind,...row}) => {
     const key = kind ?? (date ? 'event' : 'solidarity');
     const [categoryPath, categoryLabel, categorySingular, actionLabel] = rubric[key];
     return { ...row, path: `/fiches/${row.id}/${row.slug}`, hours: '', timeStart: row.timeStart ?? '', timeEnd: row.timeEnd ?? '',
@@ -1470,6 +1510,6 @@ export function emergencyPools() {
 export function lastPublishedListingPaths() {
   // Preserve already-public discovery URLs during the incident; this never restores their contents.
   if (parisDay() >= '2027-01-03') return emergencyListings().map(row => row.path);
-  const expired = new Set(selection.filter(row => row.end < parisDay()).map(row => row.id));
+  const expired = new Set(selection.filter(row => row.end && row.end < parisDay()).map(row => row.id));
   return [...new Set([...previousPaths.filter(path => !expired.has(path.split('/')[2])), ...emergencyListings().map(row => row.path)])];
 }
