@@ -1448,7 +1448,7 @@ export function emergencyPools() {
 }
 export function lastPublishedListingPaths() {
   // Preserve already-public discovery URLs during the incident; this never restores their contents.
-  if (parisDay() >= '2027-01-03') return emergencyListings().map(row => row.path);
+  // Retire this fallback only after the replacement catalogue has been validated.
   const expired = new Set(selection.filter(row => row.end < parisDay()).map(row => row.id));
   return [...new Set([...previousPaths.filter(path => !expired.has(path.split('/')[2])), ...emergencyListings().map(row => row.path)])];
 }
