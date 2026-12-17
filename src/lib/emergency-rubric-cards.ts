@@ -11,6 +11,7 @@ const links = (rows: Listings) => Object.fromEntries(rows.map(row => [row.id, ro
 // Adapt only the approved public emergency selection to the normal presentation.
 // Don't use the old seed data, invent missing values, or vary the canonical URLs.
 const eventCategories: Record<string, EventCategory> = {
+  'stage-d-initiation-a-la-lecture-du-coran-massy': 'cours',
   'vive-la-langue-arabe-conference-et-initiation-a-tourcoing': 'conference',
   'assise-entre-femmes-a-la-mosquee-de-massy': 'conference',
   'les-epreuves-a-la-lumiere-du-coran-et-des-recits-prophetiques-a-bagnolet': 'conference',
