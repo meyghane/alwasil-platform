@@ -7,7 +7,9 @@
 .headline h1 { font-size: clamp(1.7rem, 5vw, 2.65rem); line-height: 1.13; margin: .45rem 0 0; overflow-wrap: anywhere; }
 .content { padding: clamp(1.25rem, 5vw, 2.5rem); }
 .content > p:first-child { margin-top: 0; }
-.details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: .75rem; line-height: 1.55; }
+.content h2 { margin-block-end: .8rem; }
+.details + :is(ul, p, section) { margin-block-start: 1.15rem; }
+.details { margin-block: 0 1.15rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: .75rem; line-height: 1.55; }
 .details > div { background: #080808; color: #fff; padding: .8rem 1rem; border-radius: 1rem; min-width: 0; overflow-wrap: anywhere; }
 .details dt, .offerDetails > div > strong { color: #ecff58; }
 .details > div:nth-child(even) dt, .offerDetails > div:nth-child(even) > strong { color: #d3bbff; }

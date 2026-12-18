@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { instagramProfile } from '@/lib/instagram-profile';
 import {
  HandHeart, ExternalLink, Search, MapPin, Heart,
  Globe, Users, Plane, Building2, Phone, Coins,
@@ -140,6 +141,16 @@ const TYPE_LIEU_LABELS: Record<string, string> = {
 
 type Tab = 'cagnottes' | 'actions' | 'maraudes' | 'visites' | 'voyages' | 'associations';
 
+function InstagramProfileLink({ value, spaced = false }: { value?: string; spaced?: boolean }) {
+ const profile = instagramProfile(value);
+ if (!profile) return null;
+ return <a href={profile.href} target="_blank" rel="noopener noreferrer" aria-label={'Instagram : @' + profile.handle}
+ style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', marginTop: spaced ? '.7rem' : 0, color: '#543398', fontSize: '.83rem', fontWeight: 600, textDecoration: 'underline', overflowWrap: 'anywhere' }}>
+ <span aria-hidden="true" style={{ width: 15, height: 15, flex: '0 0 15px', borderRadius: 4, backgroundImage: "url('/images/instagram-mark.jpg')", backgroundPosition: 'center', backgroundSize: '166% 166%', backgroundRepeat: 'no-repeat' }} />
+ @{profile.handle}
+ </a>;
+}
+
 export default function SolidarityClient({
  cagnottes,
  initiatives,
@@ -206,7 +217,7 @@ export default function SolidarityClient({
  <p style={{ fontSize: '.85rem', lineHeight: 1.6, marginBottom: '.8rem' }}>{item.description}</p>
  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.65rem 1rem' }}>
  {typeof item.contactUrl === 'string' && /^https:\/\//.test(item.contactUrl) && <a href={item.contactUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontSize: '.83rem', fontWeight: 600, color: '#543398' }}>Présentation officielle <ExternalLink size={11}/></a>}
- {item.instagramUrl && <a href={item.instagramUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontSize: '.83rem', color: '#543398' }}>Instagram de {item.organizer} <ExternalLink size={11}/></a>}
+ <InstagramProfileLink value={item.instagramUrl} />
  </div>
  </article>
  );
@@ -372,10 +383,7 @@ export default function SolidarityClient({
  Donner <ExternalLink size={12} />
  </a>
  </div>
- {c.instagramUrl && <a href={c.instagramUrl} target="_blank" rel="noopener noreferrer"
- style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.7rem', color: 'var(--primary-color)', fontSize: '0.8rem', fontWeight: 600, textDecoration: 'underline' }}>
- Instagram de {c.organizer} <ExternalLink size={11} />
- </a>}
+ <InstagramProfileLink value={c.instagramUrl} spaced />
  </div>
  </div>
  );
@@ -601,10 +609,7 @@ export default function SolidarityClient({
  style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--primary-color)', fontSize: '0.82rem', fontWeight: 600, textDecoration: 'none' }}>
  <Globe size={13} /> Visiter le site <ExternalLink size={11} />
  </a>
- {a.instagramUrl && <a href={a.instagramUrl} target="_blank" rel="noopener noreferrer"
- style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.7rem', color: 'var(--primary-color)', fontSize: '0.82rem', fontWeight: 600, textDecoration: 'underline' }}>
- Instagram de {a.name} <ExternalLink size={11} />
- </a>}
+ <InstagramProfileLink value={a.instagramUrl} spaced />
  </div>
  </div>
  ))}
