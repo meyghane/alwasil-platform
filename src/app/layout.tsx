@@ -46,10 +46,11 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+ const accountPreview = process.env.VERCEL_ENV === 'preview';
  return (
  <html lang="fr">
  <body>
- <Navigation />
+ <Navigation accountPreview={accountPreview} />
  <main style={{ minHeight: 'calc(100vh - 4rem - 300px)' }}>
  <aside aria-label="Maintenance du catalogue" data-aw-maintenance="catalogue" style={{ background: '#f0e9fa', borderBottom: '1px solid #e2d7f5', color: '#392266', padding: '.6rem 1rem' }}>
   <p style={{ maxWidth: '74rem', margin: '0 auto', fontSize: '.84rem', lineHeight: 1.5 }}>
@@ -58,7 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
  </aside>
  {children}
  </main>
- <Footer />
+ <Footer accountPreview={accountPreview} />
  <ChatBotWrapper />
  <CookieConsent />
  <AlWasilAnalytics />

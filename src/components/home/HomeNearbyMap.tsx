@@ -39,7 +39,7 @@ function displayDistance(km: number) {
  return km < 0.1 ? 'À moins de 100 m' : 'À ' + new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(km) + ' km';
 }
 
-export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
+export default function HomeNearbyMap({ pins, eventsPreview = false, onVisibleItemIds }: { pins: MapPin[]; eventsPreview?: boolean; onVisibleItemIds?: (ids: string[]) => void }) {
  const [background, setBackground] = useState(true);
  const [readyToLoad, setReadyToLoad] = useState(false);
  const [tileError, setTileError] = useState(false);
@@ -65,8 +65,9 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
  const wantedRadius = useRef<NearbyRadius>(10);
  const size = useRef(box);
  size.current = box;
- const validPins = useMemo(() => pins.filter(p => point(p.lat,p.lng)), [pins]);
- const visible = useMemo(() => validPins.filter(p => selectedKinds.includes(p.kind)), [validPins, selectedKinds]);
+ const validPins = useMemo(() => pins.filter(p => (!eventsPreview || p.kind === 'events') && point(p.lat,p.lng)), [pins,eventsPreview]);
+ const visible = useMemo(() => validPins.filter(p => selectedKinds.includes(p.kind) && (!eventsPreview || !origin || distanceKm(origin,p) <= radius)), [validPins, selectedKinds, eventsPreview, origin, radius]);
+ useEffect(() => { if (onVisibleItemIds) onVisibleItemIds(visible.map(pin => pin.itemId)); }, [visible, onVisibleItemIds]);
  const selection = visible.find(p => p.id === selectedId);
  const nearCount = origin ? visible.filter(p => distanceKm(origin, p) <= radius).length : 0;
  const counts = useMemo(() => Object.fromEntries(ids.map(id => [id, validPins.filter(p => p.kind === id).length])), [validPins]);
@@ -309,11 +310,11 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
  }
 
  const overlap = new Map<string, number>();
- return <section className={styles.section} aria-labelledby="nearby-map-title" id="autour-de-moi" data-aw-section="nearby_map">
+ return <section className={styles.section} aria-labelledby="nearby-map-title" id="autour-de-moi" data-aw-section="nearby_map" data-events-preview={eventsPreview || undefined}>
   <header className={styles.heading}>
    <h2 id="nearby-map-title" className={styles.chapter}>Autour de moi</h2>
    <div className={styles.intro}>
-    <p id="manual-map-help"><mark>Adresses vérifiées</mark> Mosquées, cours, événements et plus. Position facultative.</p>
+    <p id="manual-map-help">{eventsPreview ? <><mark>Événements uniquement</mark> Repères fictifs pour tester la carte. Position facultative.</> : <><mark>Adresses vérifiées</mark> Mosquées, cours, événements et plus. Position facultative.</>}</p>
     <a className={styles.filterJump} href="#nearby-map-filters">Voir les filtres</a>
    </div>
   </header>
@@ -356,15 +357,20 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
    </div>
    <fieldset id="nearby-map-filters" tabIndex={-1} className={styles.filters}>
     <legend>Afficher sur la carte</legend>
-    {ids.map(kind => <label key={kind}><input type="checkbox" checked={selectedKinds.includes(kind)} onChange={() => toggleKind(kind)} /> <i style={{ background: groups[kind][1] }} /> <span>{groups[kind][0]}</span><small>{counts[kind]}</small></label>)}
-    <p>{new Set(validPins.map(pin => pin.itemId)).size} fiches géolocalisées pour le moment.</p>
+    {!eventsPreview && ids.map(kind => <label key={kind}><input type="checkbox" checked={selectedKinds.includes(kind)} onChange={() => toggleKind(kind)} /> <i style={{ background: groups[kind][1] }} /> <span>{groups[kind][0]}</span><small>{counts[kind]}</small></label>)}
+    <p>{new Set(validPins.map(pin => pin.itemId)).size} {eventsPreview ? "événements de démonstration" : "fiches géolocalisées pour le moment"}.</p>
     <div className={styles.radii} role="group" aria-label="Rayon autour de moi">
      {([5,10,20] as const).map(km => <button key={km} type="button" aria-pressed={km === radius} onClick={() => chooseRadius(km)}>{km} km</button>)}
     </div>
-    <button className={styles.dark} type="button" disabled={waiting} onClick={locate}>{waiting ? 'Recherche…' : 'Me géolocaliser'}</button>
+    <button className={styles.dark} type="button" disabled={waiting} onClick={locate}>{waiting ? 'Recherche…' : eventsPreview ? 'Autour de moi' : 'Me géolocaliser'}</button>
+    {eventsPreview && <button className={styles.clear} type="button" onClick={() => {
+      req.current++; setWaiting(false); setMessage('Point de départ fictif : centre de Paris.');
+      const samplePoint = { lat:48.8566, lng:2.3522 };
+      setOrigin(samplePoint); setView(localView(samplePoint, wantedRadius.current, size.current));
+    }}>Tester depuis Paris sans géolocalisation</button>}
     {(origin || waiting) && <button className={styles.clear} type="button" onClick={() => { req.current++; setWaiting(false); setOrigin(null); setView(null); }}>Retirer ma position</button>}
     {message && <small role="status">{message}</small>}
-    {origin && <small aria-live="polite">{nearCount} dans le rayon · {visible.length-nearCount} au-delà. À vol d’oiseau.</small>}
+    {origin && <small aria-live="polite">{nearCount} dans le rayon{!eventsPreview && <> · {visible.length-nearCount} au-delà</>}. À vol d’oiseau.</small>}
     <p>Position non enregistrée. OpenFreeMap reçoit la zone affichée.</p>
     <details className={styles.help}>
      <summary>Aide et confidentialité</summary>
@@ -380,11 +386,11 @@ export default function HomeNearbyMap({ pins }: { pins: MapPin[] }) {
       <p>{selection.address}{selection.city && !selection.address.toLocaleLowerCase('fr').includes(selection.city.toLocaleLowerCase('fr')) ? ', '+selection.city : ''}</p>
       {selection.note && <p>{selection.note}</p>}
       {origin && <p><strong>{displayDistance(distanceKm(origin,selection))}</strong> · {distanceKm(origin,selection)<=radius ? 'dans le rayon' : 'hors du rayon'}</p>}
-      <a className={styles.dark} href={selection.path}>{selection.path.startsWith('/fiches/') ? 'Voir la fiche' : 'Consulter sur Al-Wasil'}</a>
+      {!eventsPreview && <a className={styles.dark} href={selection.path}>{selection.path.startsWith('/fiches/') ? 'Voir la fiche' : 'Consulter sur Al-Wasil'}</a>}
      </> : <><h3>Choisis une adresse</h3><p>Touche un repère pour voir sa fiche.</p></>}
     </article>
     <div className={styles.list} aria-label="Adresses affichées">
-     {!visible.length && <p>Aucune adresse dans les catégories sélectionnées.</p>}
+     {!visible.length && <p>{eventsPreview ? 'Aucun événement de démonstration dans ce rayon.' : 'Aucune adresse dans les catégories sélectionnées.'}</p>}
      {(origin ? [...visible].sort((a,b) => distanceKm(origin,a)-distanceKm(origin,b)) : visible).map(pin => <button type="button" key={pin.id} aria-pressed={selection?.id===pin.id} data-aw-pin={pin.kind} onClick={() => select(pin,true)}><i style={{background:groups[pin.kind][1]}} /> <span>{pin.title}<small>{groups[pin.kind][0]}{origin ? ' · '+displayDistance(distanceKm(origin,pin)) : ''}</small></span></button>)}
     </div>
    </aside>
