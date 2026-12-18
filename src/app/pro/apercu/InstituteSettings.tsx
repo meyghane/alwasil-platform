@@ -68,14 +68,13 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const {catalog,save}=useDemoCatalog();
  const [view,setView]=useState<SetupView>(initialView);
  const [message,setMessage]=useState('');
- const [newTeacher,setNewTeacher]=useState('');
  const [generation,setGeneration]=useState(0);
  const [teacherAction,setTeacherAction]=useState<{id:string;action:'assign'|'availability'}|null>(null);
  function openTeacherAction(id:string,action:'assign'|'availability'){
   setTeacherAction(old=>old?.id===id&&old.action===action?null:{id,action});
  }
  const textButton={minHeight:36,border:0,background:'transparent',padding:'0 .2rem',color:'#503184',fontWeight:750,textDecoration:'underline',textUnderlineOffset:3,cursor:'pointer'};
- function navigate(next:SetupView,teacher=''){setView(next);setNewTeacher(teacher);setMessage('');setGeneration(n=>n+1);}
+ function navigate(next:SetupView){setView(next);setTeacherAction(null);setMessage('');setGeneration(n=>n+1);}
  const tabs=<nav className="aw-pro-section" aria-label="Configuration pédagogique" style={{display:'flex',flexWrap:'wrap',gap:6}}>
   {([['cours','Cours et groupes'],['professeurs','Professeurs'],['promotions','Promotions et classes']] as const).map(([id,title])=><button type="button" key={id} aria-pressed={view===id} style={{...fieldControl,background:view===id?'#efff71':'white',fontWeight:800}} onClick={()=>navigate(id)}>{title}</button>)}
  </nav>;
@@ -175,7 +174,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     {view==='professeurs'?<>
       <AvailabilityFields key={generation}/>
     </>:<>
-      <label style={label}>Professeur<select key={newTeacher} name="teacher" defaultValue={newTeacher} style={control}><option value="">Non attribué</option>{catalog.teachers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+      <label style={label}>Professeur<select name="teacher" defaultValue="" style={control}><option value="">Non attribué</option>{catalog.teachers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
       <label style={label}>Promotion<select name="promo" required style={control}><option value="">Choisir une promotion</option>{catalog.promos.map(x=><option key={x}>{x}</option>)}</select></label>
       <label style={label}>Classe<select name="room" required style={control}><option value="">Choisir une classe</option>{catalog.rooms.map(x=><option key={x}>{x}</option>)}</select></label>
       <label style={label}>Durée de séance<select name="duration" style={control}><option value="1">1 h</option><option value="2">2 h</option><option value="3">3 h</option></select></label>
@@ -192,7 +191,6 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     <th scope="row">{t.name}</th><td>{catalog.courses.filter(c=>c.teacher===t.id).map(c=>c.name).join(', ')||'Aucun'}</td>
     <td>{t.weekly?.length?t.weekly.map(s=>days[s.day]+' '+clock(s.start)+' à '+clock(s.end)).join(', '):t.blockedDay<0?'Non renseignées':'Indisponibilité existante : '+days[t.blockedDay]+' de '+t.blockedStart+' h à '+t.blockedEnd+' h'}</td>
     <td><div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
-     <button type="button" style={{...fieldControl,background:'#efff71',fontWeight:800}} onClick={()=>navigate('cours',t.id)}>Créer un cours</button>
      <button type="button" style={textButton} aria-expanded={teacherAction?.id===t.id&&teacherAction.action==='assign'} onClick={()=>openTeacherAction(t.id,'assign')}>Associer un cours existant</button>
      <button type="button" style={textButton} aria-expanded={teacherAction?.id===t.id&&teacherAction.action==='availability'} onClick={()=>openTeacherAction(t.id,'availability')}>Modifier les disponibilités</button>
     </div>
