@@ -32,7 +32,7 @@ function read():Catalog{
   if(!Array.isArray(teachers)||!Array.isArray(courses)||teachers.length>80||courses.length>100)return initial;
   if(!teachers.every(x=>x&&valueIsText(x.id)&&valueIsText(x.name)&&Number.isInteger(x.blockedDay)&&x.blockedDay>=-1&&x.blockedDay<=6&&Number.isInteger(x.blockedStart)&&Number.isInteger(x.blockedEnd)&&x.blockedStart>=0&&x.blockedEnd<=24&&x.blockedEnd>x.blockedStart&&(x.weekly===undefined||(Array.isArray(x.weekly)&&x.weekly.length<=7&&x.weekly.every(s=>s&&weekdays.includes(s.day)&&Number.isInteger(s.start)&&Number.isInteger(s.end)&&s.start>=0&&s.end<1440&&s.start<s.end)))))return initial;
   if(!courses.every(x=>x&&valueIsText(x.id)&&valueIsText(x.name)&&valueIsText(x.promo)&&valueIsText(x.room)&&[1,2,3].includes(x.duration)&&Number.isInteger(x.pupils)&&x.pupils>=0&&(x.teacher===''||teachers.some(t=>t.id===x.teacher))))return initial;
-  if(demoTeachers.some(x=>!teachers.some(y=>y.id===x.id))||demoCourses.some(x=>!courses.some(y=>y.id===x.id)))return initial;
+  if(demoCourses.some(x=>!courses.some(y=>y.id===x.id)))return initial;
   const options=(values:unknown,fallback:string[],used:string[])=>[...new Set([...(Array.isArray(values)?values.filter(value=>valueIsText(value)).slice(0,100) as string[]:fallback),...used])];
   return {teachers,courses,promos:options(p.promos,initial.promos,courses.map(c=>c.promo)),rooms:options(p.rooms,initial.rooms,courses.map(c=>c.room))};
  }catch{return initial;}
@@ -187,6 +187,22 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     <th scope="row">{t.name}</th><td>{catalog.courses.filter(c=>c.teacher===t.id).map(c=>c.name).join(', ')||'Aucun'}</td>
     <td>{t.weekly?.length?t.weekly.map(s=>days[s.day]+' '+clock(s.start)+' à '+clock(s.end)).join(', '):t.blockedDay<0?'Non renseignées':'Indisponibilité existante : '+days[t.blockedDay]+' de '+t.blockedStart+' h à '+t.blockedEnd+' h'}</td>
     <td><button type="button" style={fieldControl} onClick={()=>navigate('cours',t.id)}>Créer un cours pour ce prof</button>
+     <details><summary>Renommer le professeur</summary>
+      <form onSubmit={e=>{e.preventDefault();const name=String(new FormData(e.currentTarget).get('teacherName')??'').trim();
+       if(!valueIsText(name)){setMessage('Indique un nom.');return;}
+       if(catalog.teachers.some(x=>x.id!==t.id&&x.name.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){setMessage('Ce nom est déjà utilisé par un autre professeur de la démo.');return;}
+       const stored=save({...catalog,teachers:catalog.teachers.map(x=>x.id===t.id?{...x,name}:x)});
+       setMessage(stored?'Nom modifié. Les cours et disponibilités sont conservés.':'Nom modifié ici, sans sauvegarde dans l’onglet.');
+      }}>
+       <label>Nouveau nom <input aria-label={'Nouveau nom du professeur '+t.name} name="teacherName" defaultValue={t.name} required maxLength={100} style={fieldControl}/></label>
+       <button type="submit" style={fieldControl}>Enregistrer le nom</button>
+      </form>
+     </details>
+     {!catalog.courses.some(c=>c.teacher===t.id)&&<details><summary>Supprimer le professeur</summary>
+      <p>Supprimer définitivement « {t.name} » de cette démo ?</p>
+      <button type="button" style={fieldControl} onClick={()=>{if(catalog.courses.some(c=>c.teacher===t.id))return;const stored=save({...catalog,teachers:catalog.teachers.filter(x=>x.id!==t.id)});
+       setMessage(stored?'Professeur fictif supprimé.':'Professeur retiré ici, sans sauvegarde dans l’onglet.');}}>Confirmer la suppression</button>
+     </details>}
      <details><summary>Associer un cours existant</summary>
       <form onSubmit={e=>{e.preventDefault();const id=String(new FormData(e.currentTarget).get('course')??'');if(!catalog.courses.some(c=>c.id===id&&!c.teacher))return;
        save({...catalog,courses:catalog.courses.map(c=>c.id===id?{...c,teacher:t.id}:c)});setMessage('Cours associé à '+t.name+'.');e.currentTarget.reset();}}>
