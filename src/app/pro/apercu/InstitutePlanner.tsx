@@ -43,7 +43,8 @@ export default function InstitutePlanner({ initialView = 'week' }: { initialView
  const days = Array.from({length: view==='mois'?monthDays:view==='semaine'?7:1},(_,i)=>shift(gridStart,i));
  const active = courses.find(c=>c.id===chosen)!;
  const lookup = (id: string) => courses.find(c=>c.id===id)!;
- const options = (key:Field) => [...new Set(courses.map(c=>c[key]))];
+ const options = (key:Field) => [...new Set(key==='teacher'?['',...courses.map(c=>c.teacher)]:courses.map(c=>c[key]))];
+ const optionLabel = (key:Field,value:string) => key==='teacher'?(value?teachers.find(t=>t.id===value)?.name??value:'Non attribué'):key==='id'?lookup(value).name:value;
  const visible = entries.filter(e=>fields.every(({key})=>filters[key] === null || filters[key]?.includes(lookup(e.course)[key])));
  function toggleFilter(key:Field,value:string){setFilters(current=>{const chosen=current[key]??options(key);return {...current,[key]:chosen.includes(value)?chosen.filter(x=>x!==value):[...chosen,value]};});}
  const showPrivate = detail && lookup(detail.course);
@@ -54,15 +55,15 @@ export default function InstitutePlanner({ initialView = 'week' }: { initialView
   if (!addDate || Number.isNaN(fromKey(addDate).getTime()) || !slots.includes(hour) || hour+active.duration>20) { setMessage('Choisis une date et un horaire compris dans la journée du planning.'); return; }
   const link=meet.trim();
   if(link&&!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(link)){setMessage('Utilise un lien de réunion Google Meet au format https://meet.google.com/abc-defg-hij.');return;}
-  const teacher = teachers.find(t=>t.id===active.teacher)!;
-  const blocked = fromKey(addDate).getUTCDay()===teacher.blockedDay && hour<teacher.blockedEnd && hour+active.duration>teacher.blockedStart;
-  const clash = entries.some(e=>e.day===addDate && (lookup(e.course).teacher===teacher.id || lookup(e.course).room===active.room) && hour<e.start+lookup(e.course).duration && hour+active.duration>e.start);
+  const teacher = teachers.find(t=>t.id===active.teacher);
+  const blocked = Boolean(teacher && fromKey(addDate).getUTCDay()===teacher.blockedDay && hour<teacher.blockedEnd && hour+active.duration>teacher.blockedStart);
+  const clash = entries.some(e=>e.day===addDate && ((teacher && lookup(e.course).teacher===teacher.id) || lookup(e.course).room===active.room) && hour<e.start+lookup(e.course).duration && hour+active.duration>e.start);
   const conflict = blocked || clash;
   const entry = { id: 'local-'+Date.now(), course: chosen, day:addDate, start:hour, conflict, meet:link || undefined };
   setEntries(list=>[...list,entry]); setDate(addDate); setDetail(entry);
   setMessage(conflict ? 'Conflit de disponibilité : cours ajouté comme simulation à revoir, aucune notification envoyée.' : 'Cours ajouté dans cette simulation uniquement.');
  }
- const entryButton = (e: Entry) => <button key={e.id} type="button" onClick={()=>setDetail(e)} title={lookup(e.course).name} style={{width:'100%',overflowWrap:'anywhere',font:'inherit',fontSize:'.76rem',textAlign:'left',border: border,borderRadius:6,background:e.conflict?'#fff1c8':'#f1e8ff',color:'#2d194c',padding:'3px 4px',marginBottom:2}}>{String(e.start).padStart(2,'0')} h · {lookup(e.course).name}{e.conflict?' · Conflit':''}</button>;
+ const entryButton = (e: Entry) => <button key={e.id} type="button" onClick={()=>setDetail(e)} title={lookup(e.course).name} style={{width:'100%',overflowWrap:'anywhere',font:'inherit',fontSize:'.76rem',textAlign:'left',border: border,borderRadius:6,background:e.conflict?'#fff1c8':'#f1e8ff',color:'#2d194c',padding:'3px 4px',marginBottom:2}}>{String(e.start).padStart(2,'0')} h · {lookup(e.course).name}{!lookup(e.course).teacher?' · Non attribué':''}{e.conflict?' · Conflit':''}</button>;
  return <section aria-labelledby="institute-planner" style={{padding:'clamp(12px,3vw,26px)',background:'#fff',border,borderRadius:18,color:'#080808'}}>
   <h2 id="institute-planner">Planning de l’institut</h2><p>Démonstration avec des comptes et cours fictifs. Fuseau : Paris.</p>
   <div style={{display:'flex',flexWrap:'wrap',gap:6,alignItems:'center',marginBottom:14}}>
@@ -75,8 +76,21 @@ export default function InstitutePlanner({ initialView = 'week' }: { initialView
    </div>
   </div>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:8,marginBottom:12}} aria-label="Filtres du planning">
-   {fields.map(({key,label})=><fieldset key={key} style={{border,borderRadius:8,minWidth:0,padding:8}}><legend>{label}</legend>
-    {options(key).map(value=><label key={value} style={{display:'block'}}><input type="checkbox" checked={filters[key] === null || filters[key]?.includes(value) === true} onChange={()=>toggleFilter(key,value)} /> {key==='teacher'?teachers.find(t=>t.id===value)?.name:key==='id'?lookup(value).name:value}</label>)}</fieldset>)}
+   {fields.map(({key,label})=>{
+     const list=options(key).sort((a,b)=>optionLabel(key,a).localeCompare(optionLabel(key,b),'fr'));
+     const chosen=filters[key]??list;
+     const count=chosen.length===list.length?'Tout':chosen.length===0?'Aucun':chosen.length+' sélectionné'+(chosen.length>1?'s':'');
+     return <details key={key} style={{border,borderRadius:8,minWidth:0,padding:8}}>
+       <summary style={{cursor:'pointer',fontWeight:750}} aria-label={'Filtrer : '+label}>{label} · {count}</summary>
+       <div style={{maxHeight:180,overflowY:'auto',marginTop:8}} role="group" aria-label={'Options : '+label}>
+         {list.map(value=><label key={value} style={{display:'block',paddingBlock:3}}><input type="checkbox" checked={filters[key]===null||filters[key]?.includes(value)===true} onChange={()=>toggleFilter(key,value)} /> {optionLabel(key,value)}</label>)}
+       </div>
+       <div style={{display:'flex',flexWrap:'wrap',gap:5,marginTop:8}}>
+        <button type="button" style={control} onClick={()=>setFilters(current=>({...current,[key]:null}))}>Tout cocher</button>
+        <button type="button" style={control} onClick={()=>setFilters(current=>({...current,[key]:[]}))}>Tout décocher</button>
+       </div>
+     </details>;
+   })}
   </div>
   <p style={{fontSize:'.83rem'}}>Tout est coché au départ. Si tu décoches toutes les valeurs d’un filtre, aucune séance ne s’affiche.</p>
   <button type="button" onClick={()=>setFilters(defaultFilters)} style={control}>Réinitialiser les filtres</button>
@@ -103,7 +117,7 @@ export default function InstitutePlanner({ initialView = 'week' }: { initialView
     <label>Lien Meet fictif (facultatif)<br/><input type="url" maxLength={70} value={meet} onChange={e=>setMeet(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" style={control}/></label>
     <button type="button" style={selected} onClick={add}>Simuler l’ajout</button>
    </div>
-   <p>{teachers.find(x=>x.id===active.teacher)?.name} · {active.promo} · Classe {active.room} · {active.duration} h</p>
+   <p>{teachers.find(x=>x.id===active.teacher)?.name??'Non attribué'} · {active.promo} · Classe {active.room} · {active.duration} h</p>
    <p>Le planning utilise les indisponibilités renseignées dans Professeurs.</p>
    {message && <p role="status">{message}</p>}
   </details>
@@ -111,7 +125,7 @@ export default function InstitutePlanner({ initialView = 'week' }: { initialView
    <strong>{showPrivate.name}</strong> · {format.format(fromKey(detail.day))} · {detail.start} h à {detail.start+showPrivate.duration} h{detail.conflict?' · Conflit à résoudre':''}
    <p>{detail.meet ? <>Lien saisi pour la simulation : <code>{detail.meet}</code>. Il n’a pas été envoyé.</> : 'Aucun lien de visio ajouté à cette séance de démonstration.'}</p>
    <details><summary>Aperçu de la notification</summary><p>{showPrivate.name}, {format.format(fromKey(detail.day))} à {detail.start} h. {detail.meet ? 'Le lien Meet serait disponible dans le détail de séance de la classe.' : 'Le lien de connexion n’est pas encore renseigné.'}</p></details>
-   <p>Destinataires simulés : {teachers.find(t=>t.id===showPrivate.teacher)?.name} et {showPrivate.pupils} inscrits de la classe {showPrivate.room}. Aucun envoi.</p>
+   <p>Destinataires simulés : {showPrivate.teacher?(teachers.find(t=>t.id===showPrivate.teacher)?.name??'Professeur')+' et ':''}{showPrivate.pupils} inscrits de la classe {showPrivate.room}. Aucun envoi.</p>
    <button type="button" onClick={()=>setDetail(null)} style={control}>Fermer le détail</button>
   </aside>}
  </section>;

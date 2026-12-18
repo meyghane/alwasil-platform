@@ -86,8 +86,8 @@ const requiredColumns = [
 export default function InstituteStudents() {
   const { catalog } = useDemoCatalog();
   const courseOptions = [...new Set([...courses, ...catalog.courses.map(course=>course.name)])];
-  const promoOptions = [...new Set([...promos, ...catalog.courses.map(course=>course.promo)])];
-  const groupOptions = [...new Set([...classes, ...catalog.courses.map(course=>course.room)])];
+  const promoOptions = [...new Set([...promos, ...catalog.promos])];
+  const groupOptions = [...new Set([...classes, ...catalog.rooms])];
   const columnOptions: Record<string,readonly string[]> = { courses:courseOptions,promo:promoOptions,group:groupOptions,payment:payments };
   const [records, setRecords] = useState(students);
   const [message, setMessage] = useState('');
