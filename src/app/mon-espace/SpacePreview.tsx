@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import styles from './space.module.css';
 import EventCard from '@/components/home/EventCard';
+import HomeNearbyMap, { type MapPin } from '@/components/home/HomeNearbyMap';
 
 type Item = { id: string; type: string; group: string; title: string; place: string; detail: string };
 const sample: Item[] = [
@@ -16,6 +17,21 @@ const sample: Item[] = [
   { id: 'trip-a', type: 'travel', group: 'Voyages humanitaires', title: 'Voyage solidaire', place: 'À confirmer', detail: 'Fiche fictive' },
   { id: 'pilgrimage-a', type: 'pilgrimage', group: 'Hajj et Omra', title: 'Séjour Omra', place: 'À confirmer', detail: 'Fiche fictive' },
 ];
+const upcomingDays = [
+  { title: 'Samedi 19 décembre', ids: ['event-a'] },
+  { title: 'Dimanche 20 décembre', ids: ['event-c','event-b'] },
+];
+const eventPoints: Record<string,{lat:number;lng:number}> = {
+  'event-a': {lat:48.864,lng:2.370},
+  'event-b': {lat:48.743,lng:2.390},
+  'event-c': {lat:48.853,lng:2.325},
+};
+const eventPins: MapPin[] = sample.flatMap(item => {
+  const geo=eventPoints[item.id];
+  return !geo ? [] : [{ ...geo,id:item.id,itemId:item.id,kind:'events',title:item.title,city:item.place,address:'Repère de démonstration',path:'#agenda-demo',note:'Événement fictif.' }];
+});
+const parisPins=eventPins.filter(pin=>pin.city==='Paris');
+const orlyPins=eventPins.filter(pin=>pin.city==='Orly');
 const groups = [
   { label: 'Événements', links: [['events','Découvrir les événements'],['tickets','Mes inscriptions'],['past','Événements passés'],['fav-events','Favoris']] },
   { label: 'Instituts', links: [['instituts','Découvrir les instituts'],['fav-instituts','Favoris']] },
@@ -32,6 +48,7 @@ export default function SpacePreview() {
   const [menu,setMenu]=useState(false);
   const [favs,setFavs]=useState(['course-a','event-a','event-b','event-c','fund-a','aid-a','pilgrimage-a']);
   const [city,setCity]=useState('Toutes les villes');
+  const [mapIds,setMapIds]=useState(eventPins.map(pin=>pin.itemId));
   const [note,setNote]=useState('');
   const [date,setDate]=useState('');
   const [done,setDone]=useState(false);
@@ -109,8 +126,23 @@ export default function SpacePreview() {
             </section>;
           })}
         </div>}
-        {view==='events'&&<label className={styles.filter}>Ville de démonstration <select value={city} onChange={event=>setCity(event.target.value)}><option>Toutes les villes</option><option>Paris</option><option>Orly</option></select></label>}
-        {catalog.length>0&&<div className={styles.grid}>{catalog.map(view==='events'?eventCard:['funds','aid','pilgrimage'].includes(view)?solidarityCard:card)}</div>}
+        {view==='events'&&<>
+          <HomeNearbyMap eventsPreview pins={city==='Paris'?parisPins:city==='Orly'?orlyPins:eventPins} onVisibleItemIds={setMapIds} />
+          <label className={styles.filter}>Ville de démonstration <select value={city} onChange={event=>setCity(event.target.value)}><option>Toutes les villes</option><option>Paris</option><option>Orly</option></select></label>
+          <section id="agenda-demo" aria-labelledby="agenda-demo-title">
+            <h2 id="agenda-demo-title">Agenda des prochains événements</h2>
+            <p>Les mêmes repères, classés par jour. Toutes les dates ci-dessous sont fictives.</p>
+            {catalog.filter(item=>mapIds.includes(item.id)).length===0&&<p>Aucun événement dans cette sélection. Élargis le rayon ou retire ta position.</p>}
+            {upcomingDays.map(day=>{
+              const items=day.ids.flatMap(id=>catalog.filter(item=>item.id===id&&mapIds.includes(id)));
+              return items.length===0?null:<section key={day.title} aria-label={day.title} style={{marginBlock:'1rem 1.65rem'}}>
+                <h3 style={{marginBottom:'.65rem'}}>{day.title}</h3>
+                <div className={styles.grid}>{items.map(eventCard)}</div>
+              </section>;
+            })}
+          </section>
+        </>}
+        {view!=='events'&&catalog.length>0&&<div className={styles.grid}>{catalog.map(['funds','aid','pilgrimage'].includes(view)?solidarityCard:card)}</div>}
         {favoriteView&&(saved.length===0?<p>Tu n’as encore rien enregistré dans cette rubrique.</p>:['fav-events','fav-solidarity','fav-pilgrimage'].includes(view)?<div className={styles.grid}>{saved.map(eventCard)}</div>:groupsOrder.map(group=>{
           const items=saved.filter(item=>item.group===group);
           return items.length===0?null:<details open key={group} className={styles.collection}>
