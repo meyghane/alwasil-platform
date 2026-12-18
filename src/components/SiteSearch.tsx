@@ -19,7 +19,7 @@ function loadIndex() {
   return pending;
 }
 
-export default function SiteSearch() {
+export default function SiteSearch({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname();
   const [query, setQuery] = useState('');
   const [opened, setOpened] = useState(false);
@@ -34,18 +34,18 @@ export default function SiteSearch() {
   }
   useEffect(() => { setOpened(false); setQuery(''); }, [pathname]);
 
-  return <div role="search" aria-label="Recherche sur Al-Wasil" style={{ maxWidth: 850, margin: '0 auto', padding: '0 22px 10px', position: 'relative' }}
+  return <div role="search" aria-label="Recherche sur Al-Wasil" style={compact ? { width: 'clamp(155px, 16vw, 235px)', position: 'relative' } : { maxWidth: 850, margin: '0 auto', padding: '0 22px 10px', position: 'relative' }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpened(false); }}
     onKeyDown={event => { if (event.key === 'Escape') { setOpened(false); input.current?.focus(); setOpened(false); } }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, border: '1px solid #d5d5d5', borderRadius: 24, padding: '0 13px' }}>
       <Search size={18} aria-hidden="true" />
       <input ref={input} type="search" name="site-search" aria-label="Rechercher sur Al-Wasil"
-        placeholder="Rechercher sur Al-Wasil" autoComplete="off" maxLength={100} value={query}
+        placeholder={compact ? "Rechercher…" : "Rechercher sur Al-Wasil"} autoComplete="off" maxLength={100} value={query}
         onFocus={() => { setOpened(true); refresh(); }}
         onChange={event => { setQuery(event.target.value); setOpened(true); }}
-        style={{ border: 0, background: 'transparent', borderRadius: 24, flex: 1, minWidth: 0, padding: '9px 5px', font: 'inherit', fontSize: 16, color: '#080808' }} />
+        style={{ border: 0, background: 'transparent', borderRadius: 24, flex: 1, minWidth: 0, padding: compact ? '7px 2px' : '9px 5px', font: 'inherit', fontSize: compact ? 14 : 16, color: '#080808' }} />
     </div>
-    {opened && results && <div style={{ position: 'absolute', top: '100%', left: 22, right: 22, maxHeight: '50vh', overflowY: 'auto', background: 'white',
+    {opened && results && <div style={{ position: 'absolute', top: 'calc(100% + 4px)', left: compact ? 'auto' : 22, right: compact ? 0 : 22, width: compact ? 320 : undefined, whiteSpace: 'normal', maxHeight: '50vh', overflowY: 'auto', background: 'white',
       border: '1px solid #ddd', borderRadius: 16, boxShadow: '0 8px 18px #00000012', padding: '8px 12px' }}>
       {matches.length > 0 && <ul aria-label="Résultats de recherche" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {matches.map(result => <li key={result.path}><Link href={result.path} prefetch={false}
