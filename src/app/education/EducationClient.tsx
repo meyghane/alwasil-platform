@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
  Search, MapPin, Star, BookOpen, Building2, CheckCircle, ExternalLink,
@@ -14,9 +14,10 @@ import type { CommuneOption } from '@/lib/commune-search';
 import DeptFilter from '@/components/DeptFilter';
 import cardStyles from './EducationClient.module.css';
 import PageHeader from '@/components/PageHeader';
+import LearningDirectoryNav from './LearningDirectoryNav';
 
 type EducationClientProps = {
- initialDepartment?: 'Tout' | '00'; instituts: Institut[]; locations: NearbyLocations; listingLinks: Record<string, string>; learning?: ReactNode };
+ initialDepartment?: 'Tout' | '00'; instituts: Institut[]; locations: NearbyLocations; listingLinks: Record<string, string> };
 const normalizeSearch = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr').trim();
 
 const FORMAT_LABELS = {
@@ -65,7 +66,7 @@ function forDirectory(inst: Institut): Institut {
  };
 }
 
-export default function EducationClient({ instituts: imported, locations, listingLinks, learning, initialDepartment = 'Tout' }: EducationClientProps) {
+export default function EducationClient({ instituts: imported, locations, listingLinks, initialDepartment = 'Tout' }: EducationClientProps) {
  const instituts = useMemo(() => imported.map(forDirectory), [imported]);
  const nearby = useNearby(locations);
  const [commune, setCommune] = useState<CommuneOption | null>(null);
@@ -102,22 +103,11 @@ export default function EducationClient({ instituts: imported, locations, listin
 
  <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1000px' }}>
 
+ <LearningDirectoryNav active="instituts" />
+
  <p style={{ margin: '0 0 1.5rem', color: '#57534e', fontSize: '0.9rem', lineHeight: 1.65 }}>
  Vous cherchez un cours près de chez vous ou à distance ? Filtrez par matière et département, puis contactez directement l’établissement pour confirmer les horaires, les niveaux et les inscriptions. <Link href="/blog/trouver-cours-arabe-islamique-ville" style={{ color: '#7652CA', fontWeight: 700 }}>Consulter le guide de recherche</Link>.
  </p>
-
- <div style={{ marginBottom: '1.75rem', padding: '1rem 1.1rem', border: '1px solid #e8e1f7', borderRadius: '0.75rem', background: '#fcfbff' }}>
- <strong style={{ display: 'block', marginBottom: '0.6rem' }}>Programmes et inscriptions : sites officiels</strong>
- <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1.1rem', lineHeight: 1.7 }}>
- <a href="https://institut-alfiya.fr/cursus" target="_blank" rel="noopener noreferrer" style={{ color: '#7652CA', fontWeight: 700 }}>Institut Alfiya : cursus</a>
- <a href="https://nadwi.fr/inscriptions-en-cours-pour-la-rentree-2026-27-module-langue-arabe-et-sciences-islamiques/" target="_blank" rel="noopener noreferrer" style={{ color: '#7652CA', fontWeight: 700 }}>Institut Nadwi : rentrée 2026/27</a>
- <a href="https://www.grandemosqueedeparis.fr/ibnbadis" target="_blank" rel="noopener noreferrer" style={{ color: '#7652CA', fontWeight: 700 }}>Grande Mosquée de Paris : École Ibn Badis</a>
- <a href="https://www.institut-anwar.fr/cours-darabe-gratuit/" target="_blank" rel="noopener noreferrer" style={{ color: '#7652CA', fontWeight: 700 }}>Institut Anwar : cours en ligne</a>
- </div>
- <small style={{ display: 'block', marginTop: '0.5rem', color: '#57534e' }}>Consultez les sites des organismes pour confirmer dates, inscriptions, formats et places disponibles.</small>
- </div>
-
- {learning}
 
  {/* Search & Filters */}
  <div style={{ 
@@ -134,6 +124,7 @@ export default function EducationClient({ instituts: imported, locations, listin
  <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#a8a29e' }} />
  <input
  type="text"
+ aria-label="Chercher un institut ou un cours"
  placeholder="Nom de l'institut, ville, enseignement..."
  value={search}
  onChange={e => setSearch(e.target.value)}
@@ -197,6 +188,17 @@ export default function EducationClient({ instituts: imported, locations, listin
  })}
  </div>
  </div>
+
+ <details style={{ marginBottom: '1.75rem', padding: '1rem 1.1rem', border: '1px solid #e8e1f7', borderRadius: '0.75rem', background: '#fcfbff' }}>
+ <summary style={{ fontWeight: 700, cursor: 'pointer' }}>Programmes et inscriptions : sites officiels</summary>
+ <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1.1rem', lineHeight: 1.7 }}>
+ <a href="https://institut-alfiya.fr/cursus" target="_blank" rel="noopener noreferrer" style={{ color: '#7652CA', fontWeight: 700 }}>Institut Alfiya : cursus</a>
+ <a href="https://nadwi.fr/inscriptions-en-cours-pour-la-rentree-2026-27-module-langue-arabe-et-sciences-islamiques/" target="_blank" rel="noopener noreferrer" style={{ color: '#7652CA', fontWeight: 700 }}>Institut Nadwi : rentrée 2026/27</a>
+ <a href="https://www.grandemosqueedeparis.fr/ibnbadis" target="_blank" rel="noopener noreferrer" style={{ color: '#7652CA', fontWeight: 700 }}>Grande Mosquée de Paris : École Ibn Badis</a>
+ <a href="https://www.institut-anwar.fr/cours-darabe-gratuit/" target="_blank" rel="noopener noreferrer" style={{ color: '#7652CA', fontWeight: 700 }}>Institut Anwar : cours en ligne</a>
+ </div>
+ <small style={{ display: 'block', marginTop: '0.5rem', color: '#57534e' }}>Consultez les sites des organismes pour confirmer dates, inscriptions, formats et places disponibles.</small>
+ </details>
 
  {/* Results Info */}
  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
