@@ -1,8 +1,10 @@
 'use client';
 import { useState } from 'react';
 
-const teachers = [{ id: 'maryam', name: 'S. Maryam', blockedDay: 3, blockedStart: 14, blockedEnd: 17 }, { id: 'youssef', name: 'Pr. Youssef', blockedDay: 6, blockedStart: 9, blockedEnd: 12 }];
-const courses = [{ id: 'arabe', name: 'Arabe débutant', teacher: 'maryam', promo: '2026-2027', room: 'A1', duration: 2, pupils: 12 }, { id: 'coran', name: 'Coran et tajwid', teacher: 'youssef', promo: 'Janvier 2027', room: 'B2', duration: 1, pupils: 8 }];
+export const institutePlannerTeachers = [{ id: 'maryam', name: 'S. Maryam', blockedDay: 3, blockedStart: 14, blockedEnd: 17 }, { id: 'youssef', name: 'Pr. Youssef', blockedDay: 6, blockedStart: 9, blockedEnd: 12 }];
+export const institutePlannerCourses = [{ id: 'arabe', name: 'Arabe débutant', teacher: 'maryam', promo: '2026-2027', room: 'A1', duration: 2, pupils: 12 }, { id: 'coran', name: 'Coran et tajwid', teacher: 'youssef', promo: 'Janvier 2027', room: 'B2', duration: 1, pupils: 8 }];
+const teachers = institutePlannerTeachers;
+const courses = institutePlannerCourses;
 const fields = [{ key: 'teacher', label: 'Professeur' }, { key: 'id', label: 'Cours' }, { key: 'promo', label: 'Promotion' }, { key: 'room', label: 'Classe' }] as const;
 type Field = typeof fields[number]['key'];
 type View = 'jour' | 'semaine' | 'mois';
@@ -22,8 +24,8 @@ const border = '1px solid #dedbe4';
 const control = { border, background: '#fff', borderRadius: 8, minHeight: 40, padding: '7px 10px', color: '#080808', font: 'inherit' };
 const selected = { ...control, background: '#ecff58', fontWeight: 700, borderColor: '#080808' };
 
-export default function InstitutePlanner() {
- const [view,setView] = useState<View>('semaine');
+export default function InstitutePlanner({ initialView = 'week' }: { initialView?: 'day' | 'week' | 'month' } = {}) {
+ const [view,setView] = useState<View>(({ day: 'jour', week: 'semaine', month: 'mois' } as const)[initialView]);
  const [date,setDate] = useState('2026-12-21');
  const [entries,setEntries] = useState(demo);
  const [filters,setFilters] = useState<Record<Field,string[]>>({ teacher: [], id: [], promo: [], room: [] });
