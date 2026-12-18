@@ -33,7 +33,7 @@ function read():Catalog{
   if(!teachers.every(x=>x&&valueIsText(x.id)&&valueIsText(x.name)&&Number.isInteger(x.blockedDay)&&x.blockedDay>=-1&&x.blockedDay<=6&&Number.isInteger(x.blockedStart)&&Number.isInteger(x.blockedEnd)&&x.blockedStart>=0&&x.blockedEnd<=24&&x.blockedEnd>x.blockedStart&&(x.weekly===undefined||(Array.isArray(x.weekly)&&x.weekly.length<=7&&x.weekly.every(s=>s&&weekdays.includes(s.day)&&Number.isInteger(s.start)&&Number.isInteger(s.end)&&s.start>=0&&s.end<1440&&s.start<s.end)))))return initial;
   if(!courses.every(x=>x&&valueIsText(x.id)&&valueIsText(x.name)&&valueIsText(x.promo)&&valueIsText(x.room)&&[1,2,3].includes(x.duration)&&Number.isInteger(x.pupils)&&x.pupils>=0&&(x.teacher===''||teachers.some(t=>t.id===x.teacher))))return initial;
   if(demoTeachers.some(x=>!teachers.some(y=>y.id===x.id))||demoCourses.some(x=>!courses.some(y=>y.id===x.id)))return initial;
-  const options=(values:unknown,fallback:string[],used:string[])=>[...new Set([...fallback,...(Array.isArray(values)?values.filter(value=>valueIsText(value)).slice(0,100) as string[]:[]),...used])];
+  const options=(values:unknown,fallback:string[],used:string[])=>[...new Set([...(Array.isArray(values)?values.filter(value=>valueIsText(value)).slice(0,100) as string[]:fallback),...used])];
   return {teachers,courses,promos:options(p.promos,initial.promos,courses.map(c=>c.promo)),rooms:options(p.rooms,initial.rooms,courses.map(c=>c.room))};
  }catch{return initial;}
 }
@@ -104,17 +104,64 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  }
  const control={minHeight:44,border:'1px solid #dcd5e6',borderRadius:7,padding:'.45rem .65rem',width:'100%'};
  const label={display:'grid',gap:4,fontWeight:700};
+ function manageLabel(field:'promos'|'rooms',oldName:string,action:'rename'|'remove'|'move',newName=''){
+  const groupKey=field==='promos'?'promo':'room';
+  const other=field==='promos'?'rooms':'promos';
+  const linked=catalog.courses.filter(course=>course[groupKey]===oldName).length;
+  if(!catalog[field].includes(oldName))return;
+  if(action!=='rename'&&linked){setMessage('Ce libellé est utilisé par '+linked+' cours. Change leur rattachement avant de le retirer.');return;}
+  if(action==='rename'){
+   const name=newName.trim();
+   if(!valueIsText(name)){setMessage('Saisis un nouveau nom.');return;}
+   if(name===oldName){setMessage('Le nom est inchangé.');return;}
+   if(catalog[field].some(x=>x!==oldName&&x.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){setMessage('Ce libellé existe déjà.');return;}
+   const ok=save({...catalog,[field]:catalog[field].map(x=>x===oldName?name:x),courses:catalog.courses.map(course=>course[groupKey]===oldName?{...course,[groupKey]:name}:course)});
+   setMessage(ok?'Libellé renommé'+(linked?' et mis à jour dans les cours associés.':'.'):'Libellé renommé ici, sans sauvegarde dans l’onglet.');
+   return;
+  }
+  if(action==='move'&&catalog[other].some(x=>x.toLocaleLowerCase('fr')===oldName.toLocaleLowerCase('fr'))){setMessage('Ce libellé existe déjà dans l’autre liste.');return;}
+  if(action==='move'&&catalog[other].length>=100){setMessage('Capacité de la démonstration atteinte.');return;}
+  const ok=save({...catalog,[field]:catalog[field].filter(x=>x!==oldName),[other]:action==='move'?[...catalog[other],oldName]:catalog[other]});
+  setMessage(ok?(action==='move'?'Libellé déplacé vers '+(other==='rooms'?'Classes.':'Promotions.'):'Libellé supprimé.'):'Modification locale, sans sauvegarde dans l’onglet.');
+ }
+ function labels(field:'promos'|'rooms'){
+  const title=field==='promos'?'Promotions':'Classes';
+  const target=field==='promos'?'Classes':'Promotions';
+  const courseField=field==='promos'?'promo':'room';
+  const values=[...catalog[field]].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
+  return <details className="aw-pro-section">
+   <summary style={{cursor:'pointer',minHeight:39,fontWeight:850}}>{title} ({values.length})</summary>
+   {!values.length&&<p>Aucun libellé dans cette liste.</p>}
+   {values.map(name=>{
+    const linked=catalog.courses.filter(c=>c[courseField]===name).length;
+    return <details key={name} style={{padding:'.5rem 0',borderTop:'1px solid #e8e1ee'}}>
+     <summary style={{cursor:'pointer',minHeight:34}}><strong>{name}</strong>{linked?' · '+linked+' cours associé'+(linked>1?'s':''):''}</summary>
+     <form onSubmit={e=>{e.preventDefault();const value=String(new FormData(e.currentTarget).get('rename')??'');manageLabel(field,name,'rename',value);}} style={{display:'flex',flexWrap:'wrap',alignItems:'end',gap:6,marginBottom:8}}>
+      <label>Nouveau nom <input aria-label={'Nouveau nom pour '+name} name="rename" defaultValue={name} required maxLength={100} style={fieldControl}/></label>
+      <button type="submit" style={fieldControl}>Renommer</button>
+     </form>
+     {linked?<p>Ce libellé est utilisé. Tu peux le renommer, mais pas le déplacer ni le supprimer tant qu’il est lié à un cours.</p>:<>
+      <button type="button" style={fieldControl} onClick={()=>manageLabel(field,name,'move')}>Déplacer vers {target}</button>
+      <details style={{marginTop:6}}><summary style={{cursor:'pointer'}}>Supprimer</summary>
+       <p>Retirer « {name} » de {title.toLowerCase()} ?</p>
+       <button type="button" style={fieldControl} onClick={()=>manageLabel(field,name,'remove')}>Confirmer la suppression</button>
+      </details>
+     </>}
+    </details>;
+   })}
+  </details>;
+ }
  if(view==='promotions')return <div className="aw-pro-sections">{tabs}
   <section className="aw-pro-section"><h2>Ajouter une promotion ou une classe</h2><p>Choisis tes propres noms, par exemple « Rentrée 2027 » pour une promotion, et « A1 » pour une classe. Exemples fictifs uniquement.</p>
    <form onSubmit={add} style={{display:'grid',gap:9,maxWidth:560}}>
     <label style={label}>Type<select name="kind" style={control}><option value="promo">Promotion</option><option value="room">Classe</option></select></label>
     <label style={label}>Libellé<input name="name" required maxLength={100} style={control}/></label>
     <button type="submit" style={{...control,width:'fit-content',borderColor:'#17151e',background:'#efff71',fontWeight:850}}>Ajouter le libellé fictif</button>
-    <p role="status">{message}</p>
    </form>
   </section>
-  <section className="aw-pro-section"><h2>Promotions</h2><p>{catalog.promos.join(', ')}</p></section>
-  <section className="aw-pro-section"><h2>Classes</h2><p>{catalog.rooms.join(', ')}</p></section>
+  <p role="status" style={{margin:0}}>{message}</p>
+  {labels('promos')}
+  {labels('rooms')}
  </div>;
  return <div className="aw-pro-sections">{tabs}
   <section className="aw-pro-section"><h2>{view==='professeurs'?'Ajouter un professeur':'Ajouter un cours'}</h2><p>Utilise uniquement des exemples fictifs. Ils restent dans cet onglet et alimentent le planning de démonstration.</p>
