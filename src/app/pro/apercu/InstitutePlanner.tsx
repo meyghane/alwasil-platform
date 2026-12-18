@@ -28,7 +28,8 @@ export default function InstitutePlanner({ initialView = 'week' }: { initialView
  const [view,setView] = useState<View>(({ day: 'jour', week: 'semaine', month: 'mois' } as const)[initialView]);
  const [date,setDate] = useState('2026-12-21');
  const [entries,setEntries] = useState(demo);
- const [filters,setFilters] = useState<Record<Field,string[]>>({ teacher: [], id: [], promo: [], room: [] });
+ const defaultFilters:Record<Field,string[]|null>={teacher:null,id:null,promo:null,room:null};
+ const [filters,setFilters] = useState(defaultFilters);
  const [chosen,setChosen] = useState('arabe');
  const [addDate,setAddDate] = useState('2026-12-23');
  const [hour,setHour] = useState(14);
@@ -42,7 +43,9 @@ export default function InstitutePlanner({ initialView = 'week' }: { initialView
  const days = Array.from({length: view==='mois'?monthDays:view==='semaine'?7:1},(_,i)=>shift(gridStart,i));
  const active = courses.find(c=>c.id===chosen)!;
  const lookup = (id: string) => courses.find(c=>c.id===id)!;
- const visible = entries.filter(e=>fields.every(({key})=>filters[key].length===0||filters[key].includes(lookup(e.course)[key])));
+ const options = (key:Field) => [...new Set(courses.map(c=>c[key]))];
+ const visible = entries.filter(e=>fields.every(({key})=>filters[key] === null || filters[key]?.includes(lookup(e.course)[key])));
+ function toggleFilter(key:Field,value:string){setFilters(current=>{const chosen=current[key]??options(key);return {...current,[key]:chosen.includes(value)?chosen.filter(x=>x!==value):[...chosen,value]};});}
  const showPrivate = detail && lookup(detail.course);
  function changePeriod(direction: number) {
   setDate(dateKey(view==='mois' ? new Date(Date.UTC(day.getUTCFullYear(),day.getUTCMonth()+direction,1,12)) : shift(day,direction*(view==='semaine'?7:1))));
@@ -73,9 +76,11 @@ export default function InstitutePlanner({ initialView = 'week' }: { initialView
   </div>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:8,marginBottom:12}} aria-label="Filtres du planning">
    {fields.map(({key,label})=><fieldset key={key} style={{border,borderRadius:8,minWidth:0,padding:8}}><legend>{label}</legend>
-    {[...new Set(courses.map(c=>c[key]))].map(value=><label key={value} style={{display:'block'}}><input type="checkbox" checked={filters[key].includes(value)} onChange={()=>setFilters(current=>({...current,[key]:current[key].includes(value)?current[key].filter(x=>x!==value):[...current[key],value]}))} /> {key==='teacher'?teachers.find(t=>t.id===value)?.name:key==='id'?lookup(value).name:value}</label>)}</fieldset>)}
+    {options(key).map(value=><label key={value} style={{display:'block'}}><input type="checkbox" checked={filters[key] === null || filters[key]?.includes(value) === true} onChange={()=>toggleFilter(key,value)} /> {key==='teacher'?teachers.find(t=>t.id===value)?.name:key==='id'?lookup(value).name:value}</label>)}</fieldset>)}
   </div>
-  <p style={{fontSize:'.83rem'}}>Tu peux choisir plusieurs valeurs. Un filtre sans sélection affiche tout.</p>
+  <p style={{fontSize:'.83rem'}}>Tout est coché au départ. Si tu décoches toutes les valeurs d’un filtre, aucune séance ne s’affiche.</p>
+  <button type="button" onClick={()=>setFilters(defaultFilters)} style={control}>Réinitialiser les filtres</button>
+  {!visible.length&&<p role="status">Aucune séance ne correspond aux filtres.</p>}
   <div style={{overflowX:'auto',marginBottom:16}}>
    {view==='mois' ? <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',minWidth:680,border}}>
     {['Lun.','Mar.','Mer.','Jeu.','Ven.','Sam.','Dim.'].map(x=><strong style={{padding:5}} key={x}>{x}</strong>)}
