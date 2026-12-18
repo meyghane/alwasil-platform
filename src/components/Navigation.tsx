@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, ChevronDown } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import SiteSearch from '@/components/SiteSearch';
 const links=[['/events','Événements'],['/solidarity','Solidarité'],['/education','Apprentissage'],['/hajj','Hajj & Omra']];
 const homeLink = ['/', 'Accueil'] as const;
 const services=[['/sante','Santé'],['/justice','Droit & justice'],['/librairies','Librairies'],['/piscines','Piscines'],['/convertis','Convertis'],['/lieux-priere','Mosquées']];
@@ -23,6 +24,7 @@ export default function Navigation(){
  <Link href="/hajj" aria-current={pathname === '/hajj' ? 'page' : undefined} style={style}>Hajj & Omra</Link></div>}
  <div style={{display:'flex',alignItems:'center',gap:10}}><Link href="/contact" style={{background:'#080808',color:'white',textDecoration:'none',borderRadius:99,padding:'12px 18px',fontSize:12,fontWeight:600}}>Nous contacter</Link>
  {!wide&&<button aria-label={open?'Fermer le menu':'Ouvrir le menu'} aria-expanded={open} aria-controls="mobile-navigation" onClick={()=>setOpen(!open)} style={{background:'white',border:'1px solid #ddd',borderRadius:99,padding:11,display:'flex',color:'#080808'}}>{open?<X size={20}/>:<Menu size={20}/>}</button>}</div></nav>
+  <SiteSearch />
  {!wide&&open&&<nav id="mobile-navigation" aria-label="Toutes les rubriques" style={{display:'grid',padding:20,maxHeight:'75vh',overflowY:'auto',borderTop:'1px solid #eee'}}>{mobileLinks.map(([url,label])=><Link key={url} href={url} aria-current={pathname === url ? 'page' : undefined} onClick={()=>setOpen(false)} style={style}>{label}</Link>)}</nav>}
  </header>;
 }

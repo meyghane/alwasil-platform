@@ -278,3 +278,14 @@ export async function getPublicLearningSessions(organizerId?: string): Promise<P
   }
   return selectLearningSessions(rows, localDate(), organizerId);
 }
+
+export async function getPublicListingSearchEntries() {
+  const shape = ({ title, city, categoryLabel, path }: PublicListingDetail) =>
+    ({ title, context: [categoryLabel, city].filter(Boolean).join(' · '), path });
+  return (await listDetails()).map(shape);
+}
+
+export function getEmergencyListingSearchEntries() {
+  return emergencyListings().map(({ title, city, categoryLabel, path }) =>
+    ({ title, context: [categoryLabel, city].filter(Boolean).join(' · '), path }));
+}
