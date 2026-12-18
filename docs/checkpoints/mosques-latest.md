@@ -1,5 +1,9 @@
 # Mosque queue latest
 
+MOS-WATTRELOS-20261218-0803: docs/checkpoints/mosques-2026-12-18-0803.md, receipt commit e928c116d8a757855be57c770a8914d2c5e8b077. Sheet readback passed; update-only candidate pending catalogue ID. Keyed counts raw 1041/1040 distinct, cleaned 1040/1040 distinct, queue 112. Next Grande-Synthe row 51 then row 54. No new public verification.
+
+# Mosque queue latest
+
 MOS-MARCQ-20261218-0702: docs/checkpoints/mosques-2026-12-18-0702.md, receipt commit aa65572ecf35017d59910cb9b9a9e4ecf76d3d04. Marcq address and Mawaqit verified, Sheet readback passed; technical update-only candidate pending catalogue ID resolution. Next Wattrelos row 52, Grande-Synthe row 51, then row 54. No new public verification.
 
 # Mosque queue latest
