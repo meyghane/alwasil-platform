@@ -113,7 +113,7 @@ export default async function ListingPage({ params }: Props) {
   const mapAddress = listing.address && listing.city && !listing.address.toLocaleLowerCase('fr').includes(listing.city.toLocaleLowerCase('fr'))
     ? listing.address + ', ' + listing.city : listing.address;
   const mapUrl = mapAddress ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapAddress) : undefined;
-  return <section className={styles.page} data-aw-listing-category={listing.category}>
+  return <section className={styles.page} data-aw-listing-category={listing.category} data-aw-learning-detail={listing.category === 'institute' || listing.eventCategory === 'cours' ? 'true' : undefined}>
     <div className={styles.container}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replaceAll('<', '\\u003c') }} />
       {eventSchema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema).replaceAll('<', '\\u003c') }} />}
@@ -124,7 +124,7 @@ export default async function ListingPage({ params }: Props) {
         <header className={styles.banner} data-category={listing.category}>
           <span className={styles.illustration} aria-hidden="true"><VisualIcon size={34} strokeWidth={1.6} /></span>
           <div className={styles.headline}>
-        <p style={{ fontWeight: 700, color: '#543398', margin: 0 }}>{listing.categorySingular}{listing.city ? ' · ' + listing.city : ''}{listing.city && listing.department && listing.department !== '00' ? ' (' + listing.department + ')' : ''}</p>
+        <p className={styles.categoryLabel}>{listing.categorySingular}{listing.city ? ' · ' + listing.city : ''}{listing.city && listing.department && listing.department !== '00' ? ' (' + listing.department + ')' : ''}</p>
         <h1>{listing.title}</h1>
           </div>
         </header>
@@ -143,7 +143,7 @@ export default async function ListingPage({ params }: Props) {
           {listing.price && <div><dt><strong>Tarif annoncé</strong></dt><dd style={{ margin: 0 }}>{listing.price}</dd></div>}
         </dl></>}
         {hasProgram && education && <section aria-labelledby="listing-programme-heading" style={{ marginTop: '1.7rem' }}>
-          <h2 id="listing-programme-heading">Cours et apprentissage</h2>
+          <h2 id="listing-programme-heading"><span className={styles.highlight}>Cours et apprentissage</span></h2>
           <dl className={styles.details}>
             {education.courses.length > 0 && <div><dt><strong>Matières</strong></dt><dd style={{ margin: 0 }}>{education.courses.join(', ')}</dd></div>}
             {education.audience.length > 0 && <div><dt><strong>Public</strong></dt><dd style={{ margin: 0 }}>{education.audience.join(', ')}</dd></div>}

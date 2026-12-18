@@ -6,6 +6,8 @@ import { getInstituts } from '@/lib/db-queries';
 import { parisDay } from '../events/agendaDates';
 import LearningSessions from '@/components/LearningSessions';
 import EducationClient from './EducationClient';
+import LearningDirectoryNav from './LearningDirectoryNav';
+import PageHeader from '@/components/PageHeader';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -18,18 +20,35 @@ export const metadata: Metadata = {
 // Les validations éditoriales doivent devenir visibles dès la publication.
 export const dynamic = 'force-dynamic';
 
-export default async function EducationPage({ searchParams }: { searchParams: Promise<{ format?: string | string[] }> }) {
-  try { return await livePage({ searchParams }); } catch (error) {
+type EducationParams = { format?: string | string[]; vue?: string | string[] };
+
+export default async function EducationPage({ searchParams }: { searchParams: Promise<EducationParams> }) {
+  const params = await searchParams;
+  if (params.vue === 'stages') {
+    const sessions = await getPublicLearningSessions();
+    return <>
+      <PageHeader title="Apprentissage" titleAr="عِلْم" description="Stages et formations à venir, en ligne et près de chez vous." color="#7652CA" emoji="" />
+      <div className="container" style={{ maxWidth: '1000px', padding: '1.5rem 1rem 3rem' }}>
+        <LearningDirectoryNav active="stages" />
+        {sessions.length ? <LearningSessions sessions={sessions} today={parisDay(new Date())} /> :
+          <section aria-label="Prochains stages et formations" style={{ padding: '1.25rem', border: '1px solid #e7e5e4', borderRadius: 16 }}>
+            <h2>Prochains stages et formations</h2>
+            <p>Aucune prochaine session n’est affichée pour le moment.</p>
+          </section>}
+      </div>
+    </>;
+  }
+  const initialDepartment = params.format === 'en-ligne' ? '00' : 'Tout';
+  try {
+    const [instituts, listingLinks] = await Promise.all([getInstituts(true), getPublicListingLinks('institute')]);
+    const locations = await getNearbyLocations('institute', instituts.map(item => item.id));
+    return <EducationClient key={initialDepartment} initialDepartment={initialDepartment} instituts={instituts} locations={locations} listingLinks={listingLinks} />;
+  } catch (error) {
     if (!isCatalogQuotaError(error)) throw error;
     const { instituts, listingLinks } = emergencyEducationCards();
-    const learningSessions = await getPublicLearningSessions();
-    const initialDepartment = (await searchParams).format === 'en-ligne' ? '00' : 'Tout';
-    return <><p role="status" style={{ maxWidth: '75rem', margin: '1rem auto', padding: '.6rem 1rem', color: '#57534e' }}>Affichage temporaire : seules les fiches rétablies sont visibles. Certaines recherches et certains filtres peuvent donner des résultats incomplets.</p><EducationClient initialDepartment={initialDepartment} instituts={instituts} locations={{}} listingLinks={listingLinks} learning={<LearningSessions sessions={learningSessions} today={parisDay(new Date())} />} /></>;
+    return <>
+      <p role="status" style={{ maxWidth: '75rem', margin: '1rem auto', padding: '.6rem 1rem', color: '#57534e' }}>Affichage temporaire : seules les fiches rétablies sont visibles. Certaines recherches et certains filtres peuvent donner des résultats incomplets.</p>
+      <EducationClient initialDepartment={initialDepartment} instituts={instituts} locations={{}} listingLinks={listingLinks} />
+    </>;
   }
-}
-async function livePage({ searchParams }: { searchParams: Promise<{ format?: string | string[] }> }) {
-  const initialDepartment = (await searchParams).format === 'en-ligne' ? '00' : 'Tout';
-  const [instituts, listingLinks, learningSessions] = await Promise.all([getInstituts(true), getPublicListingLinks('institute'), getPublicLearningSessions()]);
-  const locations = await getNearbyLocations('institute', instituts.map(item => item.id));
-  return <EducationClient key={initialDepartment} initialDepartment={initialDepartment} instituts={instituts} locations={locations} listingLinks={listingLinks} learning={<LearningSessions sessions={learningSessions} today={parisDay(new Date())} />} />;
 }

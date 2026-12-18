@@ -19,3 +19,15 @@
 .note { color: #57534e; font-size: .88rem; line-height: 1.55; overflow-wrap: anywhere; }
 .back { display: inline-block; margin-top: .75rem; color: #543398; font-weight: 650; text-decoration: underline; }
 @media (max-width: 460px) { .banner { flex-direction: column; gap: .7rem; } .illustration { flex-basis: auto; width: 3.25rem; height: 3.25rem; } }
+
+.categoryLabel { color: #543398; font-weight: 700; margin: 0; }
+[data-aw-learning-detail='true'] .banner { background: #080808; color: #fff; }
+[data-aw-learning-detail='true'] .illustration { background: #211b2b; color: #ecff58; }
+[data-aw-learning-detail='true'] .categoryLabel { color: #080808; background: #ecff58; display: inline-block; padding: .2rem .55rem; border-radius: .25rem; }
+[data-aw-learning-detail='true'] .highlight { background: #ecff58; color: #080808; padding: .08em .25em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+[data-aw-learning-detail='true'] .details > div { background: #080808; color: #fff; border-radius: 1rem; }
+[data-aw-learning-detail='true'] .details dt { color: #ecff58; }
+[data-aw-learning-detail='true'] .details > div:nth-child(even) dt { color: #d3bbff; }
+[data-aw-learning-detail='true'] .details a { color: #fff; text-decoration: underline; }
+[data-aw-learning-detail='true'] .details a:focus-visible { outline: 2px solid #ecff58; outline-offset: 3px; }
+[data-aw-learning-detail='true'] .actions a.primary { color: #080808; background: #ecff58; border-color: #080808; }
