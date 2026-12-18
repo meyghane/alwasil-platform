@@ -74,7 +74,7 @@ export default function EventsClient({ events, detailLinks, locations, initialDa
  <header className={styles.hero}>
   <div className={`container ${styles.heroInner}`}>
    <p className={styles.kicker}>Sortir · apprendre · se retrouver</p>
-   <h1 className={styles.heroTitle}>Agenda des<br/><mark>événements musulmans</mark></h1>
+   <h1 className={styles.heroTitle}>Agenda et billetterie<br/><mark>des événements musulmans</mark></h1>
    <p className={styles.heroText}>Conférences, ateliers et rencontres près de chez toi ou en ligne. Parcours les dates ou filtre selon tes envies.</p>
   </div>
  </header>
@@ -169,7 +169,7 @@ export default function EventsClient({ events, detailLinks, locations, initialDa
  }}>
  <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.75rem', color: '#134e4a' }}>Vous organisez un événement ?</h3>
  <p style={{ color: '#7652CA', fontSize: '0.95rem', marginBottom: '1.5rem', maxWidth: '500px', marginInline: 'auto' }}>
- Référencez vos conférences, séminaires ou maraudes gratuitement sur Al-Wasil.
+ Proposez votre événement pour vendre vos billets sur Al-Wasil. Commission de 5 % par billet payant, hors frais de paiement. La mise en vente n’est pas encore ouverte.
  </p>
  <Link href="/contact?type=evenement" className="btn btn-primary" style={{
  textDecoration: 'none',
@@ -178,7 +178,7 @@ export default function EventsClient({ events, detailLinks, locations, initialDa
  borderRadius: '8px',
  fontWeight: 600
  }}>
- Ajouter un événement
+ Proposer un événement
  </Link>
  </div>
  </div>
