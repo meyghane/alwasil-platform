@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { cache } from 'react';
-import { BookOpen, CalendarDays, HeartHandshake, Landmark, MapPin } from 'lucide-react';
+import { cache, type ReactNode } from 'react';
+import { BookOpen, CalendarDays, ExternalLink, HeartHandshake, Landmark, MapPin } from 'lucide-react';
 import styles from './listing.module.css';
+import { listingLinkOpensInNewTab } from '@/lib/listing-link-behavior';
 import { getPublicListingDetail, getPublicLearningSessions } from '@/lib/public-listing-details';
 
 import LearningSessions from '@/components/LearningSessions';
@@ -99,6 +100,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title, description: summary, alternates: { canonical: url }, openGraph: { type: 'website', title: title + ' | Al-Wasil', description: summary, url, siteName: 'Al-Wasil' } };
 }
 
+
+function ListingAction({ action, href, primary, children }: { action: string; href: string; primary?: boolean; children: ReactNode }) {
+  const external = listingLinkOpensInNewTab(href);
+  return <a data-aw-action={action} className={primary ? styles.primary : undefined} href={href}
+    target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>
+    {children}
+    {external && <><ExternalLink className={styles.externalIcon} size={15} aria-hidden="true" /><span className={styles.visuallyHidden}> (s’ouvre dans un nouvel onglet)</span></>}
+  </a>;
+}
+
 export default async function ListingPage({ params }: Props) {
   const { id, slug } = await params;
   const listing = await getDetail(id);
@@ -172,13 +183,13 @@ export default async function ListingPage({ params }: Props) {
           <p className={styles.note}>Montants relevés le <time dateTime={fundraiser.checkedAt}>{calendarDate(fundraiser.checkedAt)}</time>. Consulte la collecte pour les chiffres actuels.</p>
         </section>}
         <ul aria-label="Liens utiles" className={styles.actions}>
-          {listing.registration && <li><a data-aw-action="register" className={styles.primary} href={listing.registration} rel="noreferrer">{listing.actionLabel ?? (education ? 'Voir les modalités d’inscription' : 'Inscriptions et disponibilités')}</a></li>}
-          {mapUrl && <li><a data-aw-action="directions" href={mapUrl} rel="noreferrer"><MapPin size={16} aria-hidden="true" /> Voir l’itinéraire</a></li>}
-          {listing.website && listing.website !== listing.source && listing.website !== listing.registration && <li><a data-aw-action="website" href={listing.website} rel="noreferrer">{listing.category === 'library' ? 'Site de la librairie' : 'Site de l’organisme'}</a></li>}
-          {education?.programme && education.programme !== listing.registration && education.programme !== listing.website && <li><a data-aw-action="programme" href={education.programme} rel="noreferrer">Voir le programme des cours</a></li>}
-          {education?.instagram && <li><a data-aw-action="instagram" href={education.instagram} rel="noreferrer">Instagram</a></li>}
-          {education?.facebook && <li><a data-aw-action="facebook" href={education.facebook} rel="noreferrer">Facebook</a></li>}
-          {listing.source !== listing.registration && listing.source !== education?.programme && <li><a data-aw-action="source" href={listing.source} rel="noreferrer">Consulter la source</a></li>}
+          {listing.registration && <li><ListingAction action="register" primary href={listing.registration}>{listing.actionLabel ?? (education ? 'Voir les modalités d’inscription' : 'Inscriptions et disponibilités')}</ListingAction></li>}
+          {mapUrl && <li><ListingAction action="directions" href={mapUrl}><MapPin size={16} aria-hidden="true" /> Voir l’itinéraire</ListingAction></li>}
+          {listing.website && listing.website !== listing.source && listing.website !== listing.registration && <li><ListingAction action="website" href={listing.website}>{listing.category === 'library' ? 'Site de la librairie' : 'Site de l’organisme'}</ListingAction></li>}
+          {education?.programme && education.programme !== listing.registration && education.programme !== listing.website && <li><ListingAction action="programme" href={education.programme}>Voir le programme des cours</ListingAction></li>}
+          {education?.instagram && <li><ListingAction action="instagram" href={education.instagram}>Instagram</ListingAction></li>}
+          {education?.facebook && <li><ListingAction action="facebook" href={education.facebook}>Facebook</ListingAction></li>}
+          {listing.source !== listing.registration && listing.source !== education?.programme && <li><ListingAction action="source" href={listing.source}>Consulter la source</ListingAction></li>}
         </ul>
         {listing.lastVerifiedAt && <p className={styles.note}>Informations vérifiées le <time dateTime={listing.lastVerifiedAt.toISOString()}>{dateFormat.format(listing.lastVerifiedAt)}</time>.</p>}
         <p className={styles.note}>{listing.category === 'solidarity' ? 'Vérifie les informations auprès de l’organisme avant de participer ou de faire un don.' : education ? 'Vérifie les cours, les horaires et les inscriptions auprès de l’organisme avant de te déplacer.' : <>Vérifie les informations auprès {listing.category === 'event' ? 'de l’organisateur' : 'de la librairie'} avant de te déplacer.</>} <Link href={'/contact?type=correction&page=' + encodeURIComponent(listing.categoryLabel) + '&element=' + encodeURIComponent(listing.title)}>Signaler une correction</Link>.</p>
