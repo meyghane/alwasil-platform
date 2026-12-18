@@ -42,7 +42,7 @@ export default function BeforeAfter() {
         </div>
         <div className={styles.board}>
           <div className={styles.head} aria-hidden="true">
-            <span>Dans la vraie vie</span><span>Avant</span><span>Avec Al-Wasil <ArrowUpRight size={17} /></span>
+            <span>Dans la vraie vie</span><span>Avant Al-Wasil</span><span>Avec Al-Wasil <ArrowUpRight size={17} /></span>
           </div>
           {rows.map(({ label, icon: Icon, before, after, href, action }, index) => (
             <article key={label} className={styles.row}>
