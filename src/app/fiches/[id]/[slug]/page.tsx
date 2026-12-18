@@ -76,7 +76,13 @@ function eventStructuredData(listing: NonNullable<Awaited<ReturnType<typeof getP
 }
 
 // Descriptions locales vérifiées auprès des librairies. Les identifiants et URL restent inchangés.
-const localListingMetadata: Readonly<Partial<Record<string, { title: string; description: string }>>> = {
+const localListingMetadata: Readonly<Partial<Record<string, { title: string; description?: string }>>> = {
+  'fb86de35-74f4-4915-8fa4-20cf4dd16a8a': {
+    title: 'Librairie Sana - Librairie islamique à Paris 11e',
+  },
+  '58eea850-830a-4a24-b660-d3925a931594': {
+    title: 'La Librairie Musulmane en ligne',
+  },
   '06c190f8-efa7-4b19-bb03-09aa9622508f': {
     title: 'Dar Sunnah - Librairie islamique à Marseille (13014)',
     description: 'Dar Sunnah à Marseille : livres islamiques et jeux éducatifs. Retrouvez la boutique au 13 boulevard Saint-Clément (13014) et son catalogue en ligne.',
