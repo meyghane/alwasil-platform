@@ -1,0 +1,106 @@
+'use client';
+import { useState } from 'react';
+
+const teachers = [{ id: 'maryam', name: 'S. Maryam', blockedDay: 3, blockedStart: 14, blockedEnd: 17 }, { id: 'youssef', name: 'Pr. Youssef', blockedDay: 6, blockedStart: 9, blockedEnd: 12 }];
+const courses = [{ id: 'arabe', name: 'Arabe débutant', teacher: 'maryam', promo: '2026-2027', room: 'A1', duration: 2, pupils: 12 }, { id: 'coran', name: 'Coran et tajwid', teacher: 'youssef', promo: 'Janvier 2027', room: 'B2', duration: 1, pupils: 8 }];
+const fields = [{ key: 'teacher', label: 'Professeur' }, { key: 'id', label: 'Cours' }, { key: 'promo', label: 'Promotion' }, { key: 'room', label: 'Classe' }] as const;
+type Field = typeof fields[number]['key'];
+type View = 'jour' | 'semaine' | 'mois';
+type Entry = { id: string; course: string; day: string; start: number; conflict?: boolean };
+const demo: Entry[] = [{ id: 'e1', course: 'arabe', day: '2026-12-21', start: 10 }, { id: 'e2', course: 'coran', day: '2026-12-23', start: 15 }, { id: 'e3', course: 'arabe', day: '2026-12-26', start: 11 }];
+const format = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
+const labelDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
+const labelMonth = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dateKey = (d: Date) => d.toISOString().slice(0, 10);
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const fromKey = (s: string) => new Date(s + 'T12:00:00Z');
+const at = (d: Date, n: number) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), n, 12));
+const shift = (d: Date, n: number) => at(d, d.getUTCDate() + n);
+const monday = (d: Date) => shift(d, -((d.getUTCDay()+6)%7));
+const slots = Array.from({length: 12}, (_, i) => i+8);
+const border = '1px solid #dedbe4';
+const control = { border, background: '#fff', borderRadius: 8, minHeight: 40, padding: '7px 10px', color: '#080808', font: 'inherit' };
+const selected = { ...control, background: '#ecff58', fontWeight: 700, borderColor: '#080808' };
+
+export default function InstitutePlanner() {
+ const [view,setView] = useState<View>('semaine');
+ const [date,setDate] = useState('2026-12-21');
+ const [entries,setEntries] = useState(demo);
+ const [filters,setFilters] = useState<Record<Field,string[]>>({ teacher: [], id: [], promo: [], room: [] });
+ const [chosen,setChosen] = useState('arabe');
+ const [addDate,setAddDate] = useState('2026-12-23');
+ const [hour,setHour] = useState(14);
+ const [message,setMessage] = useState('');
+ const [detail,setDetail] = useState<Entry|null>(null);
+ const day = fromKey(date), week = monday(day);
+ const first = at(day,1), nextMonth = new Date(Date.UTC(day.getUTCFullYear(),day.getUTCMonth()+1,1,12));
+ const gridStart = view==='mois' ? monday(first) : view==='semaine' ? week : day;
+ const monthDays = Math.ceil((nextMonth.getTime()-gridStart.getTime()) / (7*86400000))*7;
+ const days = Array.from({length: view==='mois'?monthDays:view==='semaine'?7:1},(_,i)=>shift(gridStart,i));
+ const active = courses.find(c=>c.id===chosen)!;
+ const lookup = (id: string) => courses.find(c=>c.id===id)!;
+ const visible = entries.filter(e=>fields.every(({key})=>filters[key].length===0||filters[key].includes(lookup(e.course)[key])));
+ const showPrivate = detail && lookup(detail.course);
+ function changePeriod(direction: number) {
+  setDate(dateKey(view==='mois' ? new Date(Date.UTC(day.getUTCFullYear(),day.getUTCMonth()+direction,1,12)) : shift(day,direction*(view==='semaine'?7:1))));
+ }
+ function add() {
+  if (!addDate || Number.isNaN(fromKey(addDate).getTime()) || !slots.includes(hour) || hour+active.duration>20) { setMessage('Choisis une date et un horaire compris dans la journée du planning.'); return; }
+  const teacher = teachers.find(t=>t.id===active.teacher)!;
+  const blocked = fromKey(addDate).getUTCDay()===teacher.blockedDay && hour<teacher.blockedEnd && hour+active.duration>teacher.blockedStart;
+  const clash = entries.some(e=>e.day===addDate && lookup(e.course).teacher===teacher.id && hour<e.start+lookup(e.course).duration && hour+active.duration>e.start);
+  const conflict = blocked || clash;
+  const entry = { id: 'local-'+Date.now(), course: chosen, day:addDate, start:hour, conflict };
+  setEntries(list=>[...list,entry]); setDate(addDate); setDetail(entry);
+  setMessage(conflict ? 'Conflit de disponibilité : cours ajouté comme simulation à revoir, aucune notification envoyée.' : 'Cours ajouté dans cette simulation uniquement.');
+ }
+ const entryButton = (e: Entry) => <button key={e.id} type="button" onClick={()=>setDetail(e)} title={lookup(e.course).name} style={{width:'100%',overflowWrap:'anywhere',font:'inherit',fontSize:'.76rem',textAlign:'left',border: border,borderRadius:6,background:e.conflict?'#fff1c8':'#f1e8ff',color:'#2d194c',padding:'3px 4px',marginBottom:2}}>{String(e.start).padStart(2,'0')} h · {lookup(e.course).name}{e.conflict?' · Conflit':''}</button>;
+ return <section aria-labelledby="institute-planner" style={{padding:'clamp(12px,3vw,26px)',background:'#fff',border,borderRadius:18,color:'#080808'}}>
+  <h2 id="institute-planner">Planning de l’institut</h2><p>Démonstration avec des comptes et cours fictifs. Fuseau : Paris.</p>
+  <div style={{display:'flex',flexWrap:'wrap',gap:6,alignItems:'center',marginBottom:14}}>
+   <button type="button" onClick={()=>changePeriod(-1)} aria-label="Période précédente" style={control}>‹</button>
+   <button type="button" onClick={()=>changePeriod(1)} aria-label="Période suivante" style={control}>›</button>
+   <button type="button" onClick={()=>setDate(today())} style={control}>Aujourd’hui</button>
+   <strong aria-live="polite">{view==='mois'?labelMonth.format(day):view==='semaine'?'Du '+format.format(week)+' au '+format.format(shift(week,6)):format.format(day)}</strong>
+   <div role="group" aria-label="Vue du planning" style={{display:'flex',flexWrap:'wrap',gap:4}}>
+    {(['jour','semaine','mois'] as const).map(v=><button type="button" key={v} aria-pressed={view===v} onClick={()=>setView(v)} style={view===v?selected:control}>{v[0].toUpperCase()+v.slice(1)}</button>)}
+   </div>
+  </div>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:8,marginBottom:12}} aria-label="Filtres du planning">
+   {fields.map(({key,label})=><fieldset key={key} style={{border,borderRadius:8,minWidth:0,padding:8}}><legend>{label}</legend>
+    {[...new Set(courses.map(c=>c[key]))].map(value=><label key={value} style={{display:'block'}}><input type="checkbox" checked={filters[key].includes(value)} onChange={()=>setFilters(current=>({...current,[key]:current[key].includes(value)?current[key].filter(x=>x!==value):[...current[key],value]}))} /> {key==='teacher'?teachers.find(t=>t.id===value)?.name:key==='id'?lookup(value).name:value}</label>)}</fieldset>)}
+  </div>
+  <p style={{fontSize:'.83rem'}}>Tu peux choisir plusieurs valeurs. Un filtre sans sélection affiche tout.</p>
+  <div style={{overflowX:'auto',marginBottom:16}}>
+   {view==='mois' ? <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',minWidth:680,border}}>
+    {['Lun.','Mar.','Mer.','Jeu.','Ven.','Sam.','Dim.'].map(x=><strong style={{padding:5}} key={x}>{x}</strong>)}
+    {days.map(d=><div key={dateKey(d)} style={{minHeight:78,borderTop:border,borderRight:border,padding:4,background:d.getUTCMonth()===day.getUTCMonth()?'#fff':'#f7f6f7'}}>
+     <button type="button" style={{...control,padding:'1px 5px',minHeight:27}} aria-label={'Voir le '+format.format(d)} onClick={()=>{setDate(dateKey(d));setView('jour');}}>{d.getUTCDate()}</button>
+     {visible.filter(e=>e.day===dateKey(d)).map(entryButton)}
+    </div>)}
+   </div>:<table aria-label="Horaires et cours" style={{width:'100%',minWidth:view==='semaine'?700:0,tableLayout:'fixed',borderCollapse:'collapse'}}>
+   <thead><tr><th scope="col" style={{width:56,textAlign:'left'}}>Heure</th>{days.map(d=><th key={dateKey(d)} scope="col" style={{textAlign:'left'}}>{labelDay.format(d)}</th>)}</tr></thead>
+   <tbody>{slots.map(slot=><tr key={slot}><th scope="row" style={{fontSize:'.8rem',textAlign:'left',borderTop:border}}>{String(slot).padStart(2,'0')} h</th>
+    {days.map(d=><td key={dateKey(d)} style={{height:32,border,verticalAlign:'top',padding:2}}>{visible.filter(e=>e.day===dateKey(d)&&e.start===slot).map(entryButton)}</td>)}</tr>)}</tbody>
+   </table>}
+  </div>
+  <details style={{border,borderRadius:10,padding:10}}>
+   <summary><strong>Simuler une séance</strong></summary>
+   <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'end',marginTop:8}}>
+    <label>Cours<br/><select value={chosen} onChange={e=>setChosen(e.target.value)} style={control}>{courses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    <label>Date<br/><input type="date" value={addDate} onChange={e=>setAddDate(e.target.value)} style={control}/></label>
+    <label>Début<br/><select value={hour} onChange={e=>setHour(Number(e.target.value))} style={control}>{slots.map(x=><option key={x} value={x}>{x} h</option>)}</select></label>
+    <button type="button" style={selected} onClick={add}>Simuler l’ajout</button>
+   </div>
+   <p>{teachers.find(x=>x.id===active.teacher)?.name} · {active.promo} · Classe {active.room} · {active.duration} h</p>
+   <p>Indisponibilités fictives : Maryam le mercredi de 14 h à 17 h ; Youssef le samedi de 9 h à 12 h.</p>
+   {message && <p role="status">{message}</p>}
+  </details>
+  {detail&&showPrivate&&<aside aria-label="Détail privé fictif" style={{marginTop:12,padding:10,border,borderRadius:10,background:'#f7f4fb'}}>
+   <strong>{showPrivate.name}</strong> · {format.format(fromKey(detail.day))} · {detail.start} h à {detail.start+showPrivate.duration} h{detail.conflict?' · Conflit à résoudre':''}
+   <p>Exemple privé : visio fictive, pas de lien réel. Situation de séance visible uniquement dans la simulation.</p>
+   <p>Destinataires simulés : {teachers.find(t=>t.id===showPrivate.teacher)?.name} et {showPrivate.pupils} inscrits de la classe {showPrivate.room}. Aucun envoi.</p>
+   <button type="button" onClick={()=>setDetail(null)} style={control}>Fermer le détail</button>
+  </aside>}
+ </section>;
+}
