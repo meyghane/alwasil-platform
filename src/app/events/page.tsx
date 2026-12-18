@@ -8,7 +8,7 @@ import { parisDay } from './agendaDates';
 import type { Metadata } from 'next';
 
 const canonical = 'https://al-wasil.fr/events';
-const title = 'Agenda des événements musulmans en France';
+const title = 'Agenda et billetterie des événements musulmans';
 const description = 'Que faire ce week-end ? Retrouvez les conférences, ateliers et rencontres musulmanes par date et par ville, avec les horaires, tarifs et liens d’inscription disponibles.';
 
 export const metadata: Metadata = {
