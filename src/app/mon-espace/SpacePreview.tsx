@@ -21,16 +21,16 @@ const groups = [
   { label: 'Instituts', links: [['instituts','Découvrir les instituts'],['fav-instituts','Favoris']] },
   { label: 'Mon espace élève', links: [['notes','Notes de cours'],['agenda','Agenda et révisions'],['billing','Paiements et abonnements']] },
   { label: 'Solidarité', links: [['aid','Maraudes'],['funds','Cagnottes et zakat'],['donations','Mes dons'],['fav-solidarity','Favoris']] },
-  { label: 'Sorties et voyages', links: [['local','Activités et piscines'],['travel','Voyages humanitaires'],['pilgrimage','Hajj et Omra'],['fav-travel','Favoris']] },
+  { label: 'Sorties et voyages', links: [['local','Activités et piscines'],['travel','Voyages humanitaires'],['pilgrimage','Hajj et Omra'],['fav-pilgrimage','Favoris Hajj et Omra'],['fav-travel','Favoris']] },
 ];
-const name: Record<string,string> = { home:'Vue d’ensemble', all:'Tous mes favoris', events:'Découvrir les événements', tickets:'Mes inscriptions', past:'Événements passés', instituts:'Découvrir les instituts', notes:'Notes de cours', agenda:'Agenda et révisions', billing:'Paiements et abonnements', aid:'Maraudes', funds:'Cagnottes et zakat', donations:'Mes dons', local:'Activités et piscines', travel:'Voyages humanitaires', pilgrimage:'Hajj et Omra', 'fav-events':'Mes événements favoris', 'fav-instituts':'Mes instituts favoris', 'fav-solidarity':'Mes favoris solidaires', 'fav-travel':'Mes sorties et voyages favoris' };
-const allowed: Record<string,string[]> = { 'fav-events':['events'], 'fav-instituts':['instituts'], 'fav-solidarity':['aid','funds'], 'fav-travel':['local','travel','pilgrimage'] };
+const name: Record<string,string> = { home:'Vue d’ensemble', all:'Tous mes favoris', events:'Découvrir les événements', tickets:'Mes inscriptions', past:'Événements passés', instituts:'Découvrir les instituts', notes:'Notes de cours', agenda:'Agenda et révisions', billing:'Paiements et abonnements', aid:'Maraudes', funds:'Cagnottes et zakat', donations:'Mes dons', local:'Activités et piscines', travel:'Voyages humanitaires', pilgrimage:'Hajj et Omra', 'fav-events':'Mes événements favoris', 'fav-instituts':'Mes instituts favoris', 'fav-solidarity':'Mes favoris solidaires', 'fav-travel':'Mes sorties et voyages favoris', 'fav-pilgrimage':'Mes favoris Hajj et Omra' };
+const allowed: Record<string,string[]> = { 'fav-events':['events'], 'fav-instituts':['instituts'], 'fav-solidarity':['aid','funds'], 'fav-travel':['local','travel','pilgrimage'], 'fav-pilgrimage':['pilgrimage'] };
 const groupsOrder=['Instituts','Événements','Cagnottes','Maraudes','Activités et piscines','Voyages humanitaires','Hajj et Omra'];
 
 export default function SpacePreview() {
   const [view,setView]=useState('home');
   const [menu,setMenu]=useState(false);
-  const [favs,setFavs]=useState(['course-a','event-a','event-c','fund-a','pilgrimage-a']);
+  const [favs,setFavs]=useState(['course-a','event-a','event-b','event-c','fund-a','aid-a','pilgrimage-a']);
   const [city,setCity]=useState('Toutes les villes');
   const [note,setNote]=useState('');
   const [date,setDate]=useState('');
@@ -45,7 +45,8 @@ export default function SpacePreview() {
     const saved = favs.includes(item.id);
     return <div key={item.id} style={{ position:'relative', minWidth:0 }}>
       <EventCard title={item.title} date={item.detail} location={item.place} organizer="Organisateur fictif"
-        tag="Événement fictif" category={item.id === 'event-c' ? 'cours' : 'conference'} href={null} />
+        tag={item.type === 'events' ? 'Événement fictif' : item.group + ' · exemple'}
+        category={item.type === 'pilgrimage' ? 'famille' : item.type === 'aid' || item.type === 'funds' ? 'maraude' : item.id === 'event-c' ? 'cours' : 'conference'} href={null} />
       <button className={styles.heart} type="button" aria-label={(saved?'Retirer des favoris : ':'Ajouter aux favoris : ')+item.title}
         aria-pressed={saved} onClick={()=>toggle(item.id)}>{saved?'♥':'♡'}</button>
     </div>;
@@ -89,33 +90,28 @@ export default function SpacePreview() {
       <p className={styles.notice}>Aperçu avec des exemples fictifs. Aucun compte, paiement ou sauvegarde.</p>
       <section className={styles.content} aria-label={name[view]}>
         {view==='home'&&<div className={styles.overview}>
-          <section aria-labelledby="overview-events">
-            <h2 id="overview-events"><mark>Agenda des événements musulmans</mark></h2>
-            <div className={styles.eventShowcase}>
-              <aside className={styles.eventIntro}><p>NOTRE AGENDA</p><h3>Les événements à venir.</h3>
-                <p>Rencontres, ateliers et conférences à retrouver dans ton agenda.</p>
-                <button type="button" onClick={()=>open('events')}>Voir tout l’agenda <span aria-hidden="true">↗</span></button>
-              </aside>
-              <div className={styles.eventRail} tabIndex={0} role="group" aria-label="Événements à venir de démonstration">
-                {sample.filter(item=>item.type==='events').map(eventCard)}
+          {[
+            { id:'events', title:'Agenda des événements musulmans', kicker:'NOTRE AGENDA', lead:'Les événements à venir.', description:'Retrouve les rencontres et ateliers que tu as enregistrés.', types:['events'], label:'Voir tous mes événements favoris', target:'fav-events' },
+            { id:'solidarity', title:'Solidarité', kicker:'MES FAVORIS SOLIDAIRES', lead:'Agir et s’entraider.', description:'Retrouve les maraudes et cagnottes que tu as mises de côté.', types:['aid','funds'], label:'Voir tous mes favoris solidaires', target:'fav-solidarity' },
+            { id:'pilgrimage', title:'Hajj et Omra', kicker:'MES FAVORIS HAJJ ET OMRA', lead:'Préparer mon voyage.', description:'Retrouve les offres Hajj et Omra que tu as enregistrées.', types:['pilgrimage'], label:'Voir tous mes favoris Hajj et Omra', target:'fav-pilgrimage' },
+          ].map(block=>{
+            const cards=sample.filter(item=>block.types.includes(item.type)&&favs.includes(item.id));
+            return <section key={block.id} aria-labelledby={'overview-'+block.id}>
+              <h2 id={'overview-'+block.id}><mark>{block.title}</mark></h2>
+              <div className={styles.eventShowcase}>
+                <aside className={styles.eventIntro}><p>{block.kicker}</p><h3>{block.lead}</h3><p>{block.description}</p></aside>
+                {cards.length>0?<div className={styles.eventRail} id={'rail-'+block.id} tabIndex={0} role="group" aria-label={block.title+' : favoris'}>{cards.map(eventCard)}</div>
+                  :<p style={{alignSelf:'center',padding:'1rem'}}>Aucun favori dans cette rubrique pour le moment.</p>}
               </div>
-            </div>
-          </section>
-          <section aria-labelledby="overview-solidarity">
-            <div className={styles.sectionHeading}><h2 id="overview-solidarity">Solidarité</h2><button type="button" onClick={()=>open('aid')}>Voir les maraudes</button></div>
-            <p>Maraudes, actions et cagnottes à retrouver dans ton espace solidaire.</p>
-            <div className={styles.grid}>{sample.filter(item=>item.type==='aid'||item.type==='funds').map(solidarityCard)}</div>
-          </section>
-          <section aria-labelledby="overview-pilgrimage">
-            <div className={styles.sectionHeading}><h2 id="overview-pilgrimage">Hajj et Omra</h2><button type="button" onClick={()=>open('pilgrimage')}>Voir les offres</button></div>
-            <p>Les offres Hajj et Omra que tu as mises en favoris.</p>
-            <div className={styles.grid}>{sample.filter(item=>item.type==='pilgrimage'&&favs.includes(item.id)).map(solidarityCard)}</div>
-            {!sample.some(item=>item.type==='pilgrimage'&&favs.includes(item.id))&&<p>Aucune offre enregistrée pour le moment.</p>}
-          </section>
+              <div className={styles.sectionHeading} style={{justifyContent:'flex-end',marginTop:'.6rem',marginBottom:0}}>
+                <button type="button" onClick={()=>open(block.target)}>{block.label} <span aria-hidden="true">↗</span></button>
+              </div>
+            </section>;
+          })}
         </div>}
         {view==='events'&&<label className={styles.filter}>Ville de démonstration <select value={city} onChange={event=>setCity(event.target.value)}><option>Toutes les villes</option><option>Paris</option><option>Orly</option></select></label>}
         {catalog.length>0&&<div className={styles.grid}>{catalog.map(view==='events'?eventCard:['funds','aid','pilgrimage'].includes(view)?solidarityCard:card)}</div>}
-        {favoriteView&&(saved.length===0?<p>Tu n’as encore rien enregistré dans cette rubrique.</p>:groupsOrder.map(group=>{
+        {favoriteView&&(saved.length===0?<p>Tu n’as encore rien enregistré dans cette rubrique.</p>:['fav-events','fav-solidarity','fav-pilgrimage'].includes(view)?<div className={styles.grid}>{saved.map(eventCard)}</div>:groupsOrder.map(group=>{
           const items=saved.filter(item=>item.group===group);
           return items.length===0?null:<details open key={group} className={styles.collection}>
             <summary>{group} <span>{items.length}</span></summary>
