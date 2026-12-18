@@ -1,49 +1,88 @@
 'use client';
 import { useState } from 'react';
-import { terrain, type SectionId } from './sections';
 import styles from './space.module.css';
 
-export default function SpacePreview() {
-  const [active, setActive] = useState<SectionId>('learning');
-  const [notes, setNotes] = useState('');
-  const [plan, setPlan] = useState('');
-  const [done, setDone] = useState(false);
-  const current = terrain.find(section => section.id === active) ?? terrain[0];
+type Item = { id: string; type: string; group: string; title: string; place: string; detail: string };
+const sample: Item[] = [
+  { id: 'course-a', type: 'instituts', group: 'Instituts', title: 'Initiation au tajwid', place: 'En ligne', detail: 'Cours individuel · exemple' },
+  { id: 'course-b', type: 'instituts', group: 'Instituts', title: 'Arabe pour débutants', place: 'En ligne', detail: 'Cours collectif · exemple' },
+  { id: 'event-a', type: 'events', group: 'Événements', title: 'Atelier de calligraphie', place: 'Paris', detail: 'Samedi · 14 h · exemple' },
+  { id: 'event-b', type: 'events', group: 'Événements', title: 'Rencontre et découverte', place: 'Orly', detail: 'Dimanche · 15 h · exemple' },
+  { id: 'event-c', type: 'events', group: 'Événements', title: 'Cercle de lecture', place: 'Paris', detail: 'Dimanche · 11 h · exemple' },
+  { id: 'fund-a', type: 'funds', group: 'Cagnottes', title: 'Kits solidaires', place: 'En ligne', detail: 'Collecte fictive · aucun paiement' },
+  { id: 'aid-a', type: 'aid', group: 'Maraudes', title: 'Distribution de repas', place: 'Paris', detail: 'Samedi · exemple' },
+  { id: 'local-a', type: 'local', group: 'Activités et piscines', title: 'Séance de natation', place: 'Orly', detail: 'Créneau fictif' },
+  { id: 'trip-a', type: 'travel', group: 'Voyages humanitaires', title: 'Voyage solidaire', place: 'À confirmer', detail: 'Fiche fictive' },
+  { id: 'pilgrimage-a', type: 'pilgrimage', group: 'Hajj et Omra', title: 'Séjour Omra', place: 'À confirmer', detail: 'Fiche fictive' },
+];
+const groups = [
+  { label: 'Événements', links: [['events','Découvrir les événements'],['tickets','Mes inscriptions'],['past','Événements passés'],['fav-events','Favoris']] },
+  { label: 'Instituts', links: [['instituts','Découvrir les instituts'],['fav-instituts','Favoris']] },
+  { label: 'Mon espace élève', links: [['notes','Notes de cours'],['agenda','Agenda et révisions'],['billing','Paiements et abonnements']] },
+  { label: 'Solidarité', links: [['aid','Maraudes'],['funds','Cagnottes et zakat'],['donations','Mes dons'],['fav-solidarity','Favoris']] },
+  { label: 'Sorties et voyages', links: [['local','Activités et piscines'],['travel','Voyages humanitaires'],['pilgrimage','Hajj et Omra'],['fav-travel','Favoris']] },
+];
+const name: Record<string,string> = { home:'Vue d’ensemble', all:'Tous mes favoris', events:'Découvrir les événements', tickets:'Mes inscriptions', past:'Événements passés', instituts:'Découvrir les instituts', notes:'Notes de cours', agenda:'Agenda et révisions', billing:'Paiements et abonnements', aid:'Maraudes', funds:'Cagnottes et zakat', donations:'Mes dons', local:'Activités et piscines', travel:'Voyages humanitaires', pilgrimage:'Hajj et Omra', 'fav-events':'Mes événements favoris', 'fav-instituts':'Mes instituts favoris', 'fav-solidarity':'Mes favoris solidaires', 'fav-travel':'Mes sorties et voyages favoris' };
+const allowed: Record<string,string[]> = { 'fav-events':['events'], 'fav-instituts':['instituts'], 'fav-solidarity':['aid','funds'], 'fav-travel':['local','travel','pilgrimage'] };
+const groupsOrder=['Instituts','Événements','Cagnottes','Maraudes','Activités et piscines','Voyages humanitaires','Hajj et Omra'];
 
-  return (
-    <main className={styles.main}>
-      <header className={styles.hero}>
-        <p className={styles.eyebrow}>Aperçu de développement</p>
-        <h1>Mon espace Al-Wasil</h1>
-        <p>Retrouve tes cours, tes sorties et tes engagements au même endroit.</p>
-      </header>
-      <p className={styles.preview}>Démonstration sans compte, sans paiement et sans sauvegarde. N’y saisis rien de personnel.</p>
-      <nav className={styles.nav} aria-label="Rubriques de Mon espace">
-        {terrain.map(section => (
-          <button key={section.id} type="button" aria-pressed={section.id === current.id}
-            aria-controls="space-panel" onClick={() => setActive(section.id)}>{section.title}</button>
-        ))}
+export default function SpacePreview() {
+  const [view,setView]=useState('home');
+  const [menu,setMenu]=useState(false);
+  const [favs,setFavs]=useState(['course-a','event-a','event-c','fund-a']);
+  const [city,setCity]=useState('Toutes les villes');
+  const [note,setNote]=useState('');
+  const [date,setDate]=useState('');
+  const [done,setDone]=useState(false);
+  function open(next: string) { setView(next); setMenu(false); }
+  function toggle(id: string) { setFavs(previous=>previous.includes(id)?previous.filter(item=>item!==id):[...previous,id]); }
+  function card(item: Item) { const saved=favs.includes(item.id); return <article className={styles.card} key={item.id}>
+    <p className={styles.tag}>{item.group}</p><h3>{item.title}</h3><p>{item.place}</p><p>{item.detail}</p>
+    <button className={styles.heart} type="button" aria-label={(saved?'Retirer des favoris : ':'Ajouter aux favoris : ')+item.title} aria-pressed={saved} onClick={()=>toggle(item.id)}>{saved?'♥':'♡'}</button>
+  </article>; }
+  const favoriteView=view==='all'||Boolean(allowed[view]);
+  const saved=sample.filter(item=>favs.includes(item.id)&&(view==='all'||allowed[view]?.includes(item.type)));
+  const catalog=sample.filter(item=>item.type===view&&(view!=='events'||city==='Toutes les villes'||item.place===city));
+
+  return <main className={styles.shell}>
+    <aside id="space-menu" className={styles.sidebar} data-open={menu}>
+      <div className={styles.brand}>AL-WASIL<span>Mon espace</span></div>
+      <nav aria-label="Menu de Mon espace">
+        <button type="button" aria-current={view==='home'?'page':undefined} onClick={()=>open('home')}>Vue d’ensemble</button>
+        {groups.map((group,index)=><details key={group.label} open={index===0||group.links.some(([key])=>key===view)||undefined}>
+          <summary>{group.label}</summary>
+          {group.links.map(([key,label])=><button type="button" key={key} aria-current={key===view?'page':undefined} onClick={()=>open(key)}>{label}</button>)}
+        </details>)}
       </nav>
-      <section id="space-panel" className={styles.section} aria-labelledby="space-heading">
-        <h2 id="space-heading">{current.title}</h2>
-        <p>{current.description}</p>
-        <div className={styles.cards}>
-          {current.cards.map(card => <article key={card.title} className={styles.card}>
-            <h3>{card.title}</h3><p>{card.body}</p>
-          </article>)}
-        </div>
-        {current.id === 'learning' && <div className={styles.demo}>
-          <div><label htmlFor="demo-notes">Notes de cours (simulation)</label>
-            <textarea id="demo-notes" rows={4} maxLength={1500} value={notes}
-              placeholder="Exemple : revoir la règle de récitation" onChange={event => setNotes(event.target.value)} />
-          </div>
-          <div><label htmlFor="demo-plan">Prochaine séance (simulation)</label>
-            <input id="demo-plan" type="datetime-local" value={plan} onChange={event => setPlan(event.target.value)} />
-          </div>
-          <label className={styles.check}><input type="checkbox" checked={done}
-            onChange={event => setDone(event.target.checked)} /> Exercice de démonstration terminé</label>
-        </div>}
+    </aside>
+    <div className={styles.workspace}>
+      <header className={styles.bar}>
+        <button className={styles.mobile} type="button" aria-expanded={menu} aria-controls="space-menu" onClick={()=>setMenu(!menu)}>Menu</button>
+        <span>Mon espace Al-Wasil</span>
+        <button className={styles.counter} type="button" aria-label={'Voir tous mes favoris, '+favs.length+' enregistrés'} onClick={()=>open('all')}>♥ <span>{favs.length}</span></button>
+      </header>
+      <div className={styles.banner}><p>MON ESPACE AL-WASIL</p><h1>{name[view]}</h1></div>
+      <p className={styles.notice}>Aperçu avec des exemples fictifs. Aucun compte, paiement ou sauvegarde.</p>
+      <section className={styles.content} aria-label={name[view]}>
+        {view==='home'&&<><h2>À portée de main</h2><p>Tes découvertes, réservations et cours au même endroit.</p><div className={styles.grid}>
+          {[['events','Voir les événements'],['instituts','Trouver un institut'],['notes','Ouvrir mon carnet'],['all','Retrouver mes favoris']].map(([key,label])=><button key={key} type="button" className={styles.shortcut} onClick={()=>open(key)}>{label}<span aria-hidden="true">↗</span></button>)}</div></>}
+        {view==='events'&&<label className={styles.filter}>Ville de démonstration <select value={city} onChange={event=>setCity(event.target.value)}><option>Toutes les villes</option><option>Paris</option><option>Orly</option></select></label>}
+        {catalog.length>0&&<div className={styles.grid}>{catalog.map(card)}</div>}
+        {favoriteView&&(saved.length===0?<p>Tu n’as encore rien enregistré dans cette rubrique.</p>:groupsOrder.map(group=>{
+          const items=saved.filter(item=>item.group===group);
+          return items.length===0?null:<details open key={group} className={styles.collection}>
+            <summary>{group} <span>{items.length}</span></summary>
+            {items.length>2?<details className={styles.more}><summary>Voir plus</summary><div className={styles.row} aria-label={group} tabIndex={0}>{items.slice(2).map(card)}</div></details>:null}
+            <div className={styles.row} aria-label={group} tabIndex={0}>{items.slice(0,2).map(card)}</div>
+          </details>;
+        }))}
+        {view==='notes'&&<div className={styles.form}><label htmlFor="note-preview">Ton carnet de démonstration</label><textarea id="note-preview" rows={6} maxLength={1500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Exemple : revoir la règle de récitation" /></div>}
+        {view==='agenda'&&<div className={styles.form}><label htmlFor="agenda-preview">Prochaine séance (simulation)</label><input id="agenda-preview" type="datetime-local" value={date} onChange={e=>setDate(e.target.value)} /><label className={styles.check}><input type="checkbox" checked={done} onChange={e=>setDone(e.target.checked)} /> Exercice de démonstration terminé</label></div>}
+        {view==='tickets'&&<><h2>À venir</h2><p>Une inscription confirmée apparaîtra ici, qu’elle soit gratuite ou payante. Les favoris restent à part.</p></>}
+        {view==='past'&&<p>Les événements passés auxquels tu as participé apparaîtront ici.</p>}
+        {view==='billing'&&<p>Les reçus et abonnements pris sur Al-Wasil apparaîtront ici après activation des paiements.</p>}
+        {view==='donations'&&<p>Aucun don vérifié. Les cagnottes peuvent être enregistrées en favoris, sans être comptées comme des dons.</p>}
       </section>
-    </main>
-  );
+    </div>
+  </main>;
 }
