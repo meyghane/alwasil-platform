@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useState, type FormEvent } from 'react';
 
 export type WeeklySlot={day:number;start:number;end:number};
 export type DemoTeacher={id:string;name:string;blockedDay:number;blockedStart:number;blockedEnd:number;weekly?:WeeklySlot[]};
@@ -70,6 +70,11 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const [message,setMessage]=useState('');
  const [newTeacher,setNewTeacher]=useState('');
  const [generation,setGeneration]=useState(0);
+ const [teacherAction,setTeacherAction]=useState<{id:string;action:'assign'|'availability'}|null>(null);
+ function openTeacherAction(id:string,action:'assign'|'availability'){
+  setTeacherAction(old=>old?.id===id&&old.action===action?null:{id,action});
+ }
+ const textButton={minHeight:36,border:0,background:'transparent',padding:'0 .2rem',color:'#503184',fontWeight:750,textDecoration:'underline',textUnderlineOffset:3,cursor:'pointer'};
  function navigate(next:SetupView,teacher=''){setView(next);setNewTeacher(teacher);setMessage('');setGeneration(n=>n+1);}
  const tabs=<nav className="aw-pro-section" aria-label="Configuration pédagogique" style={{display:'flex',flexWrap:'wrap',gap:6}}>
   {([['cours','Cours et groupes'],['professeurs','Professeurs'],['promotions','Promotions et classes']] as const).map(([id,title])=><button type="button" key={id} aria-pressed={view===id} style={{...fieldControl,background:view===id?'#efff71':'white',fontWeight:800}} onClick={()=>navigate(id)}>{title}</button>)}
@@ -183,10 +188,14 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
    <div style={{overflowX:'auto'}}><table style={{width:'100%',minWidth:430,textAlign:'left',borderCollapse:'collapse'}}>
    {view==='professeurs'?<>
    <thead><tr><th scope="col">Professeur</th><th scope="col">Cours associés</th><th scope="col">Disponibilités</th><th scope="col">Actions</th></tr></thead>
-   <tbody>{catalog.teachers.map(t=><tr key={t.id}>
+   <tbody>{catalog.teachers.map(t=><Fragment key={t.id}><tr>
     <th scope="row">{t.name}</th><td>{catalog.courses.filter(c=>c.teacher===t.id).map(c=>c.name).join(', ')||'Aucun'}</td>
     <td>{t.weekly?.length?t.weekly.map(s=>days[s.day]+' '+clock(s.start)+' à '+clock(s.end)).join(', '):t.blockedDay<0?'Non renseignées':'Indisponibilité existante : '+days[t.blockedDay]+' de '+t.blockedStart+' h à '+t.blockedEnd+' h'}</td>
-    <td><button type="button" style={fieldControl} onClick={()=>navigate('cours',t.id)}>Créer un cours pour ce prof</button>
+    <td><div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
+     <button type="button" style={{...fieldControl,background:'#efff71',fontWeight:800}} onClick={()=>navigate('cours',t.id)}>Créer un cours</button>
+     <button type="button" style={textButton} aria-expanded={teacherAction?.id===t.id&&teacherAction.action==='assign'} onClick={()=>openTeacherAction(t.id,'assign')}>Associer un cours existant</button>
+     <button type="button" style={textButton} aria-expanded={teacherAction?.id===t.id&&teacherAction.action==='availability'} onClick={()=>openTeacherAction(t.id,'availability')}>Modifier les disponibilités</button>
+    </div>
      <details><summary>Renommer le professeur</summary>
       <form onSubmit={e=>{e.preventDefault();const name=String(new FormData(e.currentTarget).get('teacherName')??'').trim();
        if(!valueIsText(name)){setMessage('Indique un nom.');return;}
@@ -203,21 +212,23 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
       <button type="button" style={fieldControl} onClick={()=>{if(catalog.courses.some(c=>c.teacher===t.id))return;const stored=save({...catalog,teachers:catalog.teachers.filter(x=>x.id!==t.id)});
        setMessage(stored?'Professeur fictif supprimé.':'Professeur retiré ici, sans sauvegarde dans l’onglet.');}}>Confirmer la suppression</button>
      </details>}
-     <details><summary>Associer un cours existant</summary>
+    </td></tr>
+    {teacherAction?.id===t.id&&<tr><td colSpan={4} style={{padding:'.8rem',background:'#f7f1fb'}}>
+     {teacherAction.action==='assign'?<><p>Associer un cours non attribué à {t.name}.</p>
       <form onSubmit={e=>{e.preventDefault();const id=String(new FormData(e.currentTarget).get('course')??'');if(!catalog.courses.some(c=>c.id===id&&!c.teacher))return;
        save({...catalog,courses:catalog.courses.map(c=>c.id===id?{...c,teacher:t.id}:c)});setMessage('Cours associé à '+t.name+'.');e.currentTarget.reset();}}>
        <label>Cours non attribué <select name="course" required style={fieldControl}><option value="">Choisir</option>{catalog.courses.filter(c=>!c.teacher).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
        <button type="submit" style={fieldControl}>Associer</button>
       </form>
-     </details>
-     <details><summary>Modifier les disponibilités</summary>
+     </>:<><p>Disponibilités de {t.name}</p>
       <form onSubmit={e=>{e.preventDefault();const weekly=parseWeekly(new FormData(e.currentTarget));if(!weekly){setMessage('Indique une fin après le début de chaque plage cochée.');return;}
        save({...catalog,teachers:catalog.teachers.map(x=>x.id===t.id?{...x,blockedDay:-1,weekly:weekly.length?weekly:undefined}:x)});setMessage('Disponibilités de '+t.name+' mises à jour dans la démo.');}}>
        <AvailabilityFields weekly={t.weekly}/>
        <button type="submit" style={fieldControl}>Enregistrer les plages</button>
       </form>
-     </details>
-    </td></tr>)}</tbody></>:<><thead><tr><th scope="col">Cours</th><th scope="col">Professeur</th><th scope="col">Promo / classe</th><th scope="col">Durée</th><th scope="col">Planning</th></tr></thead><tbody>{catalog.courses.map(c=><tr key={c.id}><th scope="row">{c.name}</th><td>{catalog.teachers.find(t=>t.id===c.teacher)?.name??'Non attribué'}</td><td>{c.promo} / {c.room}</td><td>{c.duration} h</td><td><a href={'/pro/apercu?organisme=institut&rubrique=planning&cours='+encodeURIComponent(c.id)}>Planifier une séance</a></td></tr>)}</tbody></>}
+     </>}
+    </td></tr>}
+    </Fragment>)}</tbody></>:<><thead><tr><th scope="col">Cours</th><th scope="col">Professeur</th><th scope="col">Promo / classe</th><th scope="col">Durée</th><th scope="col">Planning</th></tr></thead><tbody>{catalog.courses.map(c=><tr key={c.id}><th scope="row">{c.name}</th><td>{catalog.teachers.find(t=>t.id===c.teacher)?.name??'Non attribué'}</td><td>{c.promo} / {c.room}</td><td>{c.duration} h</td><td><a href={'/pro/apercu?organisme=institut&rubrique=planning&cours='+encodeURIComponent(c.id)}>Planifier une séance</a></td></tr>)}</tbody></>}
    </table></div>
   </section>
  </div>;
