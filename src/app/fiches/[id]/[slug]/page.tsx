@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
-import { BookOpen, CalendarDays, HeartHandshake, MapPin } from 'lucide-react';
+import { BookOpen, CalendarDays, HeartHandshake, Landmark, MapPin } from 'lucide-react';
 import styles from './listing.module.css';
 import { getPublicListingDetail, getPublicLearningSessions } from '@/lib/public-listing-details';
 
@@ -104,7 +104,7 @@ export default async function ListingPage({ params }: Props) {
     ],
   };
   const eventSchema = eventStructuredData(listing);
-  const VisualIcon = listing.category === 'event' ? CalendarDays : listing.category === 'solidarity' ? HeartHandshake : BookOpen;
+  const VisualIcon = listing.category === 'event' ? CalendarDays : listing.category === 'solidarity' ? HeartHandshake : listing.categoryPath === '/lieux-priere' ? Landmark : BookOpen;
   const fundraiser = listing.fundraiser;
   const education = listing.education;
   const hasProgram = education && (education.courses.length > 0 || education.audience.length > 0 || education.format.length > 0 || education.courseDetails.length > 0 || Boolean(education.programme));
@@ -113,7 +113,7 @@ export default async function ListingPage({ params }: Props) {
   const mapAddress = listing.address && listing.city && !listing.address.toLocaleLowerCase('fr').includes(listing.city.toLocaleLowerCase('fr'))
     ? listing.address + ', ' + listing.city : listing.address;
   const mapUrl = mapAddress ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapAddress) : undefined;
-  return <section className={styles.page} data-aw-listing-category={listing.category} data-aw-learning-detail={listing.category === 'institute' || listing.eventCategory === 'cours' ? 'true' : undefined}>
+  return <section className={styles.page} data-aw-listing-category={listing.category} data-aw-detail-design="noir-citron" data-aw-learning-detail={listing.category === 'institute' || listing.eventCategory === 'cours' ? 'true' : undefined}>
     <div className={styles.container}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replaceAll('<', '\\u003c') }} />
       {eventSchema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema).replaceAll('<', '\\u003c') }} />}
@@ -130,7 +130,7 @@ export default async function ListingPage({ params }: Props) {
         </header>
         <div className={styles.content}>
         <p style={{ lineHeight: 1.7, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{listing.description}</p>
-        {hasPracticalDetails && <><h2 style={{ marginTop: '1.7rem' }}>Informations pratiques</h2>
+        {hasPracticalDetails && <><h2 style={{ marginTop: '1.7rem' }}><span className={styles.highlight}>Informations pratiques</span></h2>
         <dl className={styles.details}>
           {listing.destination && <div><dt><strong>Destination</strong></dt><dd style={{ margin: 0 }}>{listing.destination}</dd></div>}
           {listing.date && <div><dt><strong>Date</strong></dt><dd style={{ margin: 0 }}><time dateTime={listing.date}>{calendarDate(listing.date)}</time>{listing.endDate && listing.endDate !== listing.date ? <> au <time dateTime={listing.endDate}>{calendarDate(listing.endDate)}</time></> : null}</dd></div>}
@@ -153,7 +153,7 @@ export default async function ListingPage({ params }: Props) {
         </section>}
         <LearningSessions sessions={sessions} today={parisDay(new Date())} title="Prochaines formations de cet organisme" />
         {fundraiser && formatMoney && <section aria-label="Suivi de la collecte">
-          <h2>Suivi de la collecte</h2>
+          <h2><span className={styles.highlight}>Suivi de la collecte</span></h2>
           <p>{fundraiser.raised !== undefined && <>Collectés : <strong>{formatMoney.format(fundraiser.raised)}</strong>. </>}{fundraiser.goal !== undefined && <>Objectif : <strong>{formatMoney.format(fundraiser.goal)}</strong>.</>}</p>
           <p className={styles.note}>Montants relevés le <time dateTime={fundraiser.checkedAt}>{calendarDate(fundraiser.checkedAt)}</time>. Consulte la collecte pour les chiffres actuels.</p>
         </section>}
