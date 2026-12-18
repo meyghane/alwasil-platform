@@ -34,7 +34,7 @@ export default function SiteSearch({ compact = false }: { compact?: boolean }) {
   }
   useEffect(() => { setOpened(false); setQuery(''); }, [pathname]);
 
-  return <div role="search" aria-label="Recherche sur Al-Wasil" style={compact ? { width: 'clamp(155px, 16vw, 235px)', position: 'relative' } : { maxWidth: 850, margin: '0 auto', padding: '0 22px 10px', position: 'relative' }}
+  return <div role="search" aria-label="Recherche sur Al-Wasil" style={compact ? { flex: '0 1 clamp(155px, 16vw, 235px)', minWidth: 75, position: 'relative' } : { maxWidth: 850, margin: '0 auto', padding: '0 22px 10px', position: 'relative' }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpened(false); }}
     onKeyDown={event => { if (event.key === 'Escape') { setOpened(false); input.current?.focus(); setOpened(false); } }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, border: '1px solid #d5d5d5', borderRadius: 24, padding: '0 13px' }}>
