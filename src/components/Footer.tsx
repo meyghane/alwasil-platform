@@ -16,7 +16,7 @@ const highlights = [
   { icon: Users, title: 'Contribuer', text: 'Une ressource à partager ?' },
 ];
 
-export default function Footer() {
+export default function Footer({ accountPreview = false }: { accountPreview?: boolean }) {
   return (
     <footer style={{ background: '#f5f5f3', color: '#171717' }}>
       <div style={{ background: '#080808', color: '#fff' }}>
@@ -47,7 +47,7 @@ export default function Footer() {
             <nav key={section.title} aria-label={`Pied de page - ${section.title}`} style={{ flex: '1 1 140px' }}>
               <h2 style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.035em', marginBottom: 14 }}>{section.title}</h2>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                {section.links.map(([label, href]) => (
+                {(accountPreview && section.title === 'Participer' ? [...section.links, ['Créer un compte Pro', '/connexion-apercu?parcours=pro']] : section.links).map(([label, href]) => (
                   <li key={href}><Link href={href} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 12, lineHeight: 1.5, color: '#404040' }}>{label}</Link></li>
                 ))}
               </ul>
