@@ -26,6 +26,18 @@ const calMock = [
 function hours(value: unknown): value is string {
   return typeof value === 'string' && /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(value);
 }
+function nextAdhan(prayers: Prayer[], clock: string) {
+  const minutes = (value: string) => {
+    const [hour, minute] = value.split(':').map(Number);
+    return hour * 60 + minute;
+  };
+  if (!hours(clock) || !prayers.length) return null;
+  const current = minutes(clock);
+  const ordered = [...prayers].sort((a, b) => minutes(a.adhan) - minutes(b.adhan));
+  const pending = ordered.find(prayer => minutes(prayer.adhan) >= current);
+  const prayer = pending ?? ordered[0];
+  return { prayer, tomorrow: !pending };
+}
 function getWeek(now: Date, delta: number) {
   const local = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(now);
   const localPart = (x: string) => Number(local.find(part => part.type === x)?.value);
@@ -89,6 +101,9 @@ export default function MosqueWorkspace({ view = 'screen' }: { view?: View }) {
     }
   }
 
+  const clock = now ? fmtTime.format(now) : '';
+  const next = nextAdhan(values.prayers, clock);
+
   return <section className="mq-workspace" aria-label="Outils de démonstration de la mosquée">
     <style>{styles}</style>
 
@@ -97,20 +112,34 @@ export default function MosqueWorkspace({ view = 'screen' }: { view?: View }) {
         <p>Ouvre cet aperçu dans le navigateur relié à ton écran. Le plein écran démarre uniquement quand tu le demandes.</p>
       </div>
       <div className="mq-tv" ref={screen}>
-        <div className="mq-tv-head">
-          <div><p className="mq-mark">AL-WASIL PRO · DÉMONSTRATION</p><h2>Mosquée exemple</h2>{now && <p className="mq-date">{fmtDay.format(now)}</p>}</div>
-          <div className="mq-tv-actions">
-            {now && <span className="mq-clock" aria-label="Heure de Paris">{fmtTime.format(now)}</span>}
-            <button type="button" className="mq-button" onClick={toggleFullscreen}>{full ? 'Quitter le plein écran' : 'Afficher en plein écran'}</button>
-            {full && <small>Échap pour quitter</small>}
+        <header className="mq-tv-head">
+          <div className="mq-wordmark"><span>AL<span className="mq-wordmark-accent">-</span>WASIL</span><small>PRO</small></div>
+          <div className="mq-tv-meta"><strong>Mosquée exemple</strong>{now && <span className="mq-date">{fmtDay.format(now)}</span>}</div>
+          <button type="button" className="mq-button mq-tv-toggle" onClick={toggleFullscreen}>{full ? 'Quitter le plein écran' : 'Plein écran'}</button>
+        </header>
+        {screenHint && <p role="status">{screenHint}</p>}
+        <div className="mq-tv-primary">
+          <div className="mq-tv-now">
+            <span className="mq-kicker">Heure locale · Paris</span>
+            <time className="mq-clock" aria-label="Heure de Paris">{clock || '··:··'}</time>
+          </div>
+          <div className="mq-tv-next">
+            <span className="mq-kicker">Prochaine prière{next?.tomorrow ? ' · Demain' : ''}</span>
+            <h2>{next?.prayer.name ?? 'Horaires du jour'}</h2>
+            {next && <div className="mq-tv-next-times"><span>Adhan <strong>{next.prayer.adhan}</strong></span><span>Iqama <strong>{next.prayer.iqama}</strong></span></div>}
           </div>
         </div>
-        {screenHint && <p role="status">{screenHint}</p>}
-        <p className="mq-warning">Horaires fictifs. Ne pas utiliser pour prier.</p>
-        <div className="mq-prayer-grid">
-          {values.prayers.map(p => <article key={p.name}><h3>{p.name}</h3><span className="mq-adhan">{p.adhan}</span><span className="mq-label">Adhan</span><p>Iqama <strong>{p.iqama}</strong></p></article>)}
+        <div className="mq-prayer-grid" aria-label="Horaires de prière de démonstration">
+          {values.prayers.map(p => <article key={p.name} data-current={next && next.prayer.name === p.name && !next.tomorrow ? 'true' : undefined}>
+            <h3>{p.name}</h3>
+            <dl><div><dt>Adhan</dt><dd className="mq-adhan">{p.adhan}</dd></div><div><dt>Iqama</dt><dd>{p.iqama}</dd></div></dl>
+          </article>)}
         </div>
-        <div className="mq-friday"><strong>Jumu’a</strong><span>Vendredi à {values.jumua}</span><small>Horaire distinct de Dhohr</small></div>
+        <footer className="mq-tv-foot">
+          <div className="mq-friday"><strong>Jumu’a</strong><span>Vendredi à {values.jumua}</span></div>
+          <p className="mq-warning">Démonstration · Horaires fictifs. Ne pas utiliser pour prier.</p>
+          {full && <small className="mq-exit-hint">Échap pour quitter</small>}
+        </footer>
       </div>
     </>}
 
@@ -178,20 +207,39 @@ const styles = `
 .mq-workspace button{min-height:44px;cursor:pointer;font:inherit;font-weight:750;border-radius:.45rem;padding:.45rem .7rem}
 .mq-workspace :is(button,input):focus-visible{outline:2px solid #7e54cf;outline-offset:3px}
 .mq-intro p{margin:.25rem 0 .85rem}
-.mq-tv{background:#16131c;color:#fff;padding:clamp(.85rem,3vw,2.4rem);border-radius:.7rem;box-sizing:border-box}
-.mq-tv:fullscreen{width:100%;height:100%;overflow:auto;border-radius:0;padding:clamp(1rem,3.8vw,4rem);display:flex;flex-direction:column;justify-content:center}
-.mq-tv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:.9rem;flex-wrap:wrap}
-.mq-tv-head h2{color:#fff;font-size:clamp(1.7rem,5vw,4rem);line-height:1.04;margin:.25rem 0}
-.mq-mark,.mq-warning{color:var(--mq-lime);font-weight:850;margin:.4rem 0}.mq-mark{font-size:.77rem;letter-spacing:.1em}
-.mq-date,.mq-label{color:#e4d9f1}.mq-date{margin:.3rem 0}.mq-tv-actions{display:grid;justify-items:end;gap:.4rem}
-.mq-clock{font-size:clamp(2rem,4vw,4rem);font-weight:850;font-variant-numeric:tabular-nums;line-height:1}
+.mq-tv{background:#111014;color:#fff;padding:clamp(.85rem,2.4vw,2rem);border-radius:1rem;box-sizing:border-box;container-type:inline-size}
+.mq-tv:fullscreen{width:100%;height:100%;overflow:auto;border-radius:0;padding:clamp(1rem,3.8vw,4rem);display:flex;flex-direction:column;justify-content:safe center}
+.mq-tv-head{display:flex;align-items:center;justify-content:space-between;gap:.65rem 1rem;flex-wrap:wrap;padding-bottom:.9rem;border-bottom:1px solid #3b3449}
+.mq-wordmark{display:flex;align-items:center;gap:.35rem;font-size:1.05rem;font-weight:900;letter-spacing:.08em}
+.mq-wordmark-accent{color:var(--mq-lime)}.mq-wordmark small{font-size:.64rem;background:#3c2d56;color:#f1e8ff;padding:.25rem .4rem;border-radius:.2rem}
+.mq-tv-meta{display:grid;gap:.2rem;font-size:.95rem}.mq-date{color:#e4d9f1;text-transform:capitalize}
 .mq-button{background:var(--mq-lime);color:#17131e;border:1px solid #30283b}
-.mq-prayer-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem;margin:.75rem 0}
-.mq-prayer-grid article{min-width:0;background:#292333;padding:.65rem;border-radius:.45rem}
-.mq-prayer-grid h3{margin:0;color:#e8ddff;font-size:clamp(.9rem,2.25vw,1.8rem)}
-.mq-prayer-grid p{margin:.4rem 0 0}.mq-adhan{display:block;color:#fff;font-size:clamp(1.35rem,4vw,4rem);font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}
-.mq-label{display:block;font-size:.86rem}.mq-friday{display:flex;gap:.6rem 1rem;align-items:baseline;flex-wrap:wrap;padding:.65rem .8rem;border-left:3px solid var(--mq-lime);background:#292333}
-.mq-friday span{font-size:clamp(1.15rem,2.5vw,2rem);font-weight:800}.mq-friday small{color:#e4d9f1}
+.mq-tv .mq-tv-toggle{background:#24212c;border:1px solid #605472;color:#fff;font-size:.85rem}
+.mq-tv-primary{display:grid;grid-template-columns:1fr 1.15fr;align-items:stretch;gap:clamp(.7rem,2cqw,1.5rem);padding:clamp(1rem,2.6cqw,2rem) 0}
+.mq-tv-now,.mq-tv-next{min-width:0;display:grid;align-content:center;gap:.45rem;padding:clamp(.65rem,2cqw,1.6rem)}
+.mq-kicker{display:block;font-weight:750;font-size:clamp(.72rem,1.5cqw,1.25rem);letter-spacing:.07em;text-transform:uppercase}
+.mq-tv-now .mq-kicker{color:#e4d9f1}.mq-clock{font-size:clamp(3rem,12cqw,10rem);font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.06em;line-height:1}
+.mq-tv-next{background:var(--mq-lime);color:#151317;border-radius:.55rem}
+.mq-tv .mq-tv-next h2{color:#151317;font-size:clamp(1.7rem,5.3cqw,4.7rem);line-height:1.06;margin:0}
+.mq-tv-next-times{display:flex;align-items:baseline;gap:.35rem 1rem;flex-wrap:wrap;font-size:clamp(.8rem,1.65cqw,1.45rem)}
+.mq-tv-next-times strong{font-variant-numeric:tabular-nums}
+.mq-prayer-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:#40394b;border:1px solid #40394b;border-radius:.5rem;overflow:hidden}
+.mq-prayer-grid article{min-width:0;background:#201c27;padding:clamp(.55rem,1.5cqw,1.2rem)}
+.mq-prayer-grid article[data-current=true]{background:#352949;box-shadow:inset 0 3px var(--mq-lime)}
+.mq-prayer-grid h3{margin:0 0 .45rem;color:#f5ebff;font-size:clamp(.92rem,2cqw,1.8rem)}
+.mq-prayer-grid dl,.mq-prayer-grid dd{margin:0}.mq-prayer-grid dl{display:grid;gap:.3rem}
+.mq-prayer-grid dt{color:#ebddff;font-size:clamp(.7rem,1.25cqw,1.05rem)}
+.mq-prayer-grid dd{color:#fff;font-size:clamp(1rem,2.5cqw,2.15rem);font-weight:750;line-height:1.13;font-variant-numeric:tabular-nums}
+.mq-prayer-grid .mq-adhan{font-size:clamp(1.25rem,3.3cqw,3rem);font-weight:900}
+.mq-tv-foot{display:flex;gap:.5rem 1rem;align-items:center;flex-wrap:wrap;padding-top:1rem}
+.mq-friday{display:flex;gap:.5rem .85rem;align-items:baseline;flex-wrap:wrap;border-left:3px solid #bc9af4;padding-left:.6rem}
+.mq-friday strong{color:#ebddff}.mq-friday span{font-size:clamp(.92rem,2cqw,1.6rem);font-weight:800}
+.mq-warning{color:#edddff;font-size:.83rem;margin:0 0 0 auto}.mq-exit-hint{color:#dfcfed}
+@container (max-width:560px){
+  .mq-tv-primary{grid-template-columns:1fr}.mq-tv-now{grid-template-columns:1fr auto;align-items:center}.mq-clock{font-size:clamp(2rem,10cqw,4.5rem)}
+  .mq-prayer-grid{grid-template-columns:1fr}.mq-prayer-grid article{display:grid;grid-template-columns:.8fr 1.2fr;align-items:center}.mq-prayer-grid h3{margin:0}
+  .mq-prayer-grid dl{grid-template-columns:1fr 1fr}.mq-warning{margin-left:0}
+}
 .mq-form{display:grid;gap:.6rem;max-width:48rem}.mq-form p{margin:.15rem 0}
 .mq-form fieldset{margin:0;display:flex;gap:.65rem 1rem;align-items:center;flex-wrap:wrap;border:1px solid #e6deed;border-radius:.5rem;padding:.55rem .7rem;background:white}
 .mq-form legend,.mq-form label{font-weight:750}.mq-form label{display:flex;gap:.45rem;align-items:center}.mq-form input{font:inherit;min-height:44px;border:1px solid #8a7a9c;border-radius:.3rem;padding:.25rem .4rem;color:var(--mq-ink);background:#fff}
@@ -200,6 +248,5 @@ const styles = `
 .mq-period{font-size:1.2rem;margin:.75rem 0}.mq-week,.mq-list{display:grid;gap:.55rem}.mq-week{grid-template-columns:repeat(7,minmax(94px,1fr));overflow:auto}.mq-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
 .mq-week article,.mq-list article{background:#fff;border:1px solid #e6deed;border-radius:.45rem;padding:.65rem;overflow-wrap:anywhere}
 .mq-week h3,.mq-list h3,.mq-week p,.mq-list p{margin:.2rem 0}.mq-week small,.mq-list small{display:block;color:var(--mq-purple);font-weight:700}
-@media(max-width:700px){.mq-prayer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.mq-tv-actions{justify-items:start}.mq-tv:fullscreen{justify-content:flex-start}}
-@media(max-width:350px){.mq-prayer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.mq-tv:fullscreen{justify-content:flex-start}}
 `;
