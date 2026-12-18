@@ -74,12 +74,26 @@ function eventStructuredData(listing: NonNullable<Awaited<ReturnType<typeof getP
   };
 }
 
+// Descriptions locales vérifiées auprès des librairies. Les identifiants et URL restent inchangés.
+const localListingMetadata: Readonly<Partial<Record<string, { title: string; description: string }>>> = {
+  '06c190f8-efa7-4b19-bb03-09aa9622508f': {
+    title: 'Dar Sunnah - Librairie islamique à Marseille (13014)',
+    description: 'Dar Sunnah à Marseille : livres islamiques et jeux éducatifs. Retrouvez la boutique au 13 boulevard Saint-Clément (13014) et son catalogue en ligne.',
+  },
+  '6ce241cb-688c-431f-8fb0-c07ad5e41864': {
+    title: 'Librairie Le Savoir à Corbeil-Essonnes (91)',
+    description: 'Corans, tafsir et livres jeunesse à la Librairie Le Savoir, 1-5 avenue Paul Maintenant à Corbeil-Essonnes. Retrait gratuit en boutique.',
+  },
+};
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const listing = await getDetail(id);
   if (!listing) return { title: 'Fiche introuvable', robots: { index: false, follow: false } };
-  const title = !listing.city || listing.title.toLocaleLowerCase('fr').includes(listing.city.toLocaleLowerCase('fr')) ? listing.title : listing.title + ' à ' + listing.city;
-  const description = listing.description.replace(/\s+/g, ' ');
+  const localMetadata = localListingMetadata[listing.id];
+  const defaultTitle = !listing.city || listing.title.toLocaleLowerCase('fr').includes(listing.city.toLocaleLowerCase('fr')) ? listing.title : listing.title + ' à ' + listing.city;
+  const title = localMetadata?.title ?? defaultTitle;
+  const description = localMetadata?.description ?? listing.description.replace(/\s+/g, ' ');
   const summary = description.length > 160 ? description.slice(0, 157).replace(/\s+\S*$/, '') + '…' : description;
   const url = origin + listing.path;
   return { title, description: summary, alternates: { canonical: url }, openGraph: { type: 'website', title: title + ' | Al-Wasil', description: summary, url, siteName: 'Al-Wasil' } };
