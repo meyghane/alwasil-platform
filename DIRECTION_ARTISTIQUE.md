@@ -42,3 +42,5 @@ Cette DA guide désormais tout le projet : site public, formulaires, cartes, nav
 - Appliquer surtout aux blocs d'accueil et d'aide, sans charger les tableaux et formulaires. Ne pas utiliser la couleur seule pour transmettre un état. Pas de refonte des pages existantes demandée.
 
 - Pages de fiche : laisser au moins 0,8 rem entre un titre de section et les blocs en dessous, puis environ 1,15 rem entre la fin des blocs et la liste ou le texte qui suit. Utiliser l’espacement du modèle commun, pas des corrections fiche par fiche.
+
+- Liens utiles sur les fiches : boutons contrastés, citron pour l’action principale et violet avec texte blanc pour les autres. Site officiel, programme, réseaux, itinéraire et autres liens web externes s’ouvrent dans un nouvel onglet, signalé par une icône et un libellé accessible. Les liens internes (retour, correction et autres fiches) restent dans le même onglet.
