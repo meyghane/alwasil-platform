@@ -175,9 +175,17 @@ export default async function Home() {
       <section data-aw-section="services" className="service-navigator" aria-labelledby="service-navigator-title">
         <div className="service-navigator__head">
           <span>La communauté, à portée de main</span>
-          <h2 id="service-navigator-title">Que cherches-tu<br/>aujourd&apos;hui ?</h2>
+          <h2 id="service-navigator-title">Que cherches-tu<br className="service-navigator__desktop-break" /> aujourd&apos;hui ?</h2>
           <p>Événements, entraide, voyage, apprentissage et services du quotidien : choisis ton besoin.</p>
         </div>
+        <nav className="service-navigator__compact" aria-label="Rubriques Al-Wasil">
+          {[SECTIONS[0], { href: '#evenements', icon: Calendar, title: 'Agenda', soon: false }, ...SECTIONS.slice(1)].map(({ href, icon: Icon, title, soon }) => {
+            const label = <><Icon size={18} aria-hidden="true" focusable="false" /><span>{title}{soon && <small>Bientôt</small>}</span></>;
+            return soon
+              ? <span key={href} className="service-navigator__tile">{label}</span>
+              : <Link key={href} href={href} className="service-navigator__tile">{label}</Link>;
+          })}
+        </nav>
         <div className="service-navigator__priorities">
           {SECTIONS.slice(0, 3).map(s => <RubriqueCard key={s.href} href={s.href} title={s.title} arabic={s.arabic} description={s.description} tags={s.tags} soon={s.soon} image={s.image} color={V.primary} bg={V.surface} priority iconNode={<s.icon size={23} color="#fff" strokeWidth={1.8} />} />)}
         </div>

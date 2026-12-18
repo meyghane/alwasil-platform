@@ -34,6 +34,8 @@ export default function RubriqueCard({ href, iconNode, title, arabic, descriptio
     >
       <img
         src={image}
+        loading="lazy"
+        decoding="async"
         alt={title}
         style={{
           position: 'absolute', inset: 0,
