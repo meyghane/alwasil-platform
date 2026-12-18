@@ -73,14 +73,16 @@ const FORM_CONFIG: Record<FormType, {
  },
  evenement: {
  title: 'Proposer un événement', emoji: '', color: '#d97706',
- description: 'Conférence, séminaire, porte ouverte… Soumettez votre événement pour qu\'il apparaisse sur Al-Wasil.',
+ description: 'Proposez votre événement pour utiliser la billetterie Al-Wasil : 5 % de commission par billet payant, hors frais de paiement. La mise en vente nécessite une validation. Ne transmettez ni coordonnées bancaires ni pièce d’identité ici.',
  fields: [
  { name: 'nom', label: 'Votre nom / Organisation', type: 'text', required: true },
  { name: 'email', label: 'Email', type: 'email', required: true },
  { name: 'titre', label: 'Titre de l\'événement', type: 'text', required: true },
  { name: 'date', label: 'Date et heure', type: 'text', placeholder: 'Ex: Samedi 15 avril à 14h', required: true },
  { name: 'lieu', label: 'Lieu', type: 'text', placeholder: 'Ex: Grande Mosquée de Paris / En ligne', required: true },
- { name: 'lien', label: 'Lien d\'inscription ou d\'info', type: 'text' },
+ { name: 'tarif', label: 'Prix envisagé par billet (en euros)', type: 'text', required: true },
+ { name: 'jauge', label: 'Nombre de places prévues', type: 'text', required: true },
+ { name: 'accord_billetterie', label: 'Je souhaite utiliser la billetterie Al-Wasil et j’ai pris connaissance de la commission de 5 % par billet payant, hors frais de paiement.', type: 'checkbox', required: true },
  { name: 'description', label: 'Description', type: 'textarea', required: true },
  ],
  },
