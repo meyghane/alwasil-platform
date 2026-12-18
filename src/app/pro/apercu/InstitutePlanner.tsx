@@ -18,19 +18,20 @@ const fromKey = (s: string) => new Date(s + 'T12:00:00Z');
 const at = (d: Date, n: number) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), n, 12));
 const shift = (d: Date, n: number) => at(d, d.getUTCDate() + n);
 const monday = (d: Date) => shift(d, -((d.getUTCDay()+6)%7));
-const slots = Array.from({length: 12}, (_, i) => i+8);
+const slots = Array.from({length:24},(_,i)=>8+i/2);
+const hourLabel=(hour:number)=>String(Math.floor(hour)).padStart(2,'0')+' h'+(hour%1?' 30':'');
 const border = '1px solid #dedbe4';
 const control = { border, background: '#fff', borderRadius: 8, minHeight: 40, padding: '7px 10px', color: '#080808', font: 'inherit' };
 const selected = { ...control, background: '#ecff58', fontWeight: 700, borderColor: '#080808' };
 
-export default function InstitutePlanner({ initialView = 'week' }: { initialView?: 'day' | 'week' | 'month' } = {}) {
+export default function InstitutePlanner({ initialView = 'week', initialCourse }: { initialView?: 'day' | 'week' | 'month'; initialCourse?: string } = {}) {
  const { catalog: { teachers, courses } } = useDemoCatalog();
  const [view,setView] = useState<View>(({ day: 'jour', week: 'semaine', month: 'mois' } as const)[initialView]);
  const [date,setDate] = useState('2026-12-21');
  const [entries,setEntries] = useState(demo);
  const defaultFilters:Record<Field,string[]|null>={teacher:null,id:null,promo:null,room:null};
  const [filters,setFilters] = useState(defaultFilters);
- const [chosen,setChosen] = useState('arabe');
+ const [chosen,setChosen] = useState(initialCourse??'arabe');
  const [addDate,setAddDate] = useState('2026-12-23');
  const [hour,setHour] = useState(14);
  const [meet,setMeet] = useState('');
@@ -41,7 +42,7 @@ export default function InstitutePlanner({ initialView = 'week' }: { initialView
  const gridStart = view==='mois' ? monday(first) : view==='semaine' ? week : day;
  const monthDays = Math.ceil((nextMonth.getTime()-gridStart.getTime()) / (7*86400000))*7;
  const days = Array.from({length: view==='mois'?monthDays:view==='semaine'?7:1},(_,i)=>shift(gridStart,i));
- const active = courses.find(c=>c.id===chosen)!;
+ const active = courses.find(c=>c.id===chosen)??courses[0];
  const lookup = (id: string) => courses.find(c=>c.id===id)!;
  const options = (key:Field) => [...new Set(key==='teacher'?['',...courses.map(c=>c.teacher)]:courses.map(c=>c[key]))];
  const optionLabel = (key:Field,value:string) => key==='teacher'?(value?teachers.find(t=>t.id===value)?.name??value:'Non attribué'):key==='id'?lookup(value).name:value;
@@ -56,14 +57,17 @@ export default function InstitutePlanner({ initialView = 'week' }: { initialView
   const link=meet.trim();
   if(link&&!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(link)){setMessage('Utilise un lien de réunion Google Meet au format https://meet.google.com/abc-defg-hij.');return;}
   const teacher = teachers.find(t=>t.id===active.teacher);
-  const blocked = Boolean(teacher && fromKey(addDate).getUTCDay()===teacher.blockedDay && hour<teacher.blockedEnd && hour+active.duration>teacher.blockedStart);
+  const dayIndex=fromKey(addDate).getUTCDay();
+  const blocked=Boolean(teacher&&(teacher.weekly?.length
+    ? !teacher.weekly.some(slot=>slot.day===dayIndex&&slot.start<=hour*60&&slot.end>=(hour+active.duration)*60)
+    : dayIndex===teacher.blockedDay&&hour<teacher.blockedEnd&&hour+active.duration>teacher.blockedStart));
   const clash = entries.some(e=>e.day===addDate && ((teacher && lookup(e.course).teacher===teacher.id) || lookup(e.course).room===active.room) && hour<e.start+lookup(e.course).duration && hour+active.duration>e.start);
   const conflict = blocked || clash;
-  const entry = { id: 'local-'+Date.now(), course: chosen, day:addDate, start:hour, conflict, meet:link || undefined };
+  const entry = { id: 'local-'+Date.now(), course: active.id, day:addDate, start:hour, conflict, meet:link || undefined };
   setEntries(list=>[...list,entry]); setDate(addDate); setDetail(entry);
   setMessage(conflict ? 'Conflit de disponibilité : cours ajouté comme simulation à revoir, aucune notification envoyée.' : 'Cours ajouté dans cette simulation uniquement.');
  }
- const entryButton = (e: Entry) => <button key={e.id} type="button" onClick={()=>setDetail(e)} title={lookup(e.course).name} style={{width:'100%',overflowWrap:'anywhere',font:'inherit',fontSize:'.76rem',textAlign:'left',border: border,borderRadius:6,background:e.conflict?'#fff1c8':'#f1e8ff',color:'#2d194c',padding:'3px 4px',marginBottom:2}}>{String(e.start).padStart(2,'0')} h · {lookup(e.course).name}{!lookup(e.course).teacher?' · Non attribué':''}{e.conflict?' · Conflit':''}</button>;
+ const entryButton = (e: Entry) => <button key={e.id} type="button" onClick={()=>setDetail(e)} title={lookup(e.course).name} style={{width:'100%',overflowWrap:'anywhere',font:'inherit',fontSize:'.76rem',textAlign:'left',border: border,borderRadius:6,background:e.conflict?'#fff1c8':'#f1e8ff',color:'#2d194c',padding:'3px 4px',marginBottom:2}}>{hourLabel(e.start)} · {lookup(e.course).name}{!lookup(e.course).teacher?' · Non attribué':''}{e.conflict?' · Conflit':''}</button>;
  return <section aria-labelledby="institute-planner" style={{padding:'clamp(12px,3vw,26px)',background:'#fff',border,borderRadius:18,color:'#080808'}}>
   <h2 id="institute-planner">Planning de l’institut</h2><p>Démonstration avec des comptes et cours fictifs. Fuseau : Paris.</p>
   <div style={{display:'flex',flexWrap:'wrap',gap:6,alignItems:'center',marginBottom:14}}>
@@ -104,16 +108,16 @@ export default function InstitutePlanner({ initialView = 'week' }: { initialView
     </div>)}
    </div>:<table aria-label="Horaires et cours" style={{width:'100%',minWidth:view==='semaine'?700:0,tableLayout:'fixed',borderCollapse:'collapse'}}>
    <thead><tr><th scope="col" style={{width:56,textAlign:'left'}}>Heure</th>{days.map(d=><th key={dateKey(d)} scope="col" style={{textAlign:'left'}}>{labelDay.format(d)}</th>)}</tr></thead>
-   <tbody>{slots.map(slot=><tr key={slot}><th scope="row" style={{fontSize:'.8rem',textAlign:'left',borderTop:border}}>{String(slot).padStart(2,'0')} h</th>
+   <tbody>{slots.map(slot=><tr key={slot}><th scope="row" style={{fontSize:'.8rem',textAlign:'left',borderTop:border}}>{hourLabel(slot)}</th>
     {days.map(d=><td key={dateKey(d)} style={{height:32,border,verticalAlign:'top',padding:2}}>{visible.filter(e=>e.day===dateKey(d)&&e.start===slot).map(entryButton)}</td>)}</tr>)}</tbody>
    </table>}
   </div>
-  <details style={{border,borderRadius:10,padding:10}}>
+  <details open={initialCourse?true:undefined} style={{border,borderRadius:10,padding:10}}>
    <summary><strong>Simuler une séance</strong></summary>
    <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'end',marginTop:8}}>
-    <label>Cours<br/><select value={chosen} onChange={e=>setChosen(e.target.value)} style={control}>{courses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    <label>Cours<br/><select value={active.id} onChange={e=>setChosen(e.target.value)} style={control}>{courses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <label>Date<br/><input type="date" value={addDate} onChange={e=>setAddDate(e.target.value)} style={control}/></label>
-    <label>Début<br/><select value={hour} onChange={e=>setHour(Number(e.target.value))} style={control}>{slots.map(x=><option key={x} value={x}>{x} h</option>)}</select></label>
+    <label>Début<br/><select value={hour} onChange={e=>setHour(Number(e.target.value))} style={control}>{slots.map(x=><option key={x} value={x}>{hourLabel(x)}</option>)}</select></label>
     <label>Lien Meet fictif (facultatif)<br/><input type="url" maxLength={70} value={meet} onChange={e=>setMeet(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" style={control}/></label>
     <button type="button" style={selected} onClick={add}>Simuler l’ajout</button>
    </div>
@@ -122,9 +126,9 @@ export default function InstitutePlanner({ initialView = 'week' }: { initialView
    {message && <p role="status">{message}</p>}
   </details>
   {detail&&showPrivate&&<aside aria-label="Détail privé fictif" style={{marginTop:12,padding:10,border,borderRadius:10,background:'#f7f4fb'}}>
-   <strong>{showPrivate.name}</strong> · {format.format(fromKey(detail.day))} · {detail.start} h à {detail.start+showPrivate.duration} h{detail.conflict?' · Conflit à résoudre':''}
+   <strong>{showPrivate.name}</strong> · {format.format(fromKey(detail.day))} · {hourLabel(detail.start)} à {hourLabel(detail.start+showPrivate.duration)}{detail.conflict?' · Conflit à résoudre':''}
    <p>{detail.meet ? <>Lien saisi pour la simulation : <code>{detail.meet}</code>. Il n’a pas été envoyé.</> : 'Aucun lien de visio ajouté à cette séance de démonstration.'}</p>
-   <details><summary>Aperçu de la notification</summary><p>{showPrivate.name}, {format.format(fromKey(detail.day))} à {detail.start} h. {detail.meet ? 'Le lien Meet serait disponible dans le détail de séance de la classe.' : 'Le lien de connexion n’est pas encore renseigné.'}</p></details>
+   <details><summary>Aperçu de la notification</summary><p>{showPrivate.name}, {format.format(fromKey(detail.day))} à {hourLabel(detail.start)}. {detail.meet ? 'Le lien Meet serait disponible dans le détail de séance de la classe.' : 'Le lien de connexion n’est pas encore renseigné.'}</p></details>
    <p>Destinataires simulés : {showPrivate.teacher?(teachers.find(t=>t.id===showPrivate.teacher)?.name??'Professeur')+' et ':''}{showPrivate.pupils} inscrits de la classe {showPrivate.room}. Aucun envoi.</p>
    <button type="button" onClick={()=>setDetail(null)} style={control}>Fermer le détail</button>
   </aside>}

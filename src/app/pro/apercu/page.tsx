@@ -18,13 +18,13 @@ const groups = {
   ],
   institut: [
     { title:'Pilotage', links:[['vue','Vue d’ensemble'],['planning','Planning des cours']] },
-    { title:'Pédagogie', links:[['cours','Cours et groupes'],['professeurs','Professeurs'],['promotions','Promotions et classes']] },
+    { title:'Pédagogie', links:[['configuration','Configuration pédagogique']] },
     { title:'Dossiers élèves', links:[['eleves','Élèves et paiements'],['presences','Feuille de présence'],['inscriptions','Inscriptions']] },
     { title:'Administration', links:[['tresorerie','Trésorerie'],['equipe','Équipe']] },
   ],
 } as const;
 type Role=keyof typeof groups;
-type Params=Promise<{organisme?:string|string[];rubrique?:string|string[]}>;
+type Params=Promise<{organisme?:string|string[];rubrique?:string|string[];cours?:string|string[]}>;
 const defaults={mosquee:'ecran',institut:'vue'} as const;
 function path(role:Role,tab?:string){return '/pro/apercu?organisme='+role+(tab?'&rubrique='+tab:'');}
 function LinkList({role,active}:{role:Role;active:string}){
@@ -44,8 +44,9 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
   const role:Role=params.organisme==='institut'?'institut':'mosquee';
   const raw=typeof params.rubrique==='string'?params.rubrique:defaults[role];
   const item=groups[role].flatMap(group=>[...group.links] as ReadonlyArray<readonly [string,string]>).find(([key])=>key===raw);
-  const tab=item?.[0]??defaults[role];
-  const title=item?.[1]??(role==='mosquee'?'Mon écran mosquée':'Vue d’ensemble');
+  const legacy=role==='institut'&&(['cours','professeurs','promotions'] as const).find(id=>id===raw);
+  const tab=item?.[0]??(legacy?'configuration':defaults[role]);
+  const title=item?.[1]??(legacy?'Configuration pédagogique':role==='mosquee'?'Mon écran mosquée':'Vue d’ensemble');
   const scope=role==='mosquee'?'Mosquée':'Institut';
   return <main className="aw-pro-preview">
     <style>{styles}</style>
@@ -69,10 +70,10 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
         {role==='institut'&&tab==='vue'&&<div className="aw-pro-sections">{nextSections.map(section=><section className="aw-pro-section" key={section.id}>
           <h2>{section.title}</h2><p>{section.body}</p><Link href={path(role,section.id)}>{section.action} <span aria-hidden="true">↗</span></Link>
         </section>)}</div>}
-        {role==='institut'&&tab==='planning'&&<InstitutePlanner/>}
+        {role==='institut'&&tab==='planning'&&<InstitutePlanner initialCourse={typeof params.cours==='string'?params.cours:undefined}/>}
         {role==='institut'&&tab==='eleves'&&<InstituteStudents/>}
         {role==='institut'&&tab==='tresorerie'&&<InstituteTreasury/>}
-        {role==='institut'&&(tab==='cours'||tab==='professeurs'||tab==='promotions')&&<InstituteSettings view={tab}/>}
+        {role==='institut'&&tab==='configuration'&&<InstituteSettings view={legacy||'cours'}/>}
         {role==='institut'&&tab==='presences'&&<section className="aw-pro-section"><h2>Appel par séance</h2><p>Optionnel. Dans l’aperçu, aucun appel n’est enregistré. Le registre élèves n’exige pas de statut de présence.</p><Link href={path(role,'planning')}>Retour au planning</Link></section>}
         {role==='institut'&&tab==='inscriptions'&&<section className="aw-pro-section"><h2>Demandes reçues</h2><p>Les inscriptions et essais confirmés seront affichés ici une fois reliés au parcours Al-Wasil. Rien n’est connecté pour l’instant.</p></section>}
         {role==='institut'&&tab==='equipe'&&<section className="aw-pro-section"><h2>Rôles de l’institut</h2><p>Administrateur, enseignants et gestion des inscriptions. Les droits réels ne sont pas activés.</p></section>}
