@@ -40,6 +40,7 @@ function getWeek(now: Date, delta: number) {
 
 export default function MosqueWorkspace({ view = 'screen' }: { view?: View }) {
   const [values, setValues] = useState(defaults);
+  const [draft, setDraft] = useState(defaults);
   const [message, setMessage] = useState('');
   const [screenHint, setScreenHint] = useState('');
   const [full, setFull] = useState(false);
@@ -55,7 +56,7 @@ export default function MosqueWorkspace({ view = 'screen' }: { view?: View }) {
         const saved = JSON.parse(raw);
         if (hours(saved?.jumua) && Array.isArray(saved.prayers) && saved.prayers.length === sample.length &&
           saved.prayers.every((row: Prayer, index: number) =>
-            row?.name === sample[index]?.name && hours(row.adhan) && hours(row.iqama))) setValues(saved);
+            row?.name === sample[index]?.name && hours(row.adhan) && hours(row.iqama))) { setValues(saved); setDraft(saved); }
       }
     } catch { /* The prototype works even if storage is unavailable. */ }
     const change = () => setFull(document.fullscreenElement === screen.current && Boolean(screen.current));
@@ -115,29 +116,30 @@ export default function MosqueWorkspace({ view = 'screen' }: { view?: View }) {
 
     {view === 'prayers' && <form className="mq-form" onSubmit={(event) => {
       event.preventDefault();
-      if (!hours(values.jumua) || !values.prayers.every(row => hours(row.adhan) && hours(row.iqama))) {
+      if (!hours(draft.jumua) || !draft.prayers.every(row => hours(row.adhan) && hours(row.iqama))) {
         setMessage('Renseigne tous les horaires au format HH:MM.'); return;
       }
       try {
-        sessionStorage.setItem(storeKey, JSON.stringify(values));
+        sessionStorage.setItem(storeKey, JSON.stringify(draft));
+        setValues(draft);
         setMessage('Horaires fictifs appliqués à Mon écran mosquée, dans cet onglet seulement.');
       } catch {
         setMessage('Les horaires n’ont pas pu être mémorisés dans ce navigateur.');
       }
     }}>
-      <p>Régle l’adhan et l’iqama séparément. Ce formulaire de test ne publie aucun horaire réel.</p>
-      {values.prayers.map((prayer, index) => <fieldset key={prayer.name}>
+      <p>Règle l’adhan et l’iqama séparément. Ce formulaire de test ne publie aucun horaire réel.</p>
+      {draft.prayers.map((prayer, index) => <fieldset key={prayer.name}>
         <legend>{prayer.name}</legend>
         {(['adhan', 'iqama'] as const).map(field => <label key={field}>
           {field === 'adhan' ? 'Adhan' : 'Iqama'}
           <input type="time" aria-label={prayer.name + ' ' + field} required value={prayer[field]} onChange={event => {
             const value = event.target.value;
-            setValues(current => ({ ...current, prayers: current.prayers.map((row, i) => i === index ? { ...row, [field]: value } : row) }));
+            setDraft(current => ({ ...current, prayers: current.prayers.map((row, i) => i === index ? { ...row, [field]: value } : row) }));
             setMessage('');
           }} />
         </label>)}
       </fieldset>)}
-      <fieldset><legend>Jumu’a</legend><label>Vendredi<input type="time" aria-label="Jumu’a le vendredi" required value={values.jumua} onChange={event => { setValues({ ...values, jumua: event.target.value }); setMessage(''); }} /></label><small>Renseigné indépendamment de Dhohr.</small></fieldset>
+      <fieldset><legend>Jumu’a</legend><label>Vendredi<input type="time" aria-label="Jumu’a le vendredi" required value={draft.jumua} onChange={event => { setDraft({ ...draft, jumua: event.target.value }); setMessage(''); }} /></label><small>Renseigné indépendamment de Dhohr.</small></fieldset>
       <button type="submit" className="mq-button">Appliquer à l’écran démo</button>
       {message && <p role="status">{message}</p>}
     </form>}
