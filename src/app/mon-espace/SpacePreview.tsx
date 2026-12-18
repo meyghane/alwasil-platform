@@ -30,7 +30,7 @@ const groupsOrder=['Instituts','Événements','Cagnottes','Maraudes','Activités
 export default function SpacePreview() {
   const [view,setView]=useState('home');
   const [menu,setMenu]=useState(false);
-  const [favs,setFavs]=useState(['course-a','event-a','event-c','fund-a']);
+  const [favs,setFavs]=useState(['course-a','event-a','event-c','fund-a','pilgrimage-a']);
   const [city,setCity]=useState('Toutes les villes');
   const [note,setNote]=useState('');
   const [date,setDate]=useState('');
@@ -49,6 +49,20 @@ export default function SpacePreview() {
       <button className={styles.heart} type="button" aria-label={(saved?'Retirer des favoris : ':'Ajouter aux favoris : ')+item.title}
         aria-pressed={saved} onClick={()=>toggle(item.id)}>{saved?'♥':'♡'}</button>
     </div>;
+  }
+  function solidarityCard(item: Item) {
+    const saved = favs.includes(item.id);
+    const pilgrimage = item.type === 'pilgrimage';
+    return <article className={styles.mediaCard} key={item.id}>
+      <div className={styles.mediaImage}>
+        <img src={pilgrimage ? '/images/brand/mosque-v2.png' : '/images/testimonials/solidarite.png'} alt="" loading="lazy" />
+        <span className={styles.mediaTag}>{item.group}</span>
+        <button className={styles.heart} type="button" aria-label={(saved?'Retirer des favoris : ':'Ajouter aux favoris : ')+item.title}
+          aria-pressed={saved} onClick={()=>toggle(item.id)}>{saved?'♥':'♡'}</button>
+        <span className={styles.mediaPlace}>{item.place}</span>
+      </div>
+      <div className={styles.mediaBody}><h3>{item.title}</h3><p>{item.detail}</p></div>
+    </article>;
   }
   const favoriteView=view==='all'||Boolean(allowed[view]);
   const saved=sample.filter(item=>favs.includes(item.id)&&(view==='all'||allowed[view]?.includes(item.type)));
@@ -74,10 +88,33 @@ export default function SpacePreview() {
       <div className={styles.banner}><p>MON ESPACE AL-WASIL</p><h1>{name[view]}</h1></div>
       <p className={styles.notice}>Aperçu avec des exemples fictifs. Aucun compte, paiement ou sauvegarde.</p>
       <section className={styles.content} aria-label={name[view]}>
-        {view==='home'&&<><h2>À portée de main</h2><p>Tes découvertes, réservations et cours au même endroit.</p><div className={styles.grid}>
-          {[['events','Voir les événements'],['instituts','Trouver un institut'],['notes','Ouvrir mon carnet'],['all','Retrouver mes favoris']].map(([key,label])=><button key={key} type="button" className={styles.shortcut} onClick={()=>open(key)}>{label}<span aria-hidden="true">↗</span></button>)}</div></>}
+        {view==='home'&&<div className={styles.overview}>
+          <section aria-labelledby="overview-events">
+            <h2 id="overview-events"><mark>Agenda des événements musulmans</mark></h2>
+            <div className={styles.eventShowcase}>
+              <aside className={styles.eventIntro}><p>NOTRE AGENDA</p><h3>Les événements à venir.</h3>
+                <p>Rencontres, ateliers et conférences à retrouver dans ton agenda.</p>
+                <button type="button" onClick={()=>open('events')}>Voir tout l’agenda <span aria-hidden="true">↗</span></button>
+              </aside>
+              <div className={styles.eventRail} tabIndex={0} role="group" aria-label="Événements à venir de démonstration">
+                {sample.filter(item=>item.type==='events').map(eventCard)}
+              </div>
+            </div>
+          </section>
+          <section aria-labelledby="overview-solidarity">
+            <div className={styles.sectionHeading}><h2 id="overview-solidarity">Solidarité</h2><button type="button" onClick={()=>open('aid')}>Voir les maraudes</button></div>
+            <p>Maraudes, actions et cagnottes à retrouver dans ton espace solidaire.</p>
+            <div className={styles.grid}>{sample.filter(item=>item.type==='aid'||item.type==='funds').map(solidarityCard)}</div>
+          </section>
+          <section aria-labelledby="overview-pilgrimage">
+            <div className={styles.sectionHeading}><h2 id="overview-pilgrimage">Hajj et Omra</h2><button type="button" onClick={()=>open('pilgrimage')}>Voir les offres</button></div>
+            <p>Les offres Hajj et Omra que tu as mises en favoris.</p>
+            <div className={styles.grid}>{sample.filter(item=>item.type==='pilgrimage'&&favs.includes(item.id)).map(solidarityCard)}</div>
+            {!sample.some(item=>item.type==='pilgrimage'&&favs.includes(item.id))&&<p>Aucune offre enregistrée pour le moment.</p>}
+          </section>
+        </div>}
         {view==='events'&&<label className={styles.filter}>Ville de démonstration <select value={city} onChange={event=>setCity(event.target.value)}><option>Toutes les villes</option><option>Paris</option><option>Orly</option></select></label>}
-        {catalog.length>0&&<div className={styles.grid}>{catalog.map(view==='events'?eventCard:card)}</div>}
+        {catalog.length>0&&<div className={styles.grid}>{catalog.map(view==='events'?eventCard:['funds','aid','pilgrimage'].includes(view)?solidarityCard:card)}</div>}
         {favoriteView&&(saved.length===0?<p>Tu n’as encore rien enregistré dans cette rubrique.</p>:groupsOrder.map(group=>{
           const items=saved.filter(item=>item.group===group);
           return items.length===0?null:<details open key={group} className={styles.collection}>
