@@ -564,13 +564,13 @@ a {
   .upcoming-events__controls button { width: 44px; height: 44px; }
   .upcoming-events__controls button:first-child, .upcoming-events__controls span { display: none; }
   .service-navigator { padding: 30px 14px; }
-  .service-navigator__head { margin: 0 0 14px; }
+  .service-navigator__head { margin: 0 0 18px; }
   .service-navigator__head > span { margin-bottom: 6px; font-size: 10px; }
-  .service-navigator__head h2 { font-size: clamp(24px, 6vw, 36px); letter-spacing: -.05em; line-height: 1.05; }
+  .service-navigator__head h2 { font-size: clamp(2.375rem, 10.5vw, 3.375rem); font-weight: 850; letter-spacing: -.065em; line-height: .96; text-wrap: balance; overflow-wrap: anywhere; }
   .service-navigator__head p { margin: 7px 0 0; font-size: .875rem; line-height: 1.4; }
   .service-navigator__desktop-break, .service-navigator__priorities, .service-navigator__services { display: none; }
   .service-navigator__compact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-  .service-navigator__tile { min-width: 0; min-height: 44px; padding: 8px; display: flex; align-items: center; gap: 7px; border-radius: 12px; background: #080808; color: #fff; font-size: .875rem; font-weight: 700; line-height: 1.2; text-decoration: none; }
+  .service-navigator__tile { min-width: 0; min-height: 54px; padding: 10px 8px; display: flex; align-items: center; gap: 7px; border-radius: 12px; background: #080808; color: #fff; font-size: clamp(.875rem, 3.7vw, 1rem); font-weight: 750; line-height: 1.2; text-decoration: none; }
   .service-navigator__tile > span { min-width: 0; overflow-wrap: anywhere; }
   .service-navigator__tile svg { flex: 0 0 auto; color: #ecff58; }
   .service-navigator__tile small { display: block; color: #ecff58; }
