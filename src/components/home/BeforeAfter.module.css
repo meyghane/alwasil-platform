@@ -42,3 +42,9 @@
  .pair dt{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;margin:0 0 .25rem;font-size:.72rem;font-weight:750;color:#543398;letter-spacing:.06em;text-transform:uppercase}
  .after{border-left:0;border-top:1px solid #e9e6e3}
 }
+
+@media (min-width:761px){
+ .head span{font-size:clamp(1rem,1.5vw,1.3rem);line-height:1.2;font-weight:850;letter-spacing:-.02em;color:#171717}
+ .head span:nth-child(2){color:#36312f}
+ .head span:last-child svg{flex:none}
+}

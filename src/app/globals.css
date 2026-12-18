@@ -566,9 +566,14 @@ a {
   .service-navigator__head { padding: 0 8px; }
   .service-navigator__head h2 { font-size: clamp(31px, 11vw, 76px); line-height: .96; overflow-wrap: anywhere; }
   .service-navigator__priorities, .service-navigator__services { grid-template-columns: 1fr; gap: 10px; }
-  .how-it-works { padding-left: 12px; padding-right: 12px; }
-  .how-it-works__steps { grid-template-columns: 1fr; }
-  .how-it-works__steps article, .how-it-works__steps article:nth-child(2) { min-height: 290px; }
+  .how-it-works { padding: 38px 12px; gap: 20px; }
+  .how-it-works__head h2 { margin: 15px 0; font-size: clamp(32px, 9.5vw, 48px); line-height: .96; }
+  .how-it-works__steps { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .how-it-works__steps article, .how-it-works__steps article:nth-child(2) { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: start; gap: 10px; min-height: 0; padding: 12px; border-radius: 16px; }
+  .how-it-works__number, .how-it-works__steps article:nth-child(2) .how-it-works__number { position: static; display: grid; place-items: center; width: 38px; height: 38px; background: #ecff58; color: #080808; border: 1px solid #080808; border-radius: 10px; font-size: 15px; letter-spacing: 0; }
+  .how-it-works__icon { display: none; }
+  .how-it-works__steps h3 { margin: 0 0 4px; font-size: 17px; line-height: 1.16; }
+  .how-it-works__steps p { font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
   .events-showcase__label, .solidarity-showcase__label, .hajj-showcase__label { font-size: clamp(48px, 17vw, 78px); letter-spacing: -.075em; }
   .events-showcase__label { font-size: clamp(32px, 10.5vw, 46px); letter-spacing: -.07em; white-space: normal; }
   .hajj-showcase { padding: 38px 12px 0; }
