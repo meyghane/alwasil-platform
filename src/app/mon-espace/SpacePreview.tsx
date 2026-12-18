@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import styles from './space.module.css';
+import EventCard from '@/components/home/EventCard';
 
 type Item = { id: string; type: string; group: string; title: string; place: string; detail: string };
 const sample: Item[] = [
@@ -40,6 +41,15 @@ export default function SpacePreview() {
     <p className={styles.tag}>{item.group}</p><h3>{item.title}</h3><p>{item.place}</p><p>{item.detail}</p>
     <button className={styles.heart} type="button" aria-label={(saved?'Retirer des favoris : ':'Ajouter aux favoris : ')+item.title} aria-pressed={saved} onClick={()=>toggle(item.id)}>{saved?'♥':'♡'}</button>
   </article>; }
+  function eventCard(item: Item) {
+    const saved = favs.includes(item.id);
+    return <div key={item.id} style={{ position:'relative', minWidth:0 }}>
+      <EventCard title={item.title} date={item.detail} location={item.place} organizer="Organisateur fictif"
+        tag="Événement fictif" category={item.id === 'event-c' ? 'cours' : 'conference'} href={null} />
+      <button className={styles.heart} type="button" aria-label={(saved?'Retirer des favoris : ':'Ajouter aux favoris : ')+item.title}
+        aria-pressed={saved} onClick={()=>toggle(item.id)}>{saved?'♥':'♡'}</button>
+    </div>;
+  }
   const favoriteView=view==='all'||Boolean(allowed[view]);
   const saved=sample.filter(item=>favs.includes(item.id)&&(view==='all'||allowed[view]?.includes(item.type)));
   const catalog=sample.filter(item=>item.type===view&&(view!=='events'||city==='Toutes les villes'||item.place===city));
@@ -67,7 +77,7 @@ export default function SpacePreview() {
         {view==='home'&&<><h2>À portée de main</h2><p>Tes découvertes, réservations et cours au même endroit.</p><div className={styles.grid}>
           {[['events','Voir les événements'],['instituts','Trouver un institut'],['notes','Ouvrir mon carnet'],['all','Retrouver mes favoris']].map(([key,label])=><button key={key} type="button" className={styles.shortcut} onClick={()=>open(key)}>{label}<span aria-hidden="true">↗</span></button>)}</div></>}
         {view==='events'&&<label className={styles.filter}>Ville de démonstration <select value={city} onChange={event=>setCity(event.target.value)}><option>Toutes les villes</option><option>Paris</option><option>Orly</option></select></label>}
-        {catalog.length>0&&<div className={styles.grid}>{catalog.map(card)}</div>}
+        {catalog.length>0&&<div className={styles.grid}>{catalog.map(view==='events'?eventCard:card)}</div>}
         {favoriteView&&(saved.length===0?<p>Tu n’as encore rien enregistré dans cette rubrique.</p>:groupsOrder.map(group=>{
           const items=saved.filter(item=>item.group===group);
           return items.length===0?null:<details open key={group} className={styles.collection}>
