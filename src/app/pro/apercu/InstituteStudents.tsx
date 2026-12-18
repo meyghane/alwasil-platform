@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 
 const courses = ['Arabe débutant', 'Lecture du Coran', 'Tajwid', 'Sciences islamiques'] as const;
 const promos = ['2026-2027', '2025-2026'] as const;
@@ -39,9 +39,9 @@ const defaultSort: Sort = { key: 'last', direction: 'ascending' };
 const collator = new Intl.Collator('fr', { sensitivity: 'base' });
 const normalize = (value: string) => value.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
-function filterAndSort(query: string, filters: Filters, sort: Sort) {
+function filterAndSort(records: readonly Student[], query: string, filters: Filters, sort: Sort) {
   const tokens = normalize(query).split(' ').filter(Boolean);
-  return students.filter((student) => {
+  return records.filter((student) => {
     const name = normalize(student.first + ' ' + student.last);
     return tokens.every(token => name.includes(token))
       && (filters.courses.length === 0 || student.courses.some(course => filters.courses.includes(course)))
@@ -83,6 +83,8 @@ const requiredColumns = [
 ] as const;
 
 export default function InstituteStudents() {
+  const [records, setRecords] = useState(students);
+  const [message, setMessage] = useState('');
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [sort, setSort] = useState<Sort>(defaultSort);
@@ -90,8 +92,32 @@ export default function InstituteStudents() {
   const titleId = useId();
   const searchId = useId();
   const hintId = useId();
-  const rows = filterAndSort(query, filters, sort);
+  const rows = filterAndSort(records, query, filters, sort);
   const hasFilters = Object.values(filters).some(values => values.length > 0) || Boolean(query.trim());
+
+  function addStudent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const first = String(values.get('first') ?? '').trim();
+    const last = String(values.get('last') ?? '').trim();
+    const selectedCourses = courses.filter(course => values.getAll('course').includes(course));
+    const promo = promos.find(choice => values.get('promo') === choice);
+    const group = classes.find(choice => values.get('group') === choice);
+    const payment = payments.find(choice => values.get('payment') === choice);
+    if (!first || !last || first.length > 60 || last.length > 60 || !promo || !group || !payment || !selectedCourses.length) {
+      setMessage('Renseigne tous les champs et sélectionne au moins un cours.');
+      return;
+    }
+    setRecords(previous => [...previous, {
+      id: 'DEMO-' + (previous.length + 1), first, last, promo, group, payment,
+      courses: selectedCourses, attendance: 'Non renseigné', lastSession: null,
+    }]);
+    setQuery('');
+    setFilters(emptyFilters());
+    setMessage(first + ' ' + last + ' a été ajouté au tableau de cette démo.');
+    form.reset();
+  }
 
   function toggle(key: FilterKey, value: string) {
     setFilters(previous => ({
@@ -123,6 +149,32 @@ export default function InstituteStudents() {
         <h2 id={titleId}>Registre des élèves</h2>
         <p>Identités et statuts fictifs. Aucun compte, paiement ou suivi réel.</p>
       </header>
+      <details className="aw-inst-add">
+        <summary>Ajouter un élève</summary>
+        <form onSubmit={addStudent}>
+          <p>Cette démo ne conserve rien après rechargement. Utilise uniquement des noms fictifs.</p>
+          <div className="aw-inst-form-grid">
+            <label>Prénom <input name="first" autoComplete="off" maxLength={60} required /></label>
+            <label>Nom <input name="last" autoComplete="off" maxLength={60} required /></label>
+            <label>Promotion <select name="promo" defaultValue="" required>
+              <option value="" disabled>Choisir une promotion</option>
+              {promos.map(promo => <option key={promo}>{promo}</option>)}
+            </select></label>
+            <label>Classe <select name="group" defaultValue="" required>
+              <option value="" disabled>Choisir une classe</option>
+              {classes.map(group => <option key={group}>{group}</option>)}
+            </select></label>
+            <label>Paiement <select name="payment" defaultValue="À payer">
+              {payments.map(payment => <option key={payment}>{payment}</option>)}
+            </select></label>
+          </div>
+          <fieldset><legend>Cours <span>(au moins un)</span></legend>
+            {courses.map(course => <label key={course}><input type="checkbox" name="course" value={course} /> {course}</label>)}
+          </fieldset>
+          <button type="submit">Ajouter au tableau</button>
+          <p className="aw-inst-form-message" role="status">{message}</p>
+        </form>
+      </details>
       <div className="aw-inst-toolbar">
         <div className="aw-inst-search">
           <label htmlFor={searchId}>Rechercher un élève</label>
@@ -135,7 +187,7 @@ export default function InstituteStudents() {
         }} /> Afficher les présences et la dernière séance</label>
       </div>
       <div className="aw-inst-context">
-        <p role="status">{rows.length} {rows.length === 1 ? 'élève affiché' : 'élèves affichés'} sur {students.length}</p>
+        <p role="status">{rows.length} {rows.length === 1 ? 'élève affiché' : 'élèves affichés'} sur {records.length}</p>
         <p id={hintId}>Choisis plusieurs options dans une colonne si besoin. Sur petit écran, fais défiler le tableau horizontalement.</p>
       </div>
       <div className="aw-inst-scroll" role="region" aria-label="Tableau des élèves" aria-describedby={hintId} tabIndex={0}>
@@ -175,6 +227,16 @@ const styles = `
 .aw-inst-top{background:var(--is-ink); color:#fff; padding:1rem clamp(.8rem,2.4vw,1.35rem); border-radius:.75rem .75rem 0 0}
 .aw-inst-top h2{color:#fff;margin:.2rem 0 .25rem;font-size:1.35rem}
 .aw-inst-top p{margin:0}.aw-inst-top .aw-inst-demo{color:var(--is-yellow);font-size:.72rem;letter-spacing:.08em;font-weight:800}
+.aw-inst-add{margin:.75rem clamp(.8rem,2.4vw,1.35rem) 0}
+.aw-inst-add summary{display:list-item;padding:.65rem .82rem;min-height:44px;width:fit-content;background:var(--is-yellow);color:var(--is-ink);font-weight:850;border-radius:.45rem;cursor:pointer}
+.aw-inst-add form{margin:.65rem 0 0;padding:.75rem;border:1px solid var(--is-line);border-radius:.5rem}.aw-inst-add p{margin:0 0 .55rem;font-size:.85rem}
+.aw-inst-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.5rem .7rem}
+.aw-inst-form-grid label{display:grid;gap:.22rem;font-weight:720;font-size:.88rem}
+.aw-inst-form-grid :is(input,select){background:white;color:var(--is-ink);font:inherit;border:1px solid #816d99;border-radius:.4rem;padding:.38rem .55rem;min-width:0;min-height:44px}
+.aw-inst-add fieldset{margin:.75rem 0;border:1px solid var(--is-line);border-radius:.45rem;padding:.15rem .55rem;min-width:0}
+.aw-inst-add legend{font-weight:750}.aw-inst-add legend span{font-size:.82rem;font-weight:500}
+.aw-inst-add fieldset label{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;margin-right:.65rem;font-size:.88rem}
+.aw-inst-add button{min-height:44px;background:var(--is-violet);color:white;border:0;border-radius:.42rem;padding:.4rem .68rem;font:inherit;font-weight:800;cursor:pointer}.aw-inst-add .aw-inst-form-message{margin:.45rem 0 0;font-weight:720}
 .aw-inst-toolbar{display:flex;align-items:end;gap:.6rem 1rem;flex-wrap:wrap;padding:1rem clamp(.8rem,2.4vw,1.35rem) .5rem}
 .aw-inst-search{min-width:min(100%,16rem);display:grid;gap:.3rem}.aw-inst-search label{font-weight:750}.aw-inst-search input{width:100%; min-height:44px;padding:.4rem .65rem;border:1px solid #816d99;border-radius:.45rem;background:#fff;color:var(--is-ink);font:inherit}
 .aw-inst-reset,.aw-inst-clear,.aw-inst-sort{min-height:44px;border:0;border-radius:.35rem;font:inherit;color:inherit;cursor:pointer}.aw-inst-reset{background:var(--is-faint);color:var(--is-violet);font-weight:750;padding:.4rem .65rem}.aw-inst-reset:disabled,.aw-inst-clear:disabled{opacity:.55;cursor:default}
@@ -193,7 +255,7 @@ const styles = `
 .aw-inst-filter summary{display:list-item;cursor:pointer;font-size:.78rem;color:var(--is-violet);font-weight:700;min-height:44px;padding-top:.45rem;white-space:nowrap}.aw-inst-filter-panel{border:1px solid var(--is-line);border-radius:.4rem;background:#fff;padding:.2rem .35rem;min-width:8rem;margin-bottom:.3rem}.aw-inst-filter-panel label{display:flex;gap:.35rem;min-height:40px;align-items:center;font-size:.8rem;font-weight:550;cursor:pointer}.aw-inst-filter-panel span{overflow-wrap:normal}
 .aw-inst-clear{background:var(--is-faint);color:var(--is-violet);font-size:.75rem;padding:.2rem .35rem}
 .aw-inst-payment{display:inline-block;white-space:nowrap;background:#eee6fa;color:#39216b;font-weight:750;padding:.15rem .4rem;border-radius:.3rem}.aw-inst-payment.aw-inst-late{background:#ffeadf;color:#78340b}
-.aw-inst-students :is(button,input,summary,[tabindex]):focus-visible{outline:2px solid var(--is-violet);outline-offset:2px}
+.aw-inst-students :is(button,input,select,summary,[tabindex]):focus-visible{outline:2px solid var(--is-violet);outline-offset:2px}
 .aw-inst-students .aw-inst-scroll:focus-visible{outline-offset:-2px}
 .aw-inst-empty{padding:1.15rem!important;color:#514663}.aw-inst-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:600px){.aw-inst-search{width:100%}.aw-inst-toolbar{align-items:flex-start}.aw-inst-students table{min-width:37.5rem}.aw-inst-students th,.aw-inst-students td{padding:.48rem .53rem}}
