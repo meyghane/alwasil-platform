@@ -8,6 +8,7 @@ import { editorialExclusionReason } from '@/lib/editorial-exclusions';
 import { itemEventDate, normalizeEventDate } from '@/lib/event-dates';
 import { publicationIssues } from '@/lib/publication';
 import { point } from '@/lib/nearby';
+import { withoutEmDashes } from '@/lib/typography';
 import { publicEventPrice } from '@/lib/public-event-price';
 import { emergencyAgendaCards } from './emergency-rubric-cards';
 import { selectLearningSessions } from './learning-sessions';
@@ -232,12 +233,12 @@ export async function getPublicListingDetail(id: string): Promise<PublicListingD
   if (!PUBLIC_LISTING_UUID.test(id)) return null;
   try {
     const [row] = await db.select(selectFields).from(items).where(and(composeScope(), eq(items.id, id))).limit(1);
-    return row ? project(row) : null;
+    return row ? withoutEmDashes(project(row)) : null;
   } catch (error) {
     if (!isCatalogQuotaError(error)) throw error;
     const fallback = emergencyListings().find(row => row.id === id.toLowerCase());
     if (!fallback) throw error;
-    return fallback;
+    return withoutEmDashes(fallback);
   }
 }
 
@@ -247,7 +248,7 @@ async function listDetails(category?: ListingCategory, organizerId?: string, lea
     learningOnly ? sql`${items.metadata}->'raw'->>'category' = 'cours'` : undefined));
   return rows.flatMap(row => {
     const detail = project(row);
-    return detail ? [detail] : [];
+    return detail ? [withoutEmDashes(detail)] : [];
   });
 }
 
@@ -287,5 +288,5 @@ export async function getPublicListingSearchEntries() {
 
 export function getEmergencyListingSearchEntries() {
   return emergencyListings().map(({ title, city, categoryLabel, path }) =>
-    ({ title, context: [categoryLabel, city].filter(Boolean).join(' · '), path }));
+    withoutEmDashes({ title, context: [categoryLabel, city].filter(Boolean).join(' · '), path }));
 }

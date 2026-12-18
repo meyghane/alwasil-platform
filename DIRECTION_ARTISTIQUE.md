@@ -9,7 +9,7 @@ Référence approuvée explicitement : maquette éditoriale à trois colonnes, �
 - Gris discret pour séparations. Pas de retour au doré/beige dominant.
 
 ## Typographie et formes
-- Ponctuation éditoriale : ne jamais utiliser le tiret cadratin (Unicode U+2014) dans le site. Préférer un tiret simple entouré d'espaces, deux-points, une barre verticale ou une reformulation selon le contexte.
+- Ponctuation éditoriale : dans le texte visible, seuls les tirets courts ASCII (-, U+002D) sont admis, comme dans « après-midi ». Remplacer les tirets longs (U+2012 à U+2015), y compris dans les titres et descriptions importés, sans toucher aux URL ni aux identifiants.
 - Sans-serif, titres affirmés, grands et serrés, majuscules pour les accroches courtes.
 - Titres éditoriaux : « APPRENDRE. SE RETROUVER. S’ENTRAIDER. » ; surlignage citron incliné possible.
 - Boutons en pilule, libellés explicites et vrais liens ; flèche Lucide en complément.
@@ -35,3 +35,8 @@ Référence approuvée explicitement : maquette éditoriale à trois colonnes, �
 
 ## Périmètre
 Cette DA guide désormais tout le projet : site public, formulaires, cartes, navigation et interfaces de gestion. Son adoption sera progressive ; la mémorisation ne signifie pas que toutes les pages sont déjà refaites ou publiées.
+
+
+## Référence confirmée le 18 décembre 2026 pour Al-Wasil Pro
+- Reprendre le bloc « Premiers pas : Avancer à son rythme, sans rester seul » sur [Convertis](https://al-wasil.fr/convertis) comme référence : fond noir, texte blanc, bouton citron en pilule, coins arrondis, touches de violet, surlignages et icônes jaunes ou violettes.
+- Appliquer surtout aux blocs d'accueil et d'aide, sans charger les tableaux et formulaires. Ne pas utiliser la couleur seule pour transmettre un état. Pas de refonte des pages existantes demandée.
