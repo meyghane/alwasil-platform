@@ -12,7 +12,7 @@
     "publish:prod": "bash scripts/publish-production.sh",
     "test": "node --import tsx --test scripts/*.test.ts",
     "audit:hajj": "node --import tsx scripts/audit-hajj-offers.mjs",
-    "test:recovery": "node --import tsx --test scripts/audit-catalog-recovery.test.mjs scripts/validate-public-catalog-candidate.test.mjs scripts/export-public-catalog-candidate.test.mjs",
+    "test:recovery": "node --import tsx --test scripts/audit-catalog-recovery.test.mjs scripts/validate-public-catalog-candidate.test.mjs scripts/export-public-catalog-candidate.test.mjs scripts/catalogue-fallback-parity.test.mjs",
     "export:catalog-candidate": "node --import tsx scripts/export-public-catalog-candidate.mjs"
   },
   "keywords": [],

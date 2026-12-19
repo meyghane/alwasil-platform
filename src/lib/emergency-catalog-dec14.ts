@@ -1429,6 +1429,14 @@ const rubric = {
   mosque: ['/lieux-priere','Lieux de prière','Mosquée','Voir les cours'],
   pool: ['/piscines','Piscines','Piscine','Consulter le studio'],
 } as const;
+// Only an explicitly dated event in the reviewed fallback may be called expired.
+// A missing ID alone is not proof of withdrawal or expiry.
+export function isKnownExpiredEmergencyEvent(id: string): boolean {
+  const day = parisDay();
+  return selection.some(row => row.id === id.toLowerCase() && section(row) === 'event'
+    && Boolean(row.date && row.end && row.end < day));
+}
+
 export function emergencyListings(category?: EmergencySection): (PublicListingDetail & Pick<Entry, 'solidarityKind'>)[] {
   return selection.filter(row => isActive(row, parisDay()) && (!category || category === section(row) || (category === 'institute' && section(row) === 'mosque'))).map(({date,end,kind,...row}) => {
     const key = kind ?? (date ? 'event' : 'solidarity');

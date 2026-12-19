@@ -1,5 +1,5 @@
 import 'server-only';
-import { emergencyListings, isCatalogQuotaError, lastPublishedListingPaths } from './emergency-catalog-dec14';
+import { emergencyListings, isCatalogQuotaError, isKnownExpiredEmergencyEvent, lastPublishedListingPaths } from './emergency-catalog-dec14';
 
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '@/db';
@@ -228,8 +228,9 @@ export async function getPublicListingDetail(id: string): Promise<PublicListingD
   } catch (error) {
     if (!isCatalogQuotaError(error)) throw error;
     const fallback = emergencyListings().find(row => row.id === id.toLowerCase());
-    if (!fallback) throw error;
-    return fallback;
+    if (fallback) return fallback;
+    if (isKnownExpiredEmergencyEvent(id)) return null;
+    throw error;
   }
 }
 
