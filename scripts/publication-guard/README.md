@@ -1,0 +1,25 @@
+# Publication éditoriale Al-Wasil : premier contrôle, non raccordé
+
+- **Production** : un seul catalogue de référence et une seule version publique à la fois. La rubrique, le détail, le sitemap et le point de carte admissible doivent lire cette même version. Pas de copie manuelle par URL. Le correctif catalogue indépendant de Neon (#24) reste à rebaser et vérifier séparément.
+- **Aperçu et local** : même contrat et même code, données fictives par défaut ; jamais les dossiers privés, paiements, emails, analytics ou une URL Neon de production. Une version de code passée en production devient la référence pour les prochains aperçus et développements ; les anciens aperçus et postes locaux ne sont pas écrasés. Les anciennes URLs techniques de déploiement sont des instantanés, pas des sites à synchroniser. La localisation d’un lieu public peut être testée avec un point fictif. Prévisualiser sur des données séparées, pas en ajoutant une fausse fiche en production.
+- **Par fiche** : l’autorisation d’ajouter une fiche n’est pas une autorisation d’ignorer des sources différentes, de publier une annonce expirée ou de réactiver un retrait. Sur une correspondance incertaine, conserver le brouillon et le motif. En cas de doublon certain, éditer l’UUID et l’URL existants, pas une nouvelle fiche. Ne pas deviner les champs absents ; contrôler les offres à partir de la formule exacte, pas des seules dates.
+- **Cadence** : pas de déploiement de code par fiche à terme ; mise à jour éditoriale dès que prête. Regrouper les imports non urgents et les changements de code pour réduire coût et bruit. Pas besoin d’attendre le soir pour un événement à venir demandé et vérifié.
+- **À intégrer avant activation** : adaptateur des catégories réelles et clés officielles stables, projection publique autorisée, acquisition et preuve de complétude, idempotence persistante, verrou de transaction ou compare-and-swap, index par identifiant de source et audit sur les états privés, délai borné de propagation. Les deux écritures (fiche et reçu d’opération) doivent être transactionnelles ou pilotées par une machine d’état idempotente ; une erreur réseau n’autorise pas à soumettre une seconde création. La nouvelle copie doit être construite et contrôlée avant promotion atomique ; en cas d’échec, garder la version précédente et signaler ce qui coince.
+- **Vérification réelle avant annonce** : URL canonique et HTTP 200 avec la bonne identité, une seule fiche dans la rubrique et dans le sitemap, même version sur ces trois surfaces, puis vérifier un éventuel point de carte sur une adresse exacte. Si un listing n’est pas destiné à une de ces surfaces (ex. simple carte éditoriale Omra), l’adaptateur doit explicitement définir les surfaces applicables ; ne pas fabriquer une URL fictive. Préserver les suppressions, les dates de fin et la visibilité.
+- Aucun déploiement public, aucun nouveau service, aucun adaptateur de données réelles ou envoi dans ce lot. Le fichier constitue une preuve de concept ; le site ne l’appelle pas encore.
+
+Tests locaux : `node --test scripts/publication-guard/preflight.test.mjs`
+
+
+
+### Dates et reçu de publication
+
+- Un horaire précis doit indiquer son décalage. Un horaire se terminant par `Z` désigne un instant UTC. Une heure avec décalage numérique et `timeZone` affirme aussi l'heure locale du lieu, qui est vérifiée. Une heure locale inexistante est refusée. Lors d'un retour à l'heure d'hiver, le décalage annoncé distingue les deux occurrences.
+- Sans heure confirmée, utiliser une date civile `YYYY-MM-DD` et le fuseau IANA du lieu. Un événement peut préciser `prayer: 'isha'` (ou fajr, dhuhr, asr, maghrib), sans heure de début inventée. L'expiration d'une date civile commence après son dernier jour local. Une fiche dont l'heure devient connue est signalée comme doublon possible si son identité et son jour correspondent.
+- Avant de produire `contentHash`, l'adaptateur doit appeler `hashPublicationPayload(row, fields)` avec les champs JSON éditoriaux projetés, sans recopier les horaires ni leur format d'affichage dans `fields`. Le début, la fin et les champs JSON ordonnés alimentent le reçu canonique. Ne pas brancher ce reçu sur un ancien stockage sans migration : cette version n'a encore aucun reçu en production.
+
+### Simulation hors ligne de promotion
+
+`simulator.mjs` est un adaptateur local/aperçu **uniquement fictif** et une mémoire de test, non un service. Il prépare puis contrôle un candidat complet avant de changer la référence active et d’ajouter le reçu dans le même état. Un candidat refusé, abandonné ou fondé sur une version dépassée ne modifie rien. Événements, Solidarité, instituts et carte Omra sont couverts ; les coordonnées non confirmées et les événements en ligne ne deviennent pas des repères. La carte Omra de ce test n’invente pas de fiche de détail.
+
+`node --test scripts/publication-guard/*.test.mjs` vérifie la simulation et les règles de prévol. Il reste à prouver les propriétés sur le stockage dur et les sondes du site réel, avec un adaptateur issu de la projection canonique ; cette simulation n’active ni la publication ni les migrations.
