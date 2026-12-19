@@ -5,3 +5,6 @@
 - Other handoffs: consult growth/editorial-2026-12-17 and research/mosques latest receipts, prioritize validated public lots; no unverified merges or expenses.
 
 - Latest publication: REL-MOSQUES-20261219, receipt docs/checkpoints/release-mosques-2026-12-19.md. Two actual approved production additions (Roubaix Sunna, Wattrelos Omar Ibn al-Kattab); 16/16 targeted assertions. Public page access denied by verification environment, not evidence of site failure; verify existing canonical links, **do not reinsert or redeploy**. Add only this two-row delta to REC-PARITY; 773-row private snapshot remains historical.
+
+
+- REL-MOSQUES-VERIFY-20261219: docs/checkpoints/release-mosques-verified-2026-12-19.md, receipt a8d17574dad70883ef35227be11a6f0365592231. Auxerre enriched in production via data-only guarded edit, exact public HTTP 200 verified with new Mawaqit link. Seven earlier records verified on detail and category; Roubaix and Wattrelos now confirmed HTTP 200, no reinsert/redeploy. Marcq, Grande-Synthe, Choisy, Chatillon, Rosny also confirmed; five of seven in sitemap, Roubaix/Wattrelos await fresh sitemap (stale cached result). Verify via Vercel fetch on custom production domain, bounded; do not rely solely on inaccessible public web crawler. Record canonical IDs in Sheet and resume next validated candidate. REC-PARITY remains pending.
