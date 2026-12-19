@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { eventPresentation, eventStructuredData } from '../src/lib/public-event-schema.ts';
 
 const today = '2026-12-19';
@@ -53,4 +54,30 @@ test('online, closed, expired and incomplete details keep the original guard', (
 test('confirmed clock preserves Paris offset and unknown clock stays date only', () => {
   assert.equal(schema({ timeStart: '15h30' }).startDate, '2026-12-25T15:30:00+01:00');
   assert.equal(schema({ date: '2027-06-25', timeStart: '15h30' }).startDate, '2027-06-25T15:30:00+02:00');
+});
+
+test('the public detail page renders JSON-LD and its matching editorial image', () => {
+  const page = readFileSync(new URL('../src/app/fiches/[id]/[slug]/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /eventStructuredData\(listing\)/);
+  assert.match(page, /type="application\/ld\+json"[^\n]*JSON\.stringify\(eventSchema\)/);
+  assert.match(page, /\/images\/events\/[^\n]*16x9\.webp/);
+});
+test('all images referenced by the two reviewed events exist as crawlable static WebP assets', () => {
+  const massy = {
+    ...corbeil, id: 'b3ae6150-7140-42dc-975d-275bebd9f9ee', date: '2027-01-03',
+    city: 'Massy', address: '123 avenue de Paris, 91300 Massy', location: 'Mosquée de Massy',
+    description: 'Journée de récitation du Coran pour femmes.',
+  };
+  for (const listing of [corbeil, massy]) {
+    const markup = eventStructuredData(listing, today);
+    assert.equal(markup.image.length, 3);
+    for (const address of markup.image) {
+      const url = new URL(address);
+      assert.equal(url.origin, 'https://al-wasil.fr');
+      const data = readFileSync(new URL('../public' + url.pathname, import.meta.url));
+      assert.equal(data.toString('ascii', 0, 4), 'RIFF');
+      assert.equal(data.toString('ascii', 8, 12), 'WEBP');
+      assert.ok(data.length < 150_000);
+    }
+  }
 });
