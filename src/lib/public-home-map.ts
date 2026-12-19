@@ -1,4 +1,6 @@
 import 'server-only';
+import { emergencyHomeMapPins } from './emergency-home-map';
+import { isCatalogQuotaError } from './emergency-catalog-dec14';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { items } from '@/db/schema';
@@ -59,7 +61,9 @@ export async function getHomeMapPins(): Promise<MapPin[]> {
    else if (row.category === 'justice' && sub === 'legal_resource') push('justice', '/justice');
   }
   return pins;
- } catch {
-  return []; // The homepage must remain available if the optional map loader fails.
+ } catch (error) {
+  // A quota response may occur after the other homepage loaders succeeded.
+  if (isCatalogQuotaError(error)) return emergencyHomeMapPins();
+  return []; // Preserve the homepage on other optional loader failures.
  }
 }

@@ -28,11 +28,14 @@ const source = {
   'nearby': disabled(['point']),
   'price': disabled(['publicEventPrice']),
   'agenda': lib('emergency-rubric-cards'),
+  'map': lib('emergency-home-map'),
+  'live-map': lib('public-home-map'),
+  'nearby-core': lib('nearby'),
   'learning': disabled(['selectLearningSessions']),
 };
 const aliases = {
   'server-only':'server', './emergency-catalog-dec14':'emergency', '../data/emergency-sitemap-dec14.json':'sitemap',
-  'drizzle-orm':'drizzle', '@/db':'db', '@/db/schema':'schema', '@/lib/editorial-exclusions':'editorial',
+  './nearby':'nearby-core','./emergency-home-map':'map','./public-listing-details':'detail','@/lib/public-listing-details':'detail','drizzle-orm':'drizzle', '@/db':'db', '@/db/schema':'schema', '@/lib/editorial-exclusions':'editorial',
   '@/lib/event-dates':'dates', '@/lib/publication':'publication', '@/lib/nearby':'nearby',
   '@/lib/typography':'typography', '@/lib/public-event-price':'price',
   './emergency-rubric-cards':'agenda','./learning-sessions':'learning',
@@ -40,7 +43,7 @@ const aliases = {
 const PREFIX = 'aw-parity:';
 const hooks = registerHooks({
   resolve(specifier, context, next) {
-    if (specifier === PREFIX + 'detail' || specifier === PREFIX + 'agenda') return {url:specifier,shortCircuit:true};
+    if (specifier === PREFIX + 'detail' || specifier === PREFIX + 'agenda' || specifier === PREFIX + 'map' || specifier === PREFIX + 'live-map') return {url:specifier,shortCircuit:true};
     if (!context.parentURL?.startsWith(PREFIX)) return next(specifier, context);
     const key = aliases[specifier];
     if (!key || !(key in source)) throw new Error('Unexpected public-detail dependency: ' + specifier);
@@ -49,13 +52,16 @@ const hooks = registerHooks({
   load(url, context, next) {
     if (!url.startsWith(PREFIX)) return next(url,context);
     const key = url.slice(PREFIX.length);
-    const s = key === 'detail' || key === 'emergency' || key === 'typography' || key === 'agenda'
+    const s = key === 'detail' || key === 'emergency' || key === 'typography' || key === 'agenda' || key === 'map' || key === 'live-map' || key === 'nearby-core'
       ? stripTypeScriptTypes(source[key],{mode:'strip'}) : source[key];
     return {format:'module',source:s,shortCircuit:true};
   }
 });
 after(() => hooks.deregister());
 const detail = await import(PREFIX + 'detail');
+const cards = await import(PREFIX + 'agenda');
+const emergencyMap = await import(PREFIX + 'map');
+const liveMap = await import(PREFIX + 'live-map');
 const at = (t, day) => t.mock.timers.enable({apis:['Date'],now:new Date(day + 'T11:00:00Z')});
 test('real fallback renders an active detail with address, description and official action',async t=>{
   at(t,'2026-12-19');
@@ -85,7 +91,6 @@ test('a missing unknown ID is not falsely marked expired by an outage',async t=>
   await assert.rejects(detail.getPublicListingDetail(unknown),/HTTP status 402/);
 });
 
-const cards = await import(PREFIX + 'agenda');
 test('real Agenda keeps active card and canonical link, excludes the past event', async t=>{
   at(t,'2026-12-19');
   const {events,detailLinks} = cards.emergencyAgendaCards();
@@ -109,4 +114,36 @@ test('all rendered fallback cards in three rubrics keep their own detail text an
       assert.equal(links[entry.id],x.path);
     }
   }
+});
+
+test('quota restores only the existing verified mosque pins on the home map', async t=>{
+  at(t,'2026-12-19');
+  const actual = await liveMap.getHomeMapPins();
+  const pins = emergencyMap.emergencyHomeMapPins();
+  assert.equal(pins.length,5);
+  assert.deepEqual(actual,pins);
+  for (const pin of pins) {
+    const row=await detail.getPublicListingDetail(pin.itemId);
+    assert.equal(pin.path,row.path);
+    assert.equal(pin.address,row.address);
+    assert.ok(pin.city);
+  }
+});
+test('pin identity is bound to the exact approved address and canonical record', async t=>{
+  at(t,'2026-12-19');
+  const pins = emergencyMap.emergencyHomeMapPins();
+  const pin = pins[0];
+  const row=await detail.getPublicListingDetail(pin.itemId);
+  const x = {id:row.id,path:row.path,title:row.title,address:row.address,city:row.city};
+  assert.equal(emergencyMap.projectEmergencyMosquePins([x]).length,1);
+  assert.deepEqual(emergencyMap.projectEmergencyMosquePins([{...x,address:'10 rue différente, Montpellier'}]),[]);
+  assert.deepEqual(emergencyMap.projectEmergencyMosquePins([{...x,path:x.path.replace(x.id,unknown)}]),[]);
+  assert.deepEqual(emergencyMap.projectEmergencyMosquePins([x,x]),[]);
+});
+test('permanent verified places remain available after the review date, with no orphan markers', async t=>{
+  at(t,'2027-01-03');
+  const pins=emergencyMap.emergencyHomeMapPins();
+  assert.equal(pins.length,5);
+  for(const pin of pins) assert.equal((await detail.getPublicListingDetail(pin.itemId)).path,pin.path);
+  assert.deepEqual(emergencyMap.projectEmergencyMosquePins([]),[]);
 });

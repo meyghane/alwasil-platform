@@ -1,4 +1,6 @@
 import EmergencyCatalog from '@/components/EmergencyCatalog';
+import HomeNearbyMap from '@/components/home/HomeNearbyMap';
+import { emergencyHomeMapPins } from '@/lib/emergency-home-map';
 import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import PageHeader from '@/components/PageHeader';
 import Link from 'next/link';
@@ -21,7 +23,8 @@ export const metadata = {
 export default async function LieuxPrierePage() {
   try { return await livePage(); } catch (error) {
     if (!isCatalogQuotaError(error)) throw error;
-    return <EmergencyCatalog category="mosque" />;
+    const pins = emergencyHomeMapPins();
+    return <><EmergencyCatalog category="mosque" />{pins.length > 0 && <HomeNearbyMap pins={pins} />}</>;
   }
 }
 async function livePage() {
