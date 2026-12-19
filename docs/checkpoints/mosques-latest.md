@@ -1,3 +1,6 @@
+# MOS-PAU-20261219-1207
+Receipt docs/checkpoints/mosques-2026-12-19-1207.md, commit fcc6b8eed4b65ceed1ffacf23a4fa2397443db8d. Pau existing canonical ID resolved; 14 cells readback verified. Update-only Mawaqit and facilities candidate ready for technical lane, batch with Lunel if pending. Next row 244. No new public release.
+
 # MOS-LUNEL-20261219-1010
 Receipt docs/checkpoints/mosques-2026-12-19-1010.md commit 59af8dd5420cd78deb9474fee4bc7cfd5ceb2d34. Lunel existing ID verified, Mawaqit 33744 enrichment ready for technical data-only publication. Sheet 19 cells readback passed, reconciled Wattrelos/Roubaix/Auxerre. Next row 243 Pau. No new public release this run.
 
