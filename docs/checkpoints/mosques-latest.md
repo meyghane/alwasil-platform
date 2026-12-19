@@ -1,3 +1,6 @@
+# MOS-LUNEL-20261219-1010
+Receipt docs/checkpoints/mosques-2026-12-19-1010.md commit 59af8dd5420cd78deb9474fee4bc7cfd5ceb2d34. Lunel existing ID verified, Mawaqit 33744 enrichment ready for technical data-only publication. Sheet 19 cells readback passed, reconciled Wattrelos/Roubaix/Auxerre. Next row 243 Pau. No new public release this run.
+
 ## Vérification publique du 19 décembre 2026, 9 h 27 Paris
 
 - Les trois liens « Voir la fiche » de Lieux de prière ont été ouverts sans connexion : Choisy-le-Roi, Rosny-sous-Bois et Châtillon. Les identifiants sont vérifiés sur les pages canoniques, pas déduits d’un compteur.
