@@ -1,3 +1,14 @@
+## Vérification publique du 19 décembre 2026, 9 h 27 Paris
+
+- Les trois liens « Voir la fiche » de Lieux de prière ont été ouverts sans connexion : Choisy-le-Roi, Rosny-sous-Bois et Châtillon. Les identifiants sont vérifiés sur les pages canoniques, pas déduits d’un compteur.
+- Choisy-le-Roi : https://al-wasil.fr/fiches/0006a2ea-d92d-4a70-b67a-b9209a79f02d/mosquee-de-choisy-le-roi
+- Rosny-sous-Bois : https://al-wasil.fr/fiches/e2480976-ef98-4003-849e-c0dfc5ed0b3c/grande-mosquee-de-rosny-rosny-sous-bois
+- Châtillon : https://al-wasil.fr/fiches/a997ffec-f029-4d0c-947a-16a220f4d7de/salle-de-priere-amc92-a-chatillon
+- Ne pas réinsérer ces trois fiches ; conserver leurs identifiants pour une éventuelle correction vérifiée. Le bandeau est global et n’empêche pas l’accès à ces trois pages. Carte et sitemap non revalidés ici.
+- Roubaix, Mosquée Sunna : reprendre le lot daté du 18 décembre à 17 h 03 ; adresse documentée, identifiant historique encore à rapprocher. Ne pas conclure à l’absence depuis la seule rubrique publique. Prochaine action éditoriale indépendante : prendre la prochaine ligne non vide sans statut, confirmer une source et consigner le résultat sur le registre et dans un lot pour intégration si prêt.
+- Cette vérification n’est ni une nouvelle publication ni un déploiement. Aucun accès à la base ni dépense.
+
+
 # Mosque queue latest
 
 MOS-ROUBAIX-20261218-1703: docs/checkpoints/mosques-2026-12-18-1703.md, receipt commit 194815baec92602dbeb56c8e2981cceabdf25c02. 9 cells readback verified; update-only candidate, existing catalogue ID unresolved. Raw 1041/1040 distinct, cleaned 1040/1040, queue 120 keyed rows. Next unverified row after 54. No new public verification.
