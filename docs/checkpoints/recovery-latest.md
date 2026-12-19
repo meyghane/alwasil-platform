@@ -12,3 +12,5 @@
 - REC-PARITY-01 : docs/checkpoints/recovery-parity-01-2026-12-19.md. Test no-Neon simulé sur vrai module de détail et sitemap : 5/5 après correction du cas expiré. Maintenir les gates avant publication ; prochaine étape : vérifier la prochaine surface et constituer une projection publique complète, non l’inventaire étroit ni une nouvelle extraction large.
 
 - Suite le 19 décembre : 7/7 tests sur le même incident simulé, y compris cartes et liens canoniques Agenda, Apprentissage et Solidarité. La carte géographique et l’application intégrale restent à vérifier.
+
+- REC-PARITY-02 : docs/checkpoints/recovery-parity-02-2026-12-19.md. Carte/identités et garde adresses, 29/29 tests récupération, application entière compilée, 8/8 parcours HTTP avec quota simulé dont carte et fiche expirée 404. Toujours en branche ; production et bandeau inchangés. Restent projection complète, fraîcheur du sitemap, présérie/rollback puis preuve publique. Ne pas répéter les tests déjà faits comme unique action.
