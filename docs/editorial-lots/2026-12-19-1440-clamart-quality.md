@@ -1,0 +1,11 @@
+# GROW-QUALITY-20261219-01 | correction ciblée
+
+Contrôle 2026-12-19 14:40 Europe/Paris. Fiche existante, ID 2d3bd761-a8e3-4cae-988f-2eea4a72b054. Canonical https://al-wasil.fr/fiches/2d3bd761-a8e3-4cae-988f-2eea4a72b054/initiation-a-la-calligraphie-a-clamart : HTTP 200, H1 et JSON-LD concordants. Agenda https://al-wasil.fr/events et https://al-wasil.fr/education?vue=stages confirment la même identité. Déduplication : correction de cet ID uniquement, aucune insertion.
+
+Source enregistrée sur la fiche : https://www.instagram.com/mosqueeclamart/ ; bouton actuel https://www.musulmansdeclamart.fr/ ; annonce individuelle non retrouvée indépendamment. Ne pas modifier les faits historiques ni prétendre une nouvelle vérification de l'affiche. Correction temporelle certaine à partir du texte public et de la date actuelle, autorisée par la propriétaire.
+
+Remplacer uniquement la description par : « Atelier ouvert à partir de 12 ans. L’annonce indiquait une date limite d’inscription au mercredi 9 décembre 2026, désormais passée. Les inscriptions tardives ne sont pas confirmées. Renseignez-vous auprès de l’organisateur avant de vous déplacer. » Conserver titre, organisateur Partage Éducation & Solidarité, ville, dates 21 décembre 2026 13h30 à 16h00, adresse, tarif 25 €, tags et URL canonique. Ne pas annoncer annulation ou réouverture. Bouton : conserver destination existante, ne pas présenter comme preuve de disponibilité.
+
+Handoff refactor/catalog-neon-independence : appliquer uniquement si ancienne description encore présente et ID concordant, via chemin data-only gardé, sans insertion ni rebuild. Vérifier HTTP 200, H1, canonical, description et agenda/apprentissage; sitemap séparé. Tests éditoriaux : date limite antérieure au contrôle et événement futur, identité et rendu concordants. Tests applicatifs non exécutés. Aucun accès Neon ni déploiement.
+
+Massy « Influenceur ou influencé ? » : source https://www.helloasso.com/associations/conseil-des-musulmans-a-massy/evenements/influenceur-ou-influence confirme 29 décembre 09h30 à 14h, 8 à 12 ans, 5 €, 123 avenue de Paris. Candidat bloqué pour insertion tant que déduplication privée non établie; ne pas importer ce candidat avec la correction Clamart. Pose-toi avec l’imam : déduplication historique toujours requise, pas de réinsertion du stage Massy ou ELA.
