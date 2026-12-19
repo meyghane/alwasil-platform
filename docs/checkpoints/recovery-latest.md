@@ -14,3 +14,5 @@
 - Suite le 19 décembre : 7/7 tests sur le même incident simulé, y compris cartes et liens canoniques Agenda, Apprentissage et Solidarité. La carte géographique et l’application intégrale restent à vérifier.
 
 - REC-PARITY-02 : docs/checkpoints/recovery-parity-02-2026-12-19.md. Carte/identités et garde adresses, 29/29 tests récupération, application entière compilée, 8/8 parcours HTTP avec quota simulé dont carte et fiche expirée 404. Toujours en branche ; production et bandeau inchangés. Restent projection complète, fraîcheur du sitemap, présérie/rollback puis preuve publique. Ne pas répéter les tests déjà faits comme unique action.
+
+- REC-PARITY-03 : docs/checkpoints/recovery-parity-03-2026-12-19.md. 41 lignes approuvées absentes de la projection observée, classées par rubrique et signaux de source, vérification ou détail. Aucune mise en ligne ni écriture réelle. Prochain geste : expliquer par le filtre exact et traiter un premier lot avec preuves, pas une réactivation massive.
