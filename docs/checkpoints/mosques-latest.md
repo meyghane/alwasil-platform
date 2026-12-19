@@ -1,3 +1,6 @@
+# MOS-CACHAN-20261219-1607
+Receipt docs/checkpoints/mosques-2026-12-19-1607.md, commit b8e2599cae2486ceb3c1cf642e6d8261ae80bf9f. Urgent update-only Cachan temporary prayer address, existing ID confirmed, 11 Sheet cells readback passed. Technical publication pending; next inspect row 250 onward for unverified keyed row. No new public release.
+
 # MOS-PAU-20261219-1207
 Receipt docs/checkpoints/mosques-2026-12-19-1207.md, commit fcc6b8eed4b65ceed1ffacf23a4fa2397443db8d. Pau existing canonical ID resolved; 14 cells readback verified. Update-only Mawaqit and facilities candidate ready for technical lane, batch with Lunel if pending. Next row 244. No new public release.
 
