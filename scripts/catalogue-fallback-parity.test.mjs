@@ -27,7 +27,7 @@ const source = {
   'publication': disabled(['publicationIssues']),
   'nearby': disabled(['point']),
   'price': disabled(['publicEventPrice']),
-  'agenda': disabled(['emergencyAgendaCards']),
+  'agenda': lib('emergency-rubric-cards'),
   'learning': disabled(['selectLearningSessions']),
 };
 const aliases = {
@@ -40,7 +40,7 @@ const aliases = {
 const PREFIX = 'aw-parity:';
 const hooks = registerHooks({
   resolve(specifier, context, next) {
-    if (specifier === PREFIX + 'detail') return {url:specifier,shortCircuit:true};
+    if (specifier === PREFIX + 'detail' || specifier === PREFIX + 'agenda') return {url:specifier,shortCircuit:true};
     if (!context.parentURL?.startsWith(PREFIX)) return next(specifier, context);
     const key = aliases[specifier];
     if (!key || !(key in source)) throw new Error('Unexpected public-detail dependency: ' + specifier);
@@ -49,7 +49,7 @@ const hooks = registerHooks({
   load(url, context, next) {
     if (!url.startsWith(PREFIX)) return next(url,context);
     const key = url.slice(PREFIX.length);
-    const s = key === 'detail' || key === 'emergency' || key === 'typography'
+    const s = key === 'detail' || key === 'emergency' || key === 'typography' || key === 'agenda'
       ? stripTypeScriptTypes(source[key],{mode:'strip'}) : source[key];
     return {format:'module',source:s,shortCircuit:true};
   }
@@ -83,4 +83,30 @@ test('known selection remains available through its final Paris day',async t=>{
 test('a missing unknown ID is not falsely marked expired by an outage',async t=>{
   at(t,'2026-12-19');
   await assert.rejects(detail.getPublicListingDetail(unknown),/HTTP status 402/);
+});
+
+const cards = await import(PREFIX + 'agenda');
+test('real Agenda keeps active card and canonical link, excludes the past event', async t=>{
+  at(t,'2026-12-19');
+  const {events,detailLinks} = cards.emergencyAgendaCards();
+  assert.ok(events.some(x=>x.id===active));
+  assert.ok(!events.some(x=>x.id===expired));
+  assert.equal(detailLinks[expired],undefined);
+  const x = await detail.getPublicListingDetail(active);
+  assert.equal(detailLinks[active],x.path);
+});
+test('all rendered fallback cards in three rubrics keep their own detail text and canonical link', async t=>{
+  at(t,'2026-12-19');
+  const a=cards.emergencyAgendaCards(),e=cards.emergencyEducationCards(),s=cards.emergencySolidarityCards();
+  const buckets=[[a.events,a.detailLinks],[e.instituts,e.listingLinks],[[...s.cagnottes,...s.initiatives,...s.visiteMalades,...s.associations],s.listingLinks]];
+  for (const [entries,links] of buckets) {
+    assert.ok(entries.length>0);
+    assert.equal(new Set(entries.map(x=>x.id)).size,entries.length);
+    for(const entry of entries){
+      const x=await detail.getPublicListingDetail(entry.id);
+      assert.equal(entry.title??entry.name,x.title);
+      assert.equal(entry.description,x.description);
+      assert.equal(links[entry.id],x.path);
+    }
+  }
 });

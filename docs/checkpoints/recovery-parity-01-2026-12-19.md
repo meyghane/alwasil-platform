@@ -5,3 +5,5 @@
 - Après le patch : 5/5. La fiche active reste lisible, la fiche expirée reste absente du sitemap et du détail, le dernier jour en heure de Paris reste inclus, une référence inconnue ne devient pas automatiquement un 404 sur erreur de quota. Préciser : test de la couche réelle de données, pas de requête HTTP à l'application Next ni de build complet.
 - Changement limité aux événements explicitement datés de la sélection de secours lors d'un quota dépassé. La copie de 773 fiches reste un inventaire étroit et ne contient ni descriptions, ni liens de détail, ni coordonnées : ne pas déployer cette copie comme catalogue complet.
 - Reste à tester : publication paritaire sur listes, Agenda, carte et sitemap, contenu complet public, application Next sans Neon, rollback et comparaison des deltas récents. Aucun déploiement, accès Neon, changement de bannière ou dépense.
+
+- Suite le 19 décembre : 7/7 tests sur le même incident simulé, y compris cartes et liens canoniques Agenda, Apprentissage et Solidarité. La carte géographique et l’application intégrale restent à vérifier.
