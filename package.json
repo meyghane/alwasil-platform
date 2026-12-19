@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-no-emdash.mjs && next build",
+    "build": "node scripts/check-no-emdash.mjs && npm run test:events-schema && next build",
+    "test:events-schema": "node --import tsx --test scripts/test-public-event-schema.mjs",
     "start": "next start",
     "lint": "next lint",
     "import": "npx tsx scripts/import.ts",
