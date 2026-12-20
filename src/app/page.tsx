@@ -179,7 +179,7 @@ export default async function Home() {
           <p>Événements, entraide, voyage, apprentissage et services du quotidien : choisis ton besoin.</p>
         </div>
         <nav className="service-navigator__compact" aria-label="Rubriques Al-Wasil">
-          {SECTIONS.map(({ href, icon: Icon, title, soon }) => {
+          {[...SECTIONS, { href: '/convertis', icon: BookOpen, title: 'Espace converti', soon: false }].map(({ href, icon: Icon, title, soon }) => {
             const label = <><Icon size={18} aria-hidden="true" focusable="false" /><span>{title}{soon && <small>Bientôt</small>}</span></>;
             return soon
               ? <span key={href} className="service-navigator__tile">{label}</span>
