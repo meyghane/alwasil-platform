@@ -1,3 +1,6 @@
+# MOS-OLORON-20261220-2311
+Receipt docs/checkpoints/mosques-2026-12-20-2311.md, commit bdd2717dc442d31cd11a897f779d6d6dc1f82c6f. Existing ID confirmed by public canonical HTTP 200; official Mawaqit link absent in baseline. 11 Sheet cells readback passed. Update-only candidate transmitted to technical lane; next row 251. No new public release.
+
 # MOS-CACHAN-20261219-1607
 Receipt docs/checkpoints/mosques-2026-12-19-1607.md, commit b8e2599cae2486ceb3c1cf642e6d8261ae80bf9f. Urgent update-only Cachan temporary prayer address, existing ID confirmed, 11 Sheet cells readback passed. Technical publication pending; next inspect row 250 onward for unverified keyed row. No new public release.
 
