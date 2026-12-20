@@ -330,6 +330,17 @@ function InstitutCard({ inst, distance, detailLink }: { inst: Institut; distance
  const fallbackImage = isOnline
   ? '/images/brand/student-library-v2.png'
   : '/images/page-banners/education-v1.webp';
+ const rawSummary = (inst as Institut & { courseCard?: unknown }).courseCard;
+ const summary = rawSummary && typeof rawSummary === 'object' && !Array.isArray(rawSummary)
+  ? rawSummary as Record<string, unknown> : {};
+ const field = (name: string) => {
+  const value = summary[name];
+  return typeof value === 'string' && value.trim().length <= 180 ? value.trim() : '';
+ };
+ const courseSubject = field('subject') || [...new Set(inst.courses.filter(c => c !== 'enfants').map(c => COURSE_LABELS[c]))].join(', ');
+ const courseAudience = field('audience') || (courseSubject ? [...new Set(inst.audience.map(a => AUDIENCE_CONFIG[a]?.label).filter(Boolean))].join(', ') : '');
+ const courseFormat = field('format') || (courseSubject ? [...new Set(inst.format.map(f => FORMAT_LABELS[f]))].join(', ') : '');
+ const coursePrice = courseSubject ? field('price') : '';
  const approvedImage = !isOnline && inst.imageUrl && /^https:\/\//i.test(inst.imageUrl)
   ? inst.imageUrl
   : !isOnline && inst.imageUrl?.startsWith('/images/') ? inst.imageUrl : undefined;
@@ -428,18 +439,11 @@ function InstitutCard({ inst, distance, detailLink }: { inst: Institut; distance
  </h3>
  <NearbyDistance km={distance} />
 
- {/* Format badges */}
- <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
- {inst.format.map(f => (
- <span key={f} style={{
- fontSize: '0.65rem', fontWeight: 600,
- color: '#44403c', backgroundColor: '#f5f5f4',
- padding: '2px 8px', borderRadius: '20px',
- border: '1px solid #e7e5e4',
- }}>
- {FORMAT_LABELS[f as keyof typeof FORMAT_LABELS]}
- </span>
- ))}
+ <div data-aw-course-summary style={{ display: 'grid', gap: '0.3rem', fontSize: '0.8rem', lineHeight: 1.45, color: '#44403c', overflowWrap: 'anywhere' }}>
+  <span><strong>Cours :</strong> {courseSubject || 'Programme de cours non confirmé'}</span>
+  {courseAudience && <span><strong>Public :</strong> {courseAudience}</span>}
+  {courseFormat && <span><strong>Format :</strong> {courseFormat}</span>}
+  {coursePrice && <span><strong>Tarif :</strong> {coursePrice}</span>}
  </div>
 
  {/* Description */}
@@ -472,38 +476,6 @@ function InstitutCard({ inst, distance, detailLink }: { inst: Institut; distance
  </div>
  )}
 
- {/* Audience */}
- {inst.audience?.length > 0 && (
- <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
- {inst.audience.map(a => {
- const ac = AUDIENCE_CONFIG[a] ?? { label: a, icon: Users, color: '#543398', bg: '#faf3e0' };
- return (
- <span key={a} style={{
- fontSize: '0.7rem', fontWeight: 600,
- color: ac.color, backgroundColor: ac.bg,
- padding: '3px 10px', borderRadius: '20px',
- border: `1.5px solid ${ac.color}33`,
- display: 'inline-flex', alignItems: 'center', gap: '4px',
- }}>
- <ac.icon size={11} strokeWidth={1.8} /> {ac.label}
- </span>
- );
- })}
- </div>
- )}
-
- {/* Cours hashtags */}
- <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
- {inst.courses.slice(0, 5).map(c => (
- <span key={c} style={{
- fontSize: '0.7rem', color: '#57534e',
- backgroundColor: '#f5f5f4', padding: '2px 8px',
- borderRadius: '6px', fontWeight: 500, border: '1px solid #e7e5e4',
- }}>
- #{COURSE_LABELS[c]}
- </span>
- ))}
- </div>
  </div>
 
  {/* Footer - CTA */}
