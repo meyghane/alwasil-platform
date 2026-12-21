@@ -3,7 +3,7 @@ import Link from 'next/link';
 import MosqueWorkspace from './MosqueWorkspace';
 import InstitutePlanner from './InstitutePlanner';
 import InstituteOverview from './InstituteOverview';
-import InstituteEvents from './InstituteEvents';
+import InstituteEvents, { InstituteStripeSettings } from './InstituteEvents';
 import InstituteStudents from './InstituteStudents';
 import InstituteSettings from './InstituteSettings';
 import InstituteTreasury from './InstituteTreasury';
@@ -23,7 +23,7 @@ const groups = {
     { title:'Vie de l’institut', links:[['evenements','Événements']] },
     { title:'Pédagogie', links:[['configuration','Configuration pédagogique']] },
     { title:'Dossiers élèves', links:[['eleves','Élèves et paiements'],['presences','Feuille de présence'],['inscriptions','Inscriptions']] },
-    { title:'Administration', links:[['tresorerie','Trésorerie'],['equipe','Équipe']] },
+    { title:'Administration', links:[['tresorerie','Trésorerie'],['parametres','Paramètres'],['equipe','Équipe']] },
   ],
 } as const;
 type Role=keyof typeof groups;
@@ -76,6 +76,7 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
           <h2>{section.title}</h2><p>{section.body}</p><Link href={path(role,section.id)}>{section.action} <span aria-hidden="true">↗</span></Link>
         </section>)}</div></>}
         {role==='institut'&&tab==='evenements'&&<InstituteEvents/>}
+        {role==='institut'&&tab==='parametres'&&<InstituteStripeSettings/>}
         {role==='institut'&&tab==='planning'&&<InstitutePlanner initialCourse={typeof params.cours==='string'?params.cours:undefined}/>}
         {role==='institut'&&tab==='eleves'&&<InstituteStudents/>}
         {role==='institut'&&tab==='tresorerie'&&<InstituteTreasury/>}
