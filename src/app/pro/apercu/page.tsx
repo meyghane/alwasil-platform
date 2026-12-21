@@ -115,6 +115,15 @@ body:has(.aw-pro-preview)>header:has(nav[aria-label="Navigation principale"]),bo
 .aw-pro-disclaimer{margin:.85rem clamp(1rem,3vw,2rem);color:#595065;font-size:.9rem}
 .aw-pro-sections{display:grid;gap:.85rem}.aw-pro-section{background:#fff;border:1px solid #e8e1ee;border-left:4px solid #7652ca;border-radius:.5rem;padding:clamp(.85rem,2vw,1.3rem)}
 .aw-pro-section h2{font-size:1.16rem;margin:0 0 .4rem}.aw-pro-section p{color:#584d64;margin:0 0 .45rem}.aw-pro-section a{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;color:#503184;font-weight:800}
+/* Keep inputs and data cards legible; remove only wrappers around controls. */
+.aw-pro-preview .aw-pro-config-tabs{background:none;border:0;border-radius:0;box-shadow:none;padding:.2rem 0 .45rem}
+.aw-pro-preview .aw-pro-section:has(form),.aw-pro-preview .aw-pro-section:has(>.aw-room-add),.aw-pro-preview .aw-inst-event:has(.aw-event-submit-form),.aw-pro-preview .aw-inst-students,.aw-pro-preview .aw-pro-planner{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding-inline:0}
+.aw-pro-preview .aw-room-add form,.aw-pro-preview .aw-room-inline,.aw-pro-preview .aw-inst-billing,.aw-pro-preview .aw-inst-add form,.aw-pro-preview .aw-inst-event-form,.aw-pro-preview .mq-form,.aw-pro-preview .aw-pro-planner>details{background:transparent!important;box-shadow:none!important;border:0!important;padding-inline:0}
+.aw-pro-preview .aw-inst-billing{border-block:1px solid #e6deee!important}
+.aw-pro-preview .aw-inst-event-form,.aw-pro-preview .aw-room-form{justify-content:start}
+.aw-pro-preview .aw-pro-config-tabs button[aria-pressed=false]{background:transparent!important}
+.aw-pro-preview .aw-inst-top{border-radius:.5rem}
+.aw-pro-preview .aw-pro-section:has(form)+.aw-pro-section:has(form){border-top:1px solid #e6deee!important}
 .aw-pro-quick{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;margin:.45rem 0 0}.aw-pro-quick a{display:inline-flex;align-items:center;gap:.36rem;min-height:44px;padding:.25rem .55rem;border:1px solid #e1d7ec;border-radius:.35rem;color:#432a73;background:#fff;text-decoration:none;font-size:.81rem;font-weight:760}.aw-pro-quick a:hover{background:#f1e8fa}.aw-pro-quick a span{font-size:.77rem}
 .aw-pro-mobile{display:none}
 @media(max-width:720px){.aw-pro-preview{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:'title' 'menu' 'content'}.aw-pro-side{border-right:0;border-bottom:1px solid #2a2730}.aw-pro-side-inner{position:static;max-height:none;overflow:visible;padding:.65rem 1rem}.aw-pro-brand,.aw-pro-org{margin-bottom:.55rem}.aw-pro-desktop{display:none}.aw-pro-mobile{display:block}.aw-pro-mobile summary{cursor:pointer;min-height:44px;padding:.65rem 0;color:var(--accent);font-weight:800}.aw-pro-switch{justify-content:flex-start}}

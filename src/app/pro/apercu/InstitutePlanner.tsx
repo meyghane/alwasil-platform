@@ -79,7 +79,7 @@ export default function InstitutePlanner({ initialView = 'week', initialCourse }
   setMessage(conflict ? 'Conflit de disponibilité : cours ajouté comme simulation à revoir, aucune notification envoyée.' : 'Cours ajouté dans cette simulation uniquement.');
  }
  const entryButton = (e: Entry) => <button key={e.id} type="button" onClick={()=>setDetail(e)} title={lookup(e.course).name} style={{width:'100%',overflowWrap:'anywhere',font:'inherit',fontSize:'.76rem',textAlign:'left',border: border,borderRadius:6,background:hasConflict(e)?'#fff1c8':'#f1e8ff',color:'#2d194c',padding:'3px 4px',marginBottom:2}}>{hourLabel(e.start)} · {lookup(e.course).name}{!teacherFor(e)?' · Non attribué':''}{hasConflict(e)?' · Conflit':''}</button>;
- return <section aria-labelledby="institute-planner" style={{padding:'clamp(12px,3vw,26px)',background:'#fff',border,borderRadius:18,color:'#080808'}}>
+ return <section className="aw-pro-planner" aria-labelledby="institute-planner" style={{padding:'clamp(12px,3vw,26px)',background:'#fff',border,borderRadius:18,color:'#080808'}}>
   <h2 id="institute-planner">Planning de l’institut</h2><p>Démonstration avec des comptes et cours fictifs. Fuseau : Paris.</p>
   <div style={{display:'flex',flexWrap:'wrap',gap:6,alignItems:'center',marginBottom:14}}>
    <button type="button" onClick={()=>changePeriod(-1)} aria-label="Période précédente" style={control}>‹</button>
