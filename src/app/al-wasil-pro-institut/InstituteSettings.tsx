@@ -277,7 +277,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
       </div>
      </div>
      <div className="aw-group-slot">
-      <small><strong>Horaires :</strong> {group.scheduled===false?'Pas encore définis':days[group.day]+' · '+clock(group.start)+'–'+clock(group.end)}{group.scheduled!==false&&group.room?' · '+group.room:''}</small>
+      <small><strong>Horaires :</strong> {group.scheduled===false?'Pas encore définis':days[group.day]+' · '+clock(group.start)+' à '+clock(group.end)}{group.scheduled!==false&&group.room?' · '+group.room:''}</small>
       <button type="button" aria-label={(group.scheduled===false?'Régler les horaires de ':'Modifier les horaires de ')+group.name} aria-expanded={scheduleGroupId===group.id} onClick={()=>{setScheduleGroupId(scheduleGroupId===group.id?null:group.id);setEditingGroup(null);setMessage('');}}>{group.scheduled===false?'Régler les horaires':'Modifier les horaires'}</button>
      </div>
      {scheduleGroupId===group.id&&<form key={group.id} className="aw-room-form aw-promo-edit" aria-label={'Horaires de '+group.name} onSubmit={event=>saveSchedule(event,group)}>
