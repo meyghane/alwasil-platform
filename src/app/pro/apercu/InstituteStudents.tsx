@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { useDemoCatalog } from './InstituteSettings';
+import { studyGroupLabel, studyYears, useDemoCatalog, type StudyGroup } from './InstituteSettings';
 
 const courses = ['Arabe débutant', 'Lecture du Coran', 'Tajwid', 'Sciences islamiques'] as const;
 const promos = ['2026-2027', '2025-2026'] as const;
@@ -23,6 +23,8 @@ type Student = {
   due: number;
   nextDue: string | null;
   plan?: Installment[];
+  studyYear?: StudyGroup['year'];
+  studySlot?: string;
   attendance: (typeof attendanceOptions)[number];
   lastSession: string | null;
 };
@@ -83,7 +85,7 @@ function remainingToSchedule(student: Student) {
   return Math.max(0, inCents(student.total) - Math.max(inCents(student.paid), inCents(student.due)));
 }
 function monthlyPlan(cents: number, count: number, first: string, day: number): Installment[] {
-  if (!validDate(first) || first <= demoDate || day < 1 || day > 31 || !Number.isInteger(day) || ![1, 4, 10].includes(count) || cents < count) return [];
+  if (!validDate(first) || first <= demoDate || day < 1 || day > 31 || !Number.isInteger(day) || ![1, 2, 4, 10].includes(count) || cents < count) return [];
   const [year, month] = first.split('-').map(Number);
   const base = Math.floor(cents / count);
   const remainder = cents % count;
@@ -92,6 +94,11 @@ function monthlyPlan(cents: number, count: number, first: string, day: number): 
     const date = index === 0 ? first : new Date(Date.UTC(year, month + index - 1, Math.min(day, maxDay))).toISOString().slice(0, 10);
     return { date, cents: base + Number(index >= count - remainder) };
   });
+}
+function withPreferredDay(date: string, day: number) {
+  if (!validDate(date) || !Number.isInteger(day) || day < 1 || day > 31) return date;
+  const [year, month] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, Math.min(day, new Date(Date.UTC(year, month, 0)).getUTCDate()))).toISOString().slice(0, 10);
 }
 function planIsValid(plan: readonly Installment[], expected: number) {
   return plan.length > 0 && planTotal(plan) === expected && plan.every((line, i) =>
@@ -166,10 +173,24 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
   const { catalog } = useDemoCatalog();
   const courseOptions = [...new Set([...courses, ...catalog.courses.map(course=>course.name)])];
   const promoOptions = [...new Set([...promos, ...catalog.promos])];
-  const groupOptions = [...new Set([...classes, ...catalog.rooms])];
+  const groupOptions = [...new Set([...classes, ...catalog.rooms, ...catalog.studyGroups.map(group=>group.name)])];
   const columnOptions = { courses:courseOptions,promo:promoOptions,group:groupOptions };
   const records = useSyncExternalStore(subscribeRegister, getRegister, getServerRegister);
   const [message, setMessage] = useState('');
+  const [year, setYear] = useState<StudyGroup['year'] | ''>('');
+  const [groupId, setGroupId] = useState('');
+  const [intakeTotal, setIntakeTotal] = useState('');
+  const [intakeCount, setIntakeCount] = useState(1);
+  const [intakeFirst, setIntakeFirst] = useState('2027-01-01');
+  const [intakePreference, setIntakePreference] = useState('1');
+  const [intakeCustomDay, setIntakeCustomDay] = useState(5);
+  const [dateEdits, setDateEdits] = useState<Record<number, string>>({});
+  const yearGroups = catalog.studyGroups.filter(group => group.year === year);
+  const intakeDay = intakePreference === 'custom' ? intakeCustomDay : Number(intakePreference);
+  const intakeCents = inCents(Number(intakeTotal));
+  const suggestedPlan = Number.isSafeInteger(intakeCents) && intakeCents > 0
+    ? monthlyPlan(intakeCents, intakeCount, intakeFirst, intakeDay) : [];
+  const intakePlan = suggestedPlan.map((line, i) => ({ ...line, date: dateEdits[i] ?? line.date }));
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [sort, setSort] = useState<Sort>(defaultSort);
@@ -235,32 +256,29 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
     const values = new FormData(form);
     const first = String(values.get('first') ?? '').trim();
     const last = String(values.get('last') ?? '').trim();
-    const selectedCourses = courseOptions.filter(course => values.getAll('course').includes(course));
+    const selectedCourses = catalog.courses.filter(course => values.getAll('course').includes(course.id));
     const promo = promoOptions.find(choice => values.get('promo') === choice);
-    const group = groupOptions.find(choice => values.get('group') === choice);
+    const group = yearGroups.find(choice => choice.id === groupId);
     const enrolledAt = String(values.get('enrolledAt') ?? '');
-    const nextDue = String(values.get('nextDue') ?? '') || null;
-    const amounts = ['total', 'paid', 'due'].map(key => {
-      const field = String(values.get(key) ?? '').trim();
-      return field ? Math.round(Number(field) * 100) / 100 : NaN;
-    });
-    const [total, paid, due] = amounts;
-    if (!first || !last || first.length > 60 || last.length > 60 || !promo || !group || !selectedCourses.length || !/^\d{4}-\d{2}-\d{2}$/.test(enrolledAt) || enrolledAt > demoDate) {
-      setMessage('Renseigne tous les champs et sélectionne au moins un cours.');
+    if (!first || !last || first.length > 60 || last.length > 60 || !promo || !group || !selectedCourses.length || !validDate(enrolledAt) || enrolledAt > demoDate) {
+      setMessage('Renseigne l’identité, l’année, un groupe de cette année et au moins une matière.');
       return;
     }
-    if (!amounts.every(amount => Number.isFinite(amount) && amount >= 0) || paid > total || due > total || (nextDue && (!/^\d{4}-\d{2}-\d{2}$/.test(nextDue) || nextDue <= demoDate))) {
-      setMessage('Le payé et l’exigible ne peuvent pas dépasser le tarif annuel. La prochaine échéance doit être après le 21 décembre.');
+    if (!intakeTotal.trim() || !Number.isSafeInteger(intakeCents) || intakeCents < 0 || (intakeCents > 0 && !planIsValid(intakePlan, intakeCents))) {
+      setMessage('Vérifie le tarif et les dates : elles doivent être futures, distinctes et dans l’ordre.');
       return;
     }
     updateRegister(previous => [...previous, {
-      id: 'DEMO-' + (previous.length + 1), first, last, promo, group, enrolledAt, total, paid, due, nextDue,
-      courses: selectedCourses, attendance: 'Non renseigné', lastSession: null,
+      id: 'DEMO-' + (previous.length + 1), first, last, promo, group: group.name, enrolledAt,
+      total: intakeCents / 100, paid: 0, due: 0, nextDue: intakePlan[0]?.date ?? null,
+      plan: intakePlan.length ? intakePlan : undefined,
+      studyYear: group.year, studySlot: studyGroupLabel(group),
+      courses: selectedCourses.map(course => course.name), attendance: 'Non renseigné', lastSession: null,
     }]);
     setQuery('');
     setFilters(emptyFilters());
     setMessage(first + ' ' + last + ' est inscrit. Son dossier est dans « Élèves et paiements ».');
-    form.reset();
+    form.reset();setYear('');setGroupId('');setIntakeTotal('');setIntakeCount(1);setIntakeFirst('2027-01-01');setIntakePreference('1');setIntakeCustomDay(5);setDateEdits({});
   }
 
   function toggle(key: FilterKey, value: string) {
@@ -297,25 +315,46 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
         <summary>Nouvelle inscription</summary>
         <form onSubmit={addStudent}>
           <p>Utilise uniquement des noms fictifs. L’inscription est conservée dans cet onglet de démo.</p>
-          <div className="aw-inst-form-grid">
-            <label>Prénom <input name="first" autoComplete="off" maxLength={60} required /></label>
-            <label>Nom <input name="last" autoComplete="off" maxLength={60} required /></label>
-            <label>Promotion <select name="promo" defaultValue="" required>
-              <option value="" disabled>Choisir une promotion</option>
-              {promoOptions.map(promo => <option key={promo}>{promo}</option>)}
-            </select></label>
-            <label>Classe <select name="group" defaultValue="" required>
-              <option value="" disabled>Choisir une classe</option>
-              {groupOptions.map(group => <option key={group}>{group}</option>)}
-            </select></label>
-            <label>Date d’inscription <input type="date" name="enrolledAt" defaultValue={demoDate} max={demoDate} required /></label>
-            <label>Tarif annuel (€) <input type="number" name="total" min="0" step="0.01" required /></label>
-            <label>Déjà payé (€) <input type="number" name="paid" min="0" step="0.01" defaultValue="0" required /></label>
-            <label>Exigible avant le 21 décembre (€) <input type="number" name="due" min="0" step="0.01" defaultValue="0" required /></label>
-            <label>Prochaine échéance <input type="date" name="nextDue" min="2026-12-22" /></label>
-          </div>
-          <fieldset><legend>Cours <span>(au moins un)</span></legend>
-            {courseOptions.map(course => <label key={course}><input type="checkbox" name="course" value={course} /> {course}</label>)}
+          <fieldset><legend>1. Identité</legend>
+            <div className="aw-inst-form-grid">
+              <label>Prénom <input name="first" autoComplete="off" maxLength={60} required /></label>
+              <label>Nom <input name="last" autoComplete="off" maxLength={60} required /></label>
+              <label>Date d’inscription <input type="date" name="enrolledAt" defaultValue={demoDate} max={demoDate} required /></label>
+            </div>
+          </fieldset>
+          <fieldset><legend>2. Année, groupe et créneau</legend>
+            <div className="aw-inst-form-grid">
+              <label>Année <select value={year} required onChange={event => {
+                const value=Number(event.target.value); setYear(value===1||value===2||value===3?value:'');setGroupId('');
+              }}><option value="">Choisir une année</option><option value="1">Première année</option><option value="2">Deuxième année</option><option value="3">Troisième année</option></select></label>
+              <label>Groupe et créneau <select value={groupId} required disabled={!year || !yearGroups.length} onChange={event=>setGroupId(event.target.value)}>
+                <option value="">{year?'Choisir le groupe':'Choisir d’abord une année'}</option>
+                {yearGroups.map(group => <option key={group.id} value={group.id}>{studyGroupLabel(group)}</option>)}
+              </select></label>
+              <label>Promotion <select name="promo" defaultValue={catalog.promos[0] ?? ''} required>
+                {promoOptions.map(promo => <option key={promo}>{promo}</option>)}
+              </select></label>
+            </div>
+            {year && !yearGroups.length && <p>Aucun groupe pour cette année. Ajoute-en dans la configuration pédagogique.</p>}
+          </fieldset>
+          <fieldset><legend>3. Matières configurées <span>(au moins une)</span></legend>
+            {catalog.courses.map(course => <label key={course.id}><input type="checkbox" name="course" value={course.id} /> {course.name}</label>)}
+          </fieldset>
+          <fieldset><legend>4. Profil de paiement</legend>
+            <div className="aw-inst-form-grid">
+              <label>Tarif annuel (€) <input type="number" min="0" max="1000000" step="0.01" value={intakeTotal} required onChange={e=>{setIntakeTotal(e.target.value);setDateEdits({});}} /></label>
+              <label>Nombre d’échéances <select value={intakeCount} onChange={e=>{setIntakeCount(Number(e.target.value));setDateEdits({});}}>
+                <option value="1">En 1 fois</option><option value="2">En 2 fois</option><option value="4">En 4 fois</option><option value="10">En 10 fois</option>
+              </select></label>
+              {intakeCents>0 && <label>Première échéance <input type="date" min="2026-12-22" value={intakeFirst} required onChange={e=>{setIntakeFirst(e.target.value);setDateEdits({});}} /></label>}
+              {intakeCents>0 && intakeCount>1 && <>
+                <label>Jour des suivantes <select value={intakePreference} onChange={e=>{const value=e.target.value;setIntakePreference(value);const picked=value==='custom'?intakeCustomDay:Number(value);setIntakeFirst(date=>{const next=withPreferredDay(date,picked);return next>demoDate?next:date;});setDateEdits({});}}><option value="1">Le 1er</option><option value="15">Le 15</option><option value="custom">Autre jour</option></select></label>
+                {intakePreference==='custom' && <label>Jour du mois <input type="number" min="1" max="31" step="1" value={intakeCustomDay} required onChange={e=>{const picked=Number(e.target.value);setIntakeCustomDay(picked);setIntakeFirst(date=>{const next=withPreferredDay(date,picked);return next>demoDate?next:date;});setDateEdits({});}} /></label>}
+              </>}
+            </div>
+            {intakePlan.length>0 && <ol className="aw-inst-plan-lines" aria-label="Dates et montants de l’échéancier">
+              {intakePlan.map((line,i)=><li key={i}><span>{i+1}</span><label>Date <input aria-label={'Date de l’échéance '+(i+1)} type="date" min="2026-12-22" value={line.date} required onChange={e=>{const value=e.target.value;setDateEdits(p=>({...p,[i]:value}));}}/></label><strong>{euro.format(line.cents/100)}</strong></li>)}
+            </ol>}
           </fieldset>
           <button type="submit">Inscrire l’élève</button>
           <p className="aw-inst-form-message" role="status">{message}</p>
@@ -359,7 +398,7 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
         {remainingToSchedule(billingStudent) > 0 ? <>
           <form onSubmit={generatePlan} className="aw-inst-form-grid">
             <label>Nombre d’échéances <select value={planCount} onChange={event => setPlanCount(Number(event.target.value))}>
-              <option value="1">En 1 fois</option><option value="4">En 4 fois</option><option value="10">En 10 fois</option>
+              <option value="1">En 1 fois</option><option value="2">En 2 fois</option><option value="4">En 4 fois</option><option value="10">En 10 fois</option>
             </select></label>
             <label>Première échéance <input type="date" min="2026-12-22" value={planStart} required onChange={event => setPlanStart(event.target.value)} /></label>
             <label>Jour des suivantes <input type="number" min="1" max="31" step="1" required value={planDay} onChange={event => setPlanDay(Number(event.target.value))} /></label>
@@ -418,7 +457,7 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
               <th scope="row">{student.first} {student.last}</th>
               <td><time dateTime={student.enrolledAt}>{formatDate(student.enrolledAt)}</time></td>
               <td>{seniority(student.enrolledAt)}</td>
-              <td>{student.group}</td>
+              <td>{student.studyYear ? <><strong>{studyYears[student.studyYear]}</strong><br />{student.studySlot ?? student.group}</> : student.group}</td>
               <td><ul aria-label="Cours inscrits">{student.courses.map(course => <li key={course}>{course}</li>)}</ul></td>
               <td>{student.promo}</td>
               <td>{balance(student) === 0 ? 'Réglé' : student.nextDue ? <time dateTime={student.nextDue}>{formatDate(student.nextDue)}</time> : 'Non renseignée'}</td>
@@ -453,7 +492,7 @@ const styles = `
 .aw-inst-form-grid :is(input,select){background:white;color:var(--is-ink);font:inherit;border:1px solid #816d99;border-radius:.4rem;padding:.38rem .55rem;min-width:0;min-height:44px}
 .aw-inst-add fieldset{margin:.75rem 0;border:1px solid var(--is-line);border-radius:.45rem;padding:.15rem .55rem;min-width:0}
 .aw-inst-add legend{font-weight:750}.aw-inst-add legend span{font-size:.82rem;font-weight:500}
-.aw-inst-add fieldset label{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;margin-right:.65rem;font-size:.88rem}
+.aw-inst-add fieldset .aw-inst-form-grid label{display:grid;margin-right:0}.aw-inst-add fieldset label{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;margin-right:.65rem;font-size:.88rem}
 .aw-inst-add button{min-height:44px;background:var(--is-violet);color:white;border:0;border-radius:.42rem;padding:.4rem .68rem;font:inherit;font-weight:800;cursor:pointer}.aw-inst-add .aw-inst-form-message{margin:.45rem 0 0;font-weight:720}
 .aw-inst-toolbar{display:flex;align-items:end;gap:.6rem 1rem;flex-wrap:wrap;padding:1rem clamp(.8rem,2.4vw,1.35rem) .5rem}
 .aw-inst-search{min-width:min(100%,16rem);display:grid;gap:.3rem}.aw-inst-search label{font-weight:750}.aw-inst-search input{width:100%; min-height:44px;padding:.4rem .65rem;border:1px solid #816d99;border-radius:.45rem;background:#fff;color:var(--is-ink);font:inherit}

@@ -3,12 +3,22 @@ import { Fragment, useEffect, useState, type FormEvent } from 'react';
 
 export type WeeklySlot={day:number;start:number;end:number};
 export type DemoTeacher={id:string;name:string;blockedDay:number;blockedStart:number;blockedEnd:number;weekly?:WeeklySlot[]};
+export type StudyGroup={id:string;year:1|2|3;name:string;day:number;start:number;end:number};
+export const studyYears={1:'Première année',2:'Deuxième année',3:'Troisième année'} as const;
+const initialGroups:StudyGroup[]=[
+ {id:'y1-init',year:1,name:'Groupe initiation',day:6,start:540,end:660},
+ {id:'y2-a',year:2,name:'Groupe A',day:6,start:600,end:720},
+ {id:'y2-b',year:2,name:'Groupe B',day:0,start:900,end:1020},
+ {id:'y3-c',year:3,name:'Groupe C',day:6,start:840,end:960},
+ {id:'y3-d',year:3,name:'Groupe D',day:0,start:600,end:720},
+];
 export type DemoCourse={id:string;name:string;teacher:string;promo:string;room:string;duration:number;pupils:number};
 export const demoTeachers:DemoTeacher[]=[{id:'maryam',name:'S. Maryam',blockedDay:3,blockedStart:14,blockedEnd:17},{id:'youssef',name:'Pr. Youssef',blockedDay:6,blockedStart:9,blockedEnd:12}];
 export const demoCourses:DemoCourse[]=[{id:'arabe',name:'Arabe débutant',teacher:'maryam',promo:'2026-2027',room:'A1',duration:2,pupils:12},{id:'coran',name:'Coran et tajwid',teacher:'youssef',promo:'Janvier 2027',room:'B2',duration:1,pupils:8}];
 const days=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 const weekdays=[1,2,3,4,5,6,0];
 const clock=(value:number)=>String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');
+export const studyGroupLabel=(group:StudyGroup)=>group.name+' · '+days[group.day]+' '+clock(group.start)+' à '+clock(group.end);
 const timeValue=(value:FormDataEntryValue|null)=>typeof value==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)?Number(value.slice(0,2))*60+Number(value.slice(3)):NaN;
 function parseWeekly(data:FormData){
  const slots:WeeklySlot[]=[];
@@ -20,8 +30,8 @@ function parseWeekly(data:FormData){
  return slots;
 }
 const key='aw-pro-preview-catalog-v1';
-type Catalog={teachers:DemoTeacher[];courses:DemoCourse[];promos:string[];rooms:string[]};
-const initial:Catalog={teachers:demoTeachers,courses:demoCourses,promos:['2026-2027','Janvier 2027'],rooms:['A1','B2']};
+type Catalog={teachers:DemoTeacher[];courses:DemoCourse[];promos:string[];rooms:string[];studyGroups:StudyGroup[]};
+const initial:Catalog={teachers:demoTeachers,courses:demoCourses,promos:['2026-2027','Janvier 2027'],rooms:['A1','B2'],studyGroups:initialGroups};
 function valueIsText(v:unknown){return typeof v==='string'&&v.trim().length>0&&v.length<=120;}
 function read():Catalog{
  try {
@@ -34,7 +44,9 @@ function read():Catalog{
   if(!courses.every(x=>x&&valueIsText(x.id)&&valueIsText(x.name)&&valueIsText(x.promo)&&valueIsText(x.room)&&[1,2,3].includes(x.duration)&&Number.isInteger(x.pupils)&&x.pupils>=0&&(x.teacher===''||teachers.some(t=>t.id===x.teacher))))return initial;
   if(demoCourses.some(x=>!courses.some(y=>y.id===x.id)))return initial;
   const options=(values:unknown,fallback:string[],used:string[])=>[...new Set([...(Array.isArray(values)?values.filter(value=>valueIsText(value)).slice(0,100) as string[]:fallback),...used])];
-  return {teachers,courses,promos:options(p.promos,initial.promos,courses.map(c=>c.promo)),rooms:options(p.rooms,initial.rooms,courses.map(c=>c.room))};
+  const groupData=Array.isArray(p.studyGroups)?p.studyGroups.slice(0,100):initialGroups;
+  const studyGroups=groupData.filter(g=>g&&valueIsText(g.id)&&valueIsText(g.name)&&[1,2,3].includes(g.year)&&weekdays.includes(g.day)&&Number.isInteger(g.start)&&Number.isInteger(g.end)&&g.start>=0&&g.end<1440&&g.start<g.end);
+  return {teachers,courses,promos:options(p.promos,initial.promos,courses.map(c=>c.promo)),rooms:options(p.rooms,initial.rooms,courses.map(c=>c.room)),studyGroups};
  }catch{return initial;}
 }
 export function useDemoCatalog(){
@@ -164,6 +176,29 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
    </form>
   </section>
   <p role="status" style={{margin:0}}>{message}</p>
+  <section className="aw-pro-section"><h2>Années et créneaux d’inscription</h2>
+   <p>Les groupes ci-dessous sont proposés uniquement pour leur année.</p>
+   <div>{([1,2,3] as const).map(year=><section key={year}><h3>{studyYears[year]}</h3><ul>{catalog.studyGroups.filter(g=>g.year===year).map(group=><li key={group.id}>{studyGroupLabel(group)}</li>)}</ul></section>)}</div>
+   <details><summary>Ajouter un groupe et son créneau</summary>
+   <form style={{display:'grid',gap:9,maxWidth:560}} onSubmit={e=>{
+    e.preventDefault();const form=e.currentTarget, data=new FormData(form);
+    const name=String(data.get('groupName')??'').trim();
+    const year=Number(data.get('year')) as StudyGroup['year'], day=Number(data.get('day'));
+    const start=timeValue(data.get('start')),end=timeValue(data.get('end'));
+    if(!valueIsText(name)||![1,2,3].includes(year)||!weekdays.includes(day)||!Number.isFinite(start)||!Number.isFinite(end)||start>=end){setMessage('Vérifie le nom, l’année et le créneau du groupe.');return;}
+    if(catalog.studyGroups.length>=100||catalog.studyGroups.some(g=>g.year===year&&g.name.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){setMessage('Ce groupe existe déjà dans cette année, ou la démo est pleine.');return;}
+    const stored=save({...catalog,studyGroups:[...catalog.studyGroups,{id:'group-'+crypto.randomUUID(),year,name,day,start,end}]});
+    setMessage(stored?'Groupe ajouté aux inscriptions de cette année.':'Groupe ajouté ici, sans sauvegarde dans l’onglet.');
+    form.reset();
+   }}>
+    <label style={label}>Nom du groupe<input name="groupName" maxLength={100} required style={control}/></label>
+    <label style={label}>Année<select name="year" style={control}><option value="1">Première année</option><option value="2">Deuxième année</option><option value="3">Troisième année</option></select></label>
+    <label style={label}>Jour<select name="day" defaultValue="6" style={control}>{weekdays.map(day=><option key={day} value={day}>{days[day]}</option>)}</select></label>
+    <label style={label}>Début<input name="start" type="time" required style={control}/></label>
+    <label style={label}>Fin<input name="end" type="time" required style={control}/></label>
+    <button type="submit" style={fieldControl}>Enregistrer le groupe</button>
+   </form></details>
+  </section>
   {labels('promos')}
   {labels('rooms')}
  </div>;
