@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { studyGroupLabel, studyYears, useDemoCatalog, type StudyGroup } from './InstituteSettings';
+import { effectiveGroupCapacity, studyGroupLabel, studyYears, useDemoCatalog, type StudyGroup } from './InstituteSettings';
 
 const courses = ['Arabe débutant', 'Lecture du Coran', 'Tajwid', 'Sciences islamiques'] as const;
 const promos = ['2026-2027', '2025-2026'] as const;
@@ -24,6 +24,7 @@ type Student = {
   nextDue: string | null;
   plan?: Installment[];
   studyYear?: StudyGroup['year'];
+  studyGroupId?: string;
   studySlot?: string;
   attendance: (typeof attendanceOptions)[number];
   lastSession: string | null;
@@ -179,13 +180,21 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
   const [message, setMessage] = useState('');
   const [year, setYear] = useState<StudyGroup['year'] | ''>('');
   const [groupId, setGroupId] = useState('');
+  const [intakePromotion, setIntakePromotion] = useState('2026-2027');
   const [intakeTotal, setIntakeTotal] = useState('');
   const [intakeCount, setIntakeCount] = useState(1);
   const [intakeFirst, setIntakeFirst] = useState('2027-01-01');
   const [intakePreference, setIntakePreference] = useState('1');
   const [intakeCustomDay, setIntakeCustomDay] = useState(5);
   const [dateEdits, setDateEdits] = useState<Record<number, string>>({});
-  const yearGroups = catalog.studyGroups.filter(group => group.year === year);
+  const yearGroups = catalog.studyGroups.filter(group => group.year === year && (!group.promotion || group.promotion === intakePromotion));
+  function seatCount(group: StudyGroup) {
+    return records.filter(student => student.studyGroupId
+      ? student.studyGroupId === group.id
+      : student.group === group.name && student.promo === (group.promotion ?? intakePromotion) && (!student.studyYear || student.studyYear === group.year)).length;
+  }
+  const capFor = (group: StudyGroup) => effectiveGroupCapacity(group, group.room ? catalog.roomCapacities[group.room] : undefined);
+  const isFull = (group: StudyGroup) => {const cap=capFor(group);return cap!==null && seatCount(group)>=cap;};
   const intakeDay = intakePreference === 'custom' ? intakeCustomDay : Number(intakePreference);
   const intakeCents = inCents(Number(intakeTotal));
   const suggestedPlan = Number.isSafeInteger(intakeCents) && intakeCents > 0
@@ -257,13 +266,14 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
     const first = String(values.get('first') ?? '').trim();
     const last = String(values.get('last') ?? '').trim();
     const selectedCourses = catalog.courses.filter(course => values.getAll('course').includes(course.id));
-    const promo = promoOptions.find(choice => values.get('promo') === choice);
+    const promo = catalog.promos.find(choice => values.get('promo') === choice);
     const group = yearGroups.find(choice => choice.id === groupId);
     const enrolledAt = String(values.get('enrolledAt') ?? '');
     if (!first || !last || first.length > 60 || last.length > 60 || !promo || !group || !selectedCourses.length || !validDate(enrolledAt) || enrolledAt > demoDate) {
       setMessage('Renseigne l’identité, l’année, un groupe de cette année et au moins une matière.');
       return;
     }
+    if (isFull(group)) {setMessage('Ce groupe est complet. Choisis un autre créneau.');return;}
     if (!intakeTotal.trim() || !Number.isSafeInteger(intakeCents) || intakeCents < 0 || (intakeCents > 0 && !planIsValid(intakePlan, intakeCents))) {
       setMessage('Vérifie le tarif et les dates : elles doivent être futures, distinctes et dans l’ordre.');
       return;
@@ -272,7 +282,7 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
       id: 'DEMO-' + (previous.length + 1), first, last, promo, group: group.name, enrolledAt,
       total: intakeCents / 100, paid: 0, due: 0, nextDue: intakePlan[0]?.date ?? null,
       plan: intakePlan.length ? intakePlan : undefined,
-      studyYear: group.year, studySlot: studyGroupLabel(group),
+      studyYear: group.year, studyGroupId: group.id, studySlot: studyGroupLabel(group),
       courses: selectedCourses.map(course => course.name), attendance: 'Non renseigné', lastSession: null,
     }]);
     setQuery('');
@@ -327,12 +337,13 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
               <label>Année <select value={year} required onChange={event => {
                 const value=Number(event.target.value); setYear(value===1||value===2||value===3?value:'');setGroupId('');
               }}><option value="">Choisir une année</option><option value="1">Première année</option><option value="2">Deuxième année</option><option value="3">Troisième année</option></select></label>
+              <label>Promotion <select name="promo" value={intakePromotion} required onChange={e=>{setIntakePromotion(e.target.value);setGroupId('');}}>
+                {!catalog.promos.includes(intakePromotion)&&<option value={intakePromotion}>Choisir la promotion</option>}
+                {catalog.promos.map(promo => <option key={promo}>{promo}</option>)}
+              </select></label>
               <label>Groupe et créneau <select value={groupId} required disabled={!year || !yearGroups.length} onChange={event=>setGroupId(event.target.value)}>
                 <option value="">{year?'Choisir le groupe':'Choisir d’abord une année'}</option>
-                {yearGroups.map(group => <option key={group.id} value={group.id}>{studyGroupLabel(group)}</option>)}
-              </select></label>
-              <label>Promotion <select name="promo" defaultValue={catalog.promos[0] ?? ''} required>
-                {promoOptions.map(promo => <option key={promo}>{promo}</option>)}
+                {yearGroups.map(group => {const cap=capFor(group);return <option key={group.id} value={group.id} disabled={isFull(group)}>{studyGroupLabel(group)}{group.room?' · '+group.room:''}{cap!==null?' · '+(isFull(group)?'Complet':(cap-seatCount(group))+' places libres'):''}</option>;})}
               </select></label>
             </div>
             {year && !yearGroups.length && <p>Aucun groupe pour cette année. Ajoute-en dans la configuration pédagogique.</p>}

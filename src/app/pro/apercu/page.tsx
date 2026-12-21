@@ -48,14 +48,14 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
   const tab=item?.[0]??(legacy?'configuration':defaults[role]);
   const title=item?.[1]??(legacy?'Configuration pédagogique':role==='mosquee'?'Mon écran mosquée':'Vue d’ensemble');
   const scope=role==='mosquee'?'Mosquée':'Institut';
-  return <main className="aw-pro-preview">
+  return <div className="aw-pro-preview" role="region" aria-label="Espace Al-Wasil Pro">
     <style>{styles}</style>
-    <aside className="aw-pro-side" aria-label="Navigation Al-Wasil Pro">
-      <p className="aw-pro-brand">AL-WASIL <span>PRO</span></p>
+    <aside className="aw-pro-side" aria-label="Navigation Al-Wasil Pro"><div className="aw-pro-side-inner">
+      <Link href={path(role)} className="aw-pro-brand" aria-label="Al-Wasil Pro, accueil"><span className="aw-pro-mark" aria-hidden="true">AW</span><strong>AL-WASIL</strong><span className="aw-pro-tag">PRO</span></Link>
       <p className="aw-pro-org">{scope} exemple<small>Organisation fictive</small></p>
       <nav className="aw-pro-nav aw-pro-desktop" aria-label="Rubriques professionnelles"><LinkList role={role} active={tab}/></nav>
       <details className="aw-pro-mobile"><summary>Menu {scope.toLowerCase()}</summary><nav className="aw-pro-nav" aria-label="Rubriques professionnelles sur mobile"><LinkList role={role} active={tab}/></nav></details>
-    </aside>
+    </div></aside>
     <div className="aw-pro-main">
       <nav className="aw-pro-switch" aria-label="Type d’organisme de démonstration">
         <Link href={path('mosquee')} aria-current={role==='mosquee'?'page':undefined}>Mosquée</Link>
@@ -79,17 +79,22 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
         {role==='institut'&&tab==='equipe'&&<section className="aw-pro-section"><h2>Rôles de l’institut</h2><p>Administrateur, enseignants et gestion des inscriptions. Les droits réels ne sont pas activés.</p></section>}
       </div>
     </div>
-  </main>;
+  </div>;
 }
 const styles=`
-.aw-pro-preview{--ink:#1c1925;--accent:#efff71;--purple:#6643a3;color:var(--ink);background:#f9f8fb;max-width:96rem;margin:0 auto;display:grid;grid-template-columns:16rem minmax(0,1fr);min-height:70vh}
-.aw-pro-side{background:#fff;border-right:1px solid #e8e3ee;padding:1.55rem 1rem}
-.aw-pro-brand{font-size:1.18rem;font-weight:900;letter-spacing:.075em;margin:0 0 1.4rem}
-.aw-pro-brand span{background:var(--accent);color:#18151e;letter-spacing:.025em;border-radius:.25rem;padding:.12rem .34rem;font-size:.8rem}
-.aw-pro-org{font-weight:800;margin:0 0 1.1rem}.aw-pro-org small{display:block;font-weight:500;color:#5f566b}
-.aw-pro-nav{display:grid;gap:.8rem}.aw-pro-nav-group h2{color:#5d506f;font-size:.73rem;font-weight:850;letter-spacing:.06em;text-transform:uppercase;margin:.3rem .6rem}
+body:has(.aw-pro-preview)>header:has(nav[aria-label="Navigation principale"]),body:has(.aw-pro-preview)>footer,body:has(.aw-pro-preview)>main>[data-aw-maintenance="catalogue"]{display:none}
+.aw-pro-preview{--ink:#1c1925;--accent:#efff71;--purple:#6643a3;color:var(--ink);background:#f9f8fb;width:100%;margin:0;display:grid;grid-template-columns:16rem minmax(0,1fr);min-height:100vh;min-height:100dvh}
+.aw-pro-side{background:#111014;color:#fff;border-right:1px solid #2a2730;min-width:0}
+.aw-pro-side-inner{position:sticky;top:0;max-height:100vh;max-height:100dvh;overflow-y:auto;scrollbar-color:#55505d #111014;padding:1.25rem 1rem 1.5rem}
+.aw-pro-brand{display:flex;align-items:center;gap:.55rem;width:fit-content;color:#fff;text-decoration:none;font-size:.97rem;font-weight:900;letter-spacing:.065em;margin:0 0 1.45rem;min-height:44px}
+.aw-pro-mark{display:grid;place-items:center;flex:none;width:2.05rem;height:2.05rem;border-radius:.48rem;background:var(--accent);color:#17141c;font-size:.69rem;letter-spacing:-.06em;font-weight:950}
+.aw-pro-tag{background:#2c2933;color:var(--accent);letter-spacing:.04em;border-radius:.24rem;padding:.12rem .33rem;font-size:.65rem}
+.aw-pro-org{font-weight:800;margin:0 0 1.1rem;padding:0 0 .85rem;border-bottom:1px solid #34313b}.aw-pro-org small{display:block;font-weight:500;color:#c0bbc8}
+.aw-pro-nav{display:grid;gap:.8rem}.aw-pro-nav-group h2{color:#c4becc;font-size:.71rem;font-weight:850;letter-spacing:.065em;text-transform:uppercase;margin:.3rem .6rem}
 .aw-pro-nav a,.aw-pro-switch a{display:flex;align-items:center;min-height:44px;padding:.45rem .7rem;border-radius:.45rem;color:#41334e;text-decoration:none}
-.aw-pro-nav a[aria-current=page],.aw-pro-switch a[aria-current=page]{background:#eee6fa;color:#39216b;font-weight:800}
+.aw-pro-nav a{color:#eeeaf1}.aw-pro-nav a:hover{background:#29262e}.aw-pro-nav a[aria-current=page]{background:var(--accent);color:#17141c;font-weight:850}
+.aw-pro-side :is(a,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.aw-pro-switch a[aria-current=page]{background:#eee6fa;color:#39216b;font-weight:800}
 .aw-pro-preview :is(a,button,summary,input,select):focus-visible{outline:2px solid var(--purple);outline-offset:2px}
 .aw-pro-main{min-width:0}.aw-pro-content{min-width:0;padding:0 clamp(1rem,3vw,2rem) 2rem}
 .aw-pro-switch{display:flex;justify-content:flex-end;gap:.4rem;border-bottom:1px solid #e8e3ee;padding:.45rem clamp(1rem,3vw,2rem);background:#fff}
@@ -100,5 +105,5 @@ const styles=`
 .aw-pro-sections{display:grid;gap:.85rem}.aw-pro-section{background:#fff;border:1px solid #e8e1ee;border-left:4px solid #7652ca;border-radius:.5rem;padding:clamp(.85rem,2vw,1.3rem)}
 .aw-pro-section h2{font-size:1.16rem;margin:0 0 .4rem}.aw-pro-section p{color:#584d64;margin:0 0 .45rem}.aw-pro-section a{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;color:#503184;font-weight:800}
 .aw-pro-mobile{display:none}
-@media(max-width:720px){.aw-pro-preview{grid-template-columns:minmax(0,1fr)}.aw-pro-side{border-right:0;border-bottom:1px solid #e8e3ee;padding:.75rem 1rem}.aw-pro-brand,.aw-pro-org{margin-bottom:.55rem}.aw-pro-desktop{display:none}.aw-pro-mobile{display:block}.aw-pro-mobile summary{cursor:pointer;min-height:44px;padding:.65rem 0;color:#503184;font-weight:800}.aw-pro-switch{justify-content:flex-start}}
+@media(max-width:720px){.aw-pro-preview{grid-template-columns:minmax(0,1fr)}.aw-pro-side{border-right:0;border-bottom:1px solid #2a2730}.aw-pro-side-inner{position:static;max-height:none;overflow:visible;padding:.65rem 1rem}.aw-pro-brand,.aw-pro-org{margin-bottom:.55rem}.aw-pro-desktop{display:none}.aw-pro-mobile{display:block}.aw-pro-mobile summary{cursor:pointer;min-height:44px;padding:.65rem 0;color:var(--accent);font-weight:800}.aw-pro-switch{justify-content:flex-start}}
 `;
