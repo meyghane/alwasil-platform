@@ -6,7 +6,6 @@ import { Waves, MapPin, Clock, Search, AlertTriangle, CheckCircle, ExternalLink,
 import NearbyFilter, { NearbyDistance, useNearby } from '@/components/NearbyFilter';
 import type { NearbyLocations } from '@/lib/nearby';
 import DeptFilter from '@/components/DeptFilter';
-import PageHeader from '@/components/PageHeader';
 import type { PiscineSheet } from '@/lib/sheets';
 
 type PiscineType = 'municipale' | 'privee' | 'associative';
@@ -55,8 +54,9 @@ export default function PiscinesClient({ piscines, locations }: { piscines: Pisc
 
  return (
  <div>
- <PageHeader title="Piscines : tenues et créneaux" description="En France, trouvez les piscines qui acceptent les maillots couvrants et les créneaux réservés aux femmes lorsqu’ils sont confirmés." color="#6540b5" emoji="" />
  <div className="container" style={{ padding: '2rem 1rem', maxWidth: '1100px' }}>
+
+ <h2 style={{ margin: '0 0 1rem' }}>Piscines : tenues et créneaux</h2>
 
  {/* Alertes importantes */}
  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>

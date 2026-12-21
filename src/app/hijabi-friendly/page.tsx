@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import PageHeader from '@/components/PageHeader';
 import type { Metadata } from 'next';
 import { ExternalLink, MapPin, Scissors } from 'lucide-react';
 import HijabiFriendlyNav from '@/components/HijabiFriendlyNav';
@@ -23,13 +25,7 @@ const salons = [
 export default function HijabiFriendlyPage() {
   return (
     <>
-      <header style={{ background: '#080808', color: '#fff', padding: 'clamp(2rem, 7vw, 5rem) 1rem' }}>
-        <div style={{ maxWidth: '68rem', margin: '0 auto' }}>
-          <p style={{ color: '#ECFF58', fontSize: '.9rem', fontWeight: 750, margin: '0 0 .6rem' }}>Les bonnes adresses Al-Wasil</p>
-          <h1 style={{ fontSize: 'clamp(2.1rem, 6vw, 4.5rem)', lineHeight: 1.04, margin: 0, letterSpacing: '-.045em', color: '#fff' }}>Espace Hijabi friendly</h1>
-          <p style={{ maxWidth: '37rem', margin: '1rem 0 0', lineHeight: 1.6 }}>Des piscines où nager en tenue couvrante et des salons où se faire coiffer à l’abri des regards.</p>
-        </div>
-      </header>
+      <PageHeader title="Hijabi friendly" eyebrow="Espace" description="Des piscines où nager en tenue couvrante et des salons où se faire coiffer à l’abri des regards." />
       <HijabiFriendlyNav active="salons" />
       <section aria-labelledby="salons-coiffure" style={{ maxWidth: '70rem', padding: '0 1rem 4rem', margin: '0 auto' }}>
         <h2 id="salons-coiffure" style={{ fontSize: 'clamp(1.5rem, 4vw, 2.2rem)', margin: '.9rem 0 1.1rem' }}>Salons de coiffure</h2>
@@ -50,6 +46,13 @@ export default function HijabiFriendlyPage() {
               </div>
             </article>
           ))}
+        </div>
+        <div id="proposer-une-adresse" style={{ scrollMarginTop: '6rem', marginTop: '2rem', borderTop: '1px solid #e8e4ed', paddingTop: '1.2rem' }}>
+          <h2 style={{ fontSize: '1.25rem', marginBottom: '.5rem' }}>Proposer une adresse Hijabi friendly</h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
+            <Link href="/contact?type=piscine">Proposer une piscine ou un créneau</Link>
+            <Link href="/contact?type=general">Nous signaler un salon de coiffure</Link>
+          </div>
         </div>
       </section>
     </>
