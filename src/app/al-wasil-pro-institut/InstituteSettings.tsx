@@ -95,6 +95,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const [addingGroup,setAddingGroup]=useState(false);
  const [promoAction,setPromoAction]=useState<{name:string;kind:'rename'|'remove'}|null>(null);
  const dialogRef=useRef<HTMLDialogElement>(null);
+ const [deleteMode,setDeleteMode]=useState<'leave'|'move'>('leave');
  const unlinkedGroups=catalog.studyGroups.filter(group=>!group.promotion||!catalog.promos.includes(group.promotion));
  const unlinkedCourses=catalog.courses.filter(course=>!catalog.promos.includes(course.promo));
  const deletePromo=promoAction?.kind==='remove'?promoAction.name:null;
@@ -181,7 +182,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
        <button type="button" title="Renommer" aria-label={'Renommer '+name} onClick={()=>{setPromoAction({name,kind:'rename'});setMessage('');}}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 6 3 3m-12 9 1-4L17 4a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L10 17l-4 1Z"/></svg>
        </button>
-       <button type="button" title="Supprimer" aria-label={'Supprimer '+name} aria-expanded={promoAction?.name===name&&promoAction.kind==='remove'} onClick={()=>{setPromoAction(promoAction?.name===name&&promoAction.kind==='remove'?null:{name,kind:'remove'});setMessage('');}}>
+       <button type="button" title="Supprimer" aria-label={'Supprimer '+name} aria-expanded={promoAction?.name===name&&promoAction.kind==='remove'} onClick={()=>{setDeleteMode('leave');setPromoAction(promoAction?.name===name&&promoAction.kind==='remove'?null:{name,kind:'remove'});setMessage('');}}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m2 0-.8 13H7.8L7 7m3 4v5m4-5v5"/></svg>
        </button>
       </div>
@@ -193,8 +194,12 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     <h3 id="aw-promo-delete-title">Supprimer « {deletePromo} » ?</h3>
     <p>{catalog.studyGroups.filter(group=>group.promotion===deletePromo).length} classe(s) et {catalog.courses.filter(course=>course.promo===deletePromo).length} cours rattaché(s).</p>
     <p>Les classes, cours et dossiers existants restent en place. Tu peux choisir une promotion de remplacement ou laisser les rattachements sans promotion.</p>
-    <form onSubmit={event=>{event.preventDefault();const choice=String(new FormData(event.currentTarget).get('replacement')??'');removePromotion(deletePromo,choice);}}>
-     <label>Réaffecter à (facultatif)<select name="replacement"><option value="">Laisser sans promotion</option>{catalog.promos.filter(name=>name!==deletePromo).map(name=><option key={name}>{name}</option>)}</select></label>
+    <form onSubmit={event=>{event.preventDefault();const choice=String(new FormData(event.currentTarget).get('replacement')??'');if(deleteMode==='move'&&(!choice||choice===deletePromo||!catalog.promos.includes(choice)))return;removePromotion(deletePromo,deleteMode==='move'?choice:'');}}>
+     <fieldset><legend>Que faire des éléments rattachés ?</legend>
+      <label className="aw-promo-radio"><input type="radio" name="deleteMode" checked={deleteMode==='leave'} onChange={()=>setDeleteMode('leave')}/> Laisser sans promotion</label>
+      <label className="aw-promo-radio"><input type="radio" name="deleteMode" checked={deleteMode==='move'} disabled={!catalog.promos.some(name=>name!==deletePromo)} onChange={()=>setDeleteMode('move')}/> Réaffecter à une autre promotion</label>
+      {deleteMode==='move'&&<label>Promotion de destination <select name="replacement" required defaultValue=""><option value="">Choisir</option>{catalog.promos.filter(name=>name!==deletePromo).map(name=><option key={name}>{name}</option>)}</select></label>}
+     </fieldset>
      <div><button type="button" onClick={()=>setPromoAction(null)}>Annuler</button><button type="submit" className="aw-promo-danger">Supprimer la promotion</button></div>
     </form>
    </dialog>}
@@ -408,7 +413,7 @@ const roomStyles=`
 .aw-room-list button,.aw-room-form button{cursor:pointer;font-size:.83rem;font-weight:750}.aw-room-form button[type=submit]{background:#efff71}
 .aw-room-inline,.aw-room-add form{padding:.6rem;background:#f8f5fb;border-radius:.45rem;margin:.25rem 0 .45rem}.aw-room-inline p{margin:0 0 .35rem}
 .aw-promo-row{grid-template-columns:minmax(0,1fr) auto}.aw-promo-edit{padding:.35rem 0}.aw-promo-row button svg{display:block}.aw-pro-promo-list h2{margin:.25rem 0;font-size:1.04rem}
-.aw-promo-dialog{width:min(28rem,calc(100% - 1.5rem));border:1px solid #e6deee;border-radius:.65rem;background:#fff;color:#18141e;padding:clamp(.65rem,3vw,1.15rem);box-shadow:0 12px 40px #0005}.aw-promo-dialog::backdrop{background:#0007}.aw-promo-dialog h3{margin:0 0 .45rem}.aw-promo-dialog p{color:#514663;margin:.25rem 0 .55rem}.aw-promo-dialog label{display:grid;gap:.22rem;font-size:.83rem;font-weight:720}.aw-promo-dialog form>div{display:flex;flex-wrap:wrap;justify-content:end;gap:.42rem;margin:.75rem 0 0}.aw-promo-dialog :is(select,button){min-height:44px;background:white;border:1px solid #d6cadf;border-radius:.38rem;padding:.3rem .6rem;color:#211832;font:inherit}.aw-promo-dialog .aw-promo-danger{background:#a51e2e;border-color:#a51e2e;color:white;font-weight:800}
+ .aw-promo-dialog{position:fixed;top:50%;left:50%;right:auto;bottom:auto;margin:0;transform:translate(-50%,-50%);max-height:calc(100dvh - 1.5rem);overflow:auto;width:min(28rem,calc(100% - 1.5rem));border:1px solid #e6deee;border-radius:.65rem;background:#fff;color:#18141e;padding:clamp(.65rem,3vw,1.15rem);box-shadow:0 12px 40px #0005}.aw-promo-dialog::backdrop{background:#0007}.aw-promo-dialog h3{margin:0 0 .45rem}.aw-promo-dialog p{color:#514663;margin:.25rem 0 .55rem}.aw-promo-dialog label{display:grid;gap:.22rem;font-size:.83rem;font-weight:720} .aw-promo-dialog fieldset{margin:.65rem 0 0;padding:.3rem .6rem;border:1px solid #e6deee;border-radius:.35rem}.aw-promo-dialog legend{font-size:.82rem;font-weight:800}.aw-promo-dialog label.aw-promo-radio{display:flex;align-items:center;gap:.45rem;min-height:44px}.aw-promo-dialog .aw-promo-radio input{accent-color:#62448e}.aw-promo-dialog form>div{display:flex;flex-wrap:wrap;justify-content:end;gap:.42rem;margin:.75rem 0 0}.aw-promo-dialog :is(select,button){min-height:44px;background:white;border:1px solid #d6cadf;border-radius:.38rem;padding:.3rem .6rem;color:#211832;font:inherit}.aw-promo-dialog .aw-promo-danger{background:#a51e2e;border-color:#a51e2e;color:white;font-weight:800}
 .aw-room-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:500px){.aw-room-row{grid-template-columns:1fr 1fr}.aw-room-actions{grid-column:1/-1}.aw-promo-row .aw-room-actions{grid-column:2}.aw-room-row>span{text-align:right}}
 `;
