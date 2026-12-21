@@ -223,8 +223,8 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   </section>;
  }
  if(view==='promotions')return <div className="aw-pro-sections">{tabs}
-   <section className="aw-pro-section"><h2>Ajouter une promotion</h2>
-   <form onSubmit={add} style={{display:'grid',gap:9,maxWidth:560}}><input type="hidden" name="kind" value="promo"/><label style={label}>Libellé<input name="name" required maxLength={100} style={control}/></label><button type="submit" style={fieldControl}>Ajouter la promotion</button></form></section>
+   <section className="aw-pro-compact-add"><h2>Ajouter une promotion</h2>
+   <form onSubmit={add} className="aw-room-form aw-promo-edit"><input type="hidden" name="kind" value="promo"/><label>Libellé<input name="name" required maxLength={100} placeholder="Ex. Première année"/></label><button type="submit">Ajouter la promotion</button></form></section>
    <p role="status">{message}</p>
   {(unlinkedGroups.length>0||unlinkedCourses.length>0)&&<section className="aw-pro-section"><h2>À réaffecter</h2><p>{unlinkedGroups.length} groupe(s) et {unlinkedCourses.length} matière(s) sans promotion.</p>
    <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{unlinkedGroups.length>0&&<button type="button" style={fieldControl} onClick={()=>navigate('groupes')}>Corriger les groupes</button>}{unlinkedCourses.length>0&&<button type="button" style={fieldControl} onClick={()=>navigate('cours')}>Corriger les matières</button>}</div>
@@ -269,7 +269,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     {catalog.promos.map(name=><button type="button" key={name} aria-pressed={promotionFilter===name} onClick={()=>{setPromotionFilter(name);setScheduleGroupId(null);}}><strong>{name}</strong><small>{catalog.studyGroups.filter(group=>group.promotion===name).length} groupe(s) · {pupilsFor(name)} élève(s)</small></button>)}
    </div>
   </section>
-  <section className="aw-pro-section"><h2>Ajouter un groupe</h2>
+  <section className="aw-pro-compact-add"><h2>Ajouter un groupe</h2>
    {!addingGroup&&<form className="aw-room-form aw-promo-edit" onSubmit={event=>{
     event.preventDefault();
     if(!valueIsText(newGroupName)){setMessage('Indique le libellé du groupe.');return;}
@@ -492,7 +492,7 @@ const roomStyles=`
 .aw-room-inline,.aw-room-add form{padding:.6rem;background:#f8f5fb;border-radius:.45rem;margin:.25rem 0 .45rem}.aw-room-inline p{margin:0 0 .35rem}
 .aw-promo-counts{display:block;color:#544962;font-size:.81rem;margin-top:.17rem}.aw-promo-row{grid-template-columns:minmax(0,1fr) auto}.aw-promo-edit{padding:.35rem 0}.aw-promo-row button svg{display:block}.aw-pro-promo-list h2{margin:.25rem 0;font-size:1.04rem}
  .aw-promo-dialog{position:fixed;top:50%;left:50%;right:auto;bottom:auto;margin:0;transform:translate(-50%,-50%);max-height:calc(100dvh - 1.5rem);overflow:auto;width:min(28rem,calc(100% - 1.5rem));border:1px solid #e6deee;border-radius:.65rem;background:#fff;color:#18141e;padding:clamp(.65rem,3vw,1.15rem);box-shadow:0 12px 40px #0005}.aw-promo-dialog::backdrop{background:#0007}.aw-promo-dialog h3{margin:0 0 .45rem}.aw-promo-dialog p{color:#514663;margin:.25rem 0 .55rem}.aw-promo-dialog label{display:grid;gap:.22rem;font-size:.83rem;font-weight:720} .aw-promo-dialog fieldset{margin:.65rem 0 0;padding:.3rem .6rem;border:1px solid #e6deee;border-radius:.35rem}.aw-promo-dialog legend{font-size:.82rem;font-weight:800}.aw-promo-dialog label.aw-promo-radio{display:flex;align-items:center;gap:.45rem;min-height:44px}.aw-promo-dialog .aw-promo-radio input{accent-color:#62448e}.aw-promo-dialog form>div{display:flex;flex-wrap:wrap;justify-content:end;gap:.42rem;margin:.75rem 0 0}.aw-promo-dialog :is(select,button){min-height:44px;background:white;border:1px solid #d6cadf;border-radius:.38rem;padding:.3rem .6rem;color:#211832;font:inherit}.aw-promo-dialog .aw-promo-danger{background:#a51e2e;border-color:#a51e2e;color:white;font-weight:800}
-.aw-pro-group-overview h2{margin:.25rem 0 .45rem;font-size:1.04rem}.aw-pro-group-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.5rem}.aw-pro-group-cards button{min-height:54px;text-align:left;background:#f3eef8;color:#251834;border:1px solid #e1d7ec;border-radius:.38rem;padding:.38rem .55rem;font:inherit;font-weight:770;cursor:pointer}.aw-pro-group-cards button[aria-pressed=true]{background:#efff71;border-color:#514730}.aw-pro-group-cards small{display:block;color:#544962;font-size:.78rem;margin-top:.17rem}.aw-pro-group-hours{scroll-margin:1rem}
+.aw-pro-compact-add{background:none;border:0;padding:0;box-shadow:none}.aw-pro-compact-add h2{margin:.25rem 0;font-size:1.04rem}.aw-pro-compact-add .aw-promo-edit{margin:0}.aw-pro-group-overview h2{margin:.25rem 0 .45rem;font-size:1.04rem}.aw-pro-group-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.5rem}.aw-pro-group-cards button{min-height:54px;text-align:left;background:#f3eef8;color:#251834;border:1px solid #e1d7ec;border-radius:.38rem;padding:.38rem .55rem;font:inherit;font-weight:770;cursor:pointer}.aw-pro-group-cards button[aria-pressed=true]{background:#efff71;border-color:#514730}.aw-pro-group-cards small{display:block;color:#544962;font-size:.78rem;margin-top:.17rem}.aw-pro-group-hours{scroll-margin:1rem}
 .aw-room-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:500px){.aw-room-row{grid-template-columns:1fr 1fr}.aw-room-actions{grid-column:1/-1}.aw-promo-row .aw-room-actions{grid-column:2}.aw-room-row>span{text-align:right}}
 `;
