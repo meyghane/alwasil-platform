@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import styles from './space.module.css';
 import EventCard from '@/components/home/EventCard';
-import HomeNearbyMap, { type MapPin } from '@/components/home/HomeNearbyMap';
+import HomeNearbyMap, { type MapPin } from './HomeNearbyMap';
 
 type Item = { id: string; type: string; group: string; title: string; place: string; detail: string };
 const sample: Item[] = [
@@ -63,7 +63,7 @@ export default function SpacePreview() {
     return <div key={item.id} style={{ position:'relative', minWidth:0 }}>
       <EventCard title={item.title} date={item.detail} location={item.place} organizer="Organisateur fictif"
         tag={item.type === 'events' ? 'Événement fictif' : item.group + ' · exemple'}
-        category={item.type === 'pilgrimage' ? 'famille' : item.type === 'aid' || item.type === 'funds' ? 'maraude' : item.id === 'event-c' ? 'cours' : 'conference'} href={null} />
+        category={item.type === 'pilgrimage' ? 'famille' : item.type === 'aid' || item.type === 'funds' ? 'maraude' : item.id === 'event-c' ? 'cours' : 'conference'} href={undefined} />
       <button className={styles.heart} type="button" aria-label={(saved?'Retirer des favoris : ':'Ajouter aux favoris : ')+item.title}
         aria-pressed={saved} onClick={()=>toggle(item.id)}>{saved?'♥':'♡'}</button>
     </div>;

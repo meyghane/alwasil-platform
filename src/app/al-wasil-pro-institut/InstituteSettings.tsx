@@ -3,12 +3,12 @@ import { Fragment, useEffect, useState, type FormEvent } from 'react';
 
 export type WeeklySlot={day:number;start:number;end:number};
 export type DemoTeacher={id:string;name:string;blockedDay:number;blockedStart:number;blockedEnd:number;weekly?:WeeklySlot[]};
-export type StudyGroup={id:string;year:1|2|3;name:string;day:number;start:number;end:number;promotion?:string;room?:string;capacity?:number};
+export type StudyGroup={id:string;year:1|2|3|4|5;name:string;day:number;start:number;end:number;promotion?:string;room?:string;capacity?:number};
 export function effectiveGroupCapacity(group:StudyGroup, roomCapacity:number|undefined) {
  const limits=[group.capacity,roomCapacity].filter((n):n is number=>typeof n==='number'&&Number.isInteger(n)&&n>0);
  return limits.length?Math.min(...limits):null;
 }
-export const studyYears={1:'Première année',2:'Deuxième année',3:'Troisième année'} as const;
+export const studyYears={1:'Première année',2:'Deuxième année',3:'Troisième année',4:'Quatrième année',5:'Cinquième année'} as const;
 const initialGroups:StudyGroup[]=[
  {id:'y1-init',year:1,name:'Groupe initiation',day:6,start:540,end:660},
  {id:'y2-a',year:2,name:'Groupe A',day:6,start:600,end:720},
@@ -34,34 +34,37 @@ function parseWeekly(data:FormData){
  return slots;
 }
 const key='aw-pro-preview-catalog-v1';
+const persistentKey='aw-pro-public-institut-config-v1';
 type Catalog={teachers:DemoTeacher[];courses:DemoCourse[];promos:string[];rooms:string[];studyGroups:StudyGroup[];roomCapacities:Record<string,number>;promotionAliases:Record<string,string>};
 const initial:Catalog={teachers:demoTeachers,courses:demoCourses,promos:['2026-2027','Janvier 2027'],rooms:['A1','B2'],studyGroups:initialGroups.map((g,i)=>({...g,promotion:'2026-2027',room:i%2===0?'A1':'B2',capacity:g.year===2?20:undefined})),roomCapacities:{A1:25,B2:18},promotionAliases:{}};
 function valueIsText(v:unknown){return typeof v==='string'&&v.trim().length>0&&v.length<=120;}
 function read():Catalog{
  try {
-  const item=sessionStorage.getItem(key);if(!item)return initial;
+  let item:string|null=null;try{item=localStorage.getItem(persistentKey);}catch{} if(!item)item=sessionStorage.getItem(key);if(!item)return initial;
   const p=JSON.parse(item) as Catalog;
   const teachers=p?.teachers;
   const courses=p?.courses;
   if(!Array.isArray(teachers)||!Array.isArray(courses)||teachers.length>80||courses.length>100)return initial;
   if(!teachers.every(x=>x&&valueIsText(x.id)&&valueIsText(x.name)&&Number.isInteger(x.blockedDay)&&x.blockedDay>=-1&&x.blockedDay<=6&&Number.isInteger(x.blockedStart)&&Number.isInteger(x.blockedEnd)&&x.blockedStart>=0&&x.blockedEnd<=24&&x.blockedEnd>x.blockedStart&&(x.weekly===undefined||(Array.isArray(x.weekly)&&x.weekly.length<=7&&x.weekly.every(s=>s&&weekdays.includes(s.day)&&Number.isInteger(s.start)&&Number.isInteger(s.end)&&s.start>=0&&s.end<1440&&s.start<s.end)))))return initial;
-  if(!courses.every(x=>x&&valueIsText(x.id)&&valueIsText(x.name)&&valueIsText(x.promo)&&valueIsText(x.room)&&[1,2,3].includes(x.duration)&&Number.isInteger(x.pupils)&&x.pupils>=0&&(x.teacher===''||teachers.some(t=>t.id===x.teacher))))return initial;
+  if(!courses.every(x=>x&&valueIsText(x.id)&&valueIsText(x.name)&&valueIsText(x.promo)&&valueIsText(x.room)&&[1,2,3,4,5].includes(x.duration)&&Number.isInteger(x.pupils)&&x.pupils>=0&&(x.teacher===''||teachers.some(t=>t.id===x.teacher))))return initial;
   if(demoCourses.some(x=>!courses.some(y=>y.id===x.id)))return initial;
   const options=(values:unknown,fallback:string[],used:string[])=>[...new Set([...(Array.isArray(values)?values.filter(value=>valueIsText(value)).slice(0,100) as string[]:fallback),...used])];
   const groupData=Array.isArray(p.studyGroups)?p.studyGroups.slice(0,100):initial.studyGroups;
-  const studyGroups=groupData.filter(g=>g&&valueIsText(g.id)&&valueIsText(g.name)&&[1,2,3].includes(g.year)&&weekdays.includes(g.day)&&Number.isInteger(g.start)&&Number.isInteger(g.end)&&g.start>=0&&g.end<1440&&g.start<g.end);
+  const studyGroups=groupData.filter(g=>g&&valueIsText(g.id)&&valueIsText(g.name)&&[1,2,3,4,5].includes(g.year)&&weekdays.includes(g.day)&&Number.isInteger(g.start)&&Number.isInteger(g.end)&&g.start>=0&&g.end<1440&&g.start<g.end);
   const roomCapacities=Object.fromEntries(Object.entries(p.roomCapacities??initial.roomCapacities).filter(([,n])=>Number.isInteger(n)&&n>0&&n<=1000));
-  return {teachers,courses,promos:options(p.promos,initial.promos,courses.map(c=>c.promo)),rooms:options(p.rooms,initial.rooms,courses.map(c=>c.room)),studyGroups,roomCapacities,promotionAliases:Object.fromEntries(Object.entries(p.promotionAliases??{}).filter(([k,v])=>valueIsText(k)&&valueIsText(v)&&k!==v))};
+  const restored={teachers,courses,promos:options(p.promos,initial.promos,courses.map(c=>c.promo)),rooms:options(p.rooms,initial.rooms,courses.map(c=>c.room)),studyGroups,roomCapacities,promotionAliases:Object.fromEntries(Object.entries(p.promotionAliases??{}).filter(([k,v])=>valueIsText(k)&&valueIsText(v)&&k!==v))};
+  try{if(!localStorage.getItem(persistentKey))localStorage.setItem(persistentKey,JSON.stringify(restored));}catch{}
+  return restored;
  }catch{return initial;}
 }
 export function useDemoCatalog(){
  const [catalog,setCatalog]=useState(initial);
  useEffect(()=>{
   const refresh=()=>setCatalog(read());
-  refresh(); window.addEventListener('aw-pro-demo-catalog',refresh);window.addEventListener('pageshow',refresh);
-  return ()=>{window.removeEventListener('aw-pro-demo-catalog',refresh);window.removeEventListener('pageshow',refresh);};
+  refresh(); window.addEventListener('aw-pro-demo-catalog',refresh);window.addEventListener('pageshow',refresh);window.addEventListener('storage',refresh);
+  return ()=>{window.removeEventListener('aw-pro-demo-catalog',refresh);window.removeEventListener('pageshow',refresh);window.removeEventListener('storage',refresh);};
  },[]);
- function save(next:Catalog){setCatalog(next);try{sessionStorage.setItem(key,JSON.stringify(next)); window.dispatchEvent(new Event('aw-pro-demo-catalog'));return true;}catch{return false;}}
+ function save(next:Catalog){setCatalog(next);let stored=false;try{localStorage.setItem(persistentKey,JSON.stringify(next));stored=true;}catch{}try{sessionStorage.setItem(key,JSON.stringify(next));stored=true;}catch{}if(stored)window.dispatchEvent(new Event('aw-pro-demo-catalog'));return stored;}
  return {catalog,save};
 }
 type SetupView='cours'|'professeurs'|'promotions'|'groupes'|'salles';
@@ -87,6 +90,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const [message,setMessage]=useState('');
  const [generation,setGeneration]=useState(0);
  const [showAddRoom,setShowAddRoom]=useState(false);
+ const [editingGroup,setEditingGroup]=useState<string|null>(null);
  const [promoAction,setPromoAction]=useState<{name:string;kind:'rename'|'remove'}|null>(null);
  const [roomAction,setRoomAction]=useState<{room:string;kind:'edit'|'remove'}|null>(null);
  const [teacherAction,setTeacherAction]=useState<{id:string;action:'assign'|'availability'}|null>(null);
@@ -94,7 +98,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   setTeacherAction(old=>old?.id===id&&old.action===action?null:{id,action});
  }
  const textButton={minHeight:36,border:0,background:'transparent',padding:'0 .2rem',color:'#503184',fontWeight:750,textDecoration:'underline',textUnderlineOffset:3,cursor:'pointer'};
- function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setPromoAction(null);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
+ function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setPromoAction(null);setEditingGroup(null);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
  const tabs=<nav className="aw-pro-config-tabs" aria-label="Configuration pédagogique" style={{display:'flex',flexWrap:'wrap',gap:6}}>
   {([['promotions','Promotions'],['groupes','Groupes'],['cours','Matières'],['professeurs','Professeurs'],['salles','Salles']] as const).map(([id,title])=><button type="button" key={id} aria-pressed={view===id} style={{...fieldControl,background:view===id?'#efff71':'white',fontWeight:800}} onClick={()=>navigate(id)}>{title}</button>)}
  </nav>;
@@ -110,19 +114,19 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
    if(list.length>=100){setMessage('Capacité de la démonstration atteinte.');return;}
    if(list.some(x=>x.toLocaleLowerCase('fr')===title.toLocaleLowerCase('fr'))){setMessage('Ce libellé existe déjà.');return;}
    const stored=save({...catalog,[field]:[...list,title]});
-   setMessage(stored?'Libellé ajouté. Il est disponible dans les formulaires de cours et élèves.':'Libellé ajouté ici. La sauvegarde dans l’onglet est indisponible.');
+   setMessage(stored?'Libellé ajouté. Il est disponible dans les formulaires de cours et élèves.':'Libellé ajouté ici. La sauvegarde dans ce navigateur est indisponible.');
   }else if(view==='professeurs'){
    if(catalog.teachers.length>=80){setMessage('Capacité de la démonstration atteinte.');return;}
    const weekly=parseWeekly(data);
    if(!weekly){setMessage('Indique une fin après le début de chaque plage cochée.');return;}
    const t:DemoTeacher={id:'teacher-'+crypto.randomUUID(),name:title,blockedDay:-1,blockedStart:0,blockedEnd:1,weekly:weekly.length?weekly:undefined};
-   const stored=save({...catalog,teachers:[...catalog.teachers,t]});setMessage(stored?'Professeur fictif ajouté. Associe un cours depuis sa ligne ci-dessous.':'Professeur ajouté ici. La sauvegarde dans l’onglet est indisponible.');
+   const stored=save({...catalog,teachers:[...catalog.teachers,t]});setMessage(stored?'Professeur fictif ajouté. Associe un cours depuis sa ligne ci-dessous.':'Professeur ajouté ici. La sauvegarde dans ce navigateur est indisponible.');
   }else{
    if(catalog.courses.length>=100){setMessage('Capacité de la démonstration atteinte.');return;}
    const teacher=input('teacher'),promo=input('promo'),room=input('room'),duration=Number(input('duration'));
-   if((teacher!==''&&!catalog.teachers.some(x=>x.id===teacher))||!catalog.promos.includes(promo)||!catalog.rooms.includes(room)||![1,2,3].includes(duration)){setMessage('Renseigne la promotion, la classe et la durée.');return;}
+   if((teacher!==''&&!catalog.teachers.some(x=>x.id===teacher))||!catalog.promos.includes(promo)||!catalog.rooms.includes(room)||![1,2,3,4,5].includes(duration)){setMessage('Renseigne la promotion, la classe et la durée.');return;}
    const c={id:'course-'+crypto.randomUUID(),name:title,teacher,promo,room,duration,pupils:0};
-   const stored=save({...catalog,courses:[...catalog.courses,c]});setMessage(stored?'Cours fictif ajouté. Tu peux maintenant le sélectionner dans le planning.':'Cours ajouté ici. La sauvegarde dans l’onglet est indisponible.');
+   const stored=save({...catalog,courses:[...catalog.courses,c]});setMessage(stored?'Cours fictif ajouté. Tu peux maintenant le sélectionner dans le planning.':'Cours ajouté ici. La sauvegarde dans ce navigateur est indisponible.');
   }
   e.currentTarget.reset();setGeneration(generation+1);
  }
@@ -150,7 +154,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
       const ok=save({...catalog,promos:catalog.promos.map(p=>p===name?nextName:p),
        courses:catalog.courses.map(course=>course.promo===name?{...course,promo:nextName}:course),
        studyGroups:catalog.studyGroups.map(group=>group.promotion===name?{...group,promotion:nextName}:group),promotionAliases});
-      setPromoAction(null);setMessage(ok?'Promotion renommée : '+nextName+'.':'Promotion renommée ici, sans sauvegarde dans l’onglet.');
+      setPromoAction(null);setMessage(ok?'Promotion renommée : '+nextName+'.':'Promotion renommée ici, sans sauvegarde dans ce navigateur.');
      }}>
       <input name="name" aria-label={'Nouveau nom de '+name} autoFocus defaultValue={name} required maxLength={100} onFocus={e=>e.currentTarget.select()} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();setPromoAction(null);}}}/>
       <button type="submit">Valider</button><button type="button" onClick={()=>setPromoAction(null)}>Annuler</button>
@@ -170,7 +174,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
        {linked>0?<p>Réaffecte d’abord les classes et cours liés : aucun ne sera supprimé automatiquement.</p>:<>
         <button type="button" onClick={()=>{if(catalog.courses.some(course=>course.promo===name)||catalog.studyGroups.some(group=>group.promotion===name))return;
          const ok=save({...catalog,promos:catalog.promos.filter(p=>p!==name)});
-         setPromoAction(null);setMessage(ok?'Promotion supprimée.':'Promotion retirée ici, sans sauvegarde dans l’onglet.');
+         setPromoAction(null);setMessage(ok?'Promotion supprimée.':'Promotion retirée ici, sans sauvegarde dans ce navigateur.');
         }}>Confirmer la suppression</button>
        </>}
        <button type="button" onClick={()=>setPromoAction(null)}>{linked>0?'Fermer':'Annuler'}</button>
@@ -185,38 +189,48 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
    <form onSubmit={add} style={{display:'grid',gap:9,maxWidth:560}}><input type="hidden" name="kind" value="promo"/><label style={label}>Libellé<input name="name" required maxLength={100} style={control}/></label><button type="submit" style={fieldControl}>Ajouter la promotion</button></form></section>
    <p role="status">{message}</p>{promoteList()}
  </div>;
- if(view==='groupes')return <div className="aw-pro-sections">{tabs}
-  <section className="aw-pro-section"><h2>Groupes par promotion et année</h2>
-   <p>Les groupes ci-dessous sont proposés uniquement pour leur année.</p>
-   <div>{([1,2,3] as const).map(year=><section key={year}><h3>{studyYears[year]}</h3><ul>{catalog.studyGroups.filter(g=>g.year===year).map(group=><li key={group.id}>{studyGroupLabel(group)} · {group.promotion ?? 'Toutes promotions'} · {group.room ?? 'Salle à définir'} · {effectiveGroupCapacity(group, group.room ? catalog.roomCapacities[group.room] : undefined) ?? 'Capacité à définir'} places</li>)}</ul></section>)}</div>
-   <details><summary>Ajouter un groupe et son créneau</summary>
-   <form style={{display:'grid',gap:9,maxWidth:560}} onSubmit={e=>{
+ function groupForm(existing?:StudyGroup){
+  return    <form key={existing?.id??'new'} style={{display:'grid',gap:9,maxWidth:560}} onSubmit={e=>{
     e.preventDefault();const form=e.currentTarget, data=new FormData(form);
     const name=String(data.get('groupName')??'').trim();
     const year=Number(data.get('year')) as StudyGroup['year'], day=Number(data.get('day'));
     const start=timeValue(data.get('start')),end=timeValue(data.get('end'));
     const promotion=String(data.get('promotion')??''),room=String(data.get('room')??'');const rawCap=String(data.get('capacity')??'');const capacity=rawCap?Number(rawCap):undefined;
-    if(!valueIsText(name)||![1,2,3].includes(year)||!weekdays.includes(day)||!Number.isFinite(start)||!Number.isFinite(end)||start>=end){setMessage('Vérifie le nom, l’année et le créneau du groupe.');return;}
+    if(!valueIsText(name)||![1,2,3,4,5].includes(year)||!weekdays.includes(day)||!Number.isFinite(start)||!Number.isFinite(end)||start>=end){setMessage('Vérifie le nom, l’année et le créneau du groupe.');return;}
     if(!catalog.promos.includes(promotion)||!catalog.rooms.includes(room)||(capacity!==undefined&&(!Number.isInteger(capacity)||capacity<1||capacity>1000))){setMessage('Vérifie la promotion, la salle et le maximum du groupe.');return;}
-    if(catalog.studyGroups.some(g=>g.room===room&&g.day===day&&start<g.end&&g.start<end)){setMessage('Cette salle est déjà affectée à un groupe pendant ce créneau. Choisis une autre salle ou un autre horaire.');return;}
-    if(catalog.studyGroups.length>=100||catalog.studyGroups.some(g=>g.promotion===promotion&&g.year===year&&g.name.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){setMessage('Ce groupe existe déjà dans cette année, ou la démo est pleine.');return;}
-    const stored=save({...catalog,studyGroups:[...catalog.studyGroups,{id:'group-'+crypto.randomUUID(),year,name,day,start,end,promotion,room,capacity}]});
-    setMessage(stored?'Groupe ajouté aux inscriptions de cette année.':'Groupe ajouté ici, sans sauvegarde dans l’onglet.');
-    form.reset();
+    if(catalog.studyGroups.some(g=>g.id!==existing?.id&&g.room===room&&g.day===day&&start<g.end&&g.start<end)){setMessage('Cette salle est déjà affectée à un groupe pendant ce créneau. Choisis une autre salle ou un autre horaire.');return;}
+    if((!existing&&catalog.studyGroups.length>=100)||catalog.studyGroups.some(g=>g.id!==existing?.id&&g.promotion===promotion&&g.year===year&&g.name.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){setMessage('Ce groupe existe déjà dans cette année, ou la démo est pleine.');return;}
+    const next={id:existing?.id??'group-'+crypto.randomUUID(),year,name,day,start,end,promotion,room,capacity};
+    const stored=save({...catalog,studyGroups:existing?catalog.studyGroups.map(group=>group.id===existing.id?next:group):[...catalog.studyGroups,next]});
+    setMessage(stored?(existing?'Groupe mis à jour.':'Groupe ajouté aux inscriptions de cette année.'):'Groupe modifié ici, sans sauvegarde dans ce navigateur.');
+    if(existing)setEditingGroup(null);else form.reset();
    }}>
-    <label style={label}>Nom du groupe<input name="groupName" maxLength={100} required style={control}/></label>
-    <label style={label}>Année<select name="year" style={control}><option value="1">Première année</option><option value="2">Deuxième année</option><option value="3">Troisième année</option></select></label>
-    <label style={label}>Promotion<select name="promotion" required style={control}>{catalog.promos.map(p=><option key={p}>{p}</option>)}</select></label>
-    <label style={label}>Salle<select name="room" required style={control}><option value="">Choisir</option>{catalog.rooms.map(r=><option key={r} value={r}>{r} · {catalog.roomCapacities[r]?catalog.roomCapacities[r]+' places':'capacité à définir'}</option>)}</select></label>
-    <label style={label}>Maximum du groupe <input name="capacity" type="number" min="1" max="1000" step="1" placeholder="Par défaut : capacité de la salle" style={control}/></label>
-    <label style={label}>Jour<select name="day" defaultValue="6" style={control}>{weekdays.map(day=><option key={day} value={day}>{days[day]}</option>)}</select></label>
-    <label style={label}>Début<input name="start" type="time" required style={control}/></label>
-    <label style={label}>Fin<input name="end" type="time" required style={control}/></label>
-    <button type="submit" style={fieldControl}>Enregistrer le groupe</button>
-   </form></details>
-  </section>
-
- <p role="status">{message}</p></div>;
+    <label style={label}>Nom du groupe<input name="groupName" defaultValue={existing?.name??''} maxLength={100} required style={control}/></label>
+    <label style={label}>Année<select name="year" defaultValue={existing?.year??1} style={control}>{([1,2,3,4,5] as const).map(y=><option key={y} value={y}>{studyYears[y]}</option>)}</select></label>
+    <label style={label}>Promotion<select name="promotion" defaultValue={existing?.promotion??catalog.promos[0]??''} required style={control}>{catalog.promos.map(p=><option key={p}>{p}</option>)}</select></label>
+    <label style={label}>Salle<select name="room" defaultValue={existing?.room??''} required style={control}><option value="">Choisir</option>{catalog.rooms.map(r=><option key={r} value={r}>{r} · {catalog.roomCapacities[r]?catalog.roomCapacities[r]+' places':'capacité à définir'}</option>)}</select></label>
+    <label style={label}>Maximum du groupe <input name="capacity" defaultValue={existing?.capacity??''} type="number" min="1" max="1000" step="1" placeholder="Par défaut : capacité de la salle" style={control}/></label>
+    <label style={label}>Jour<select name="day" defaultValue={existing?.day??6} style={control}>{weekdays.map(day=><option key={day} value={day}>{days[day]}</option>)}</select></label>
+    <label style={label}>Début<input name="start" defaultValue={existing?clock(existing.start):''} type="time" required style={control}/></label>
+    <label style={label}>Fin<input name="end" defaultValue={existing?clock(existing.end):''} type="time" required style={control}/></label>
+    <button type="submit" style={fieldControl}>{existing?'Enregistrer les modifications':'Ajouter le groupe'}</button>{existing&&<button type="button" onClick={()=>setEditingGroup(null)} style={fieldControl}>Annuler</button>}
+   </form>;
+ }
+ if(view==='groupes')return <div className="aw-pro-sections">{tabs}
+  <section className="aw-pro-section"><h2>Groupes par promotion et année</h2>
+   <details><summary>Ajouter un groupe et l’associer à une promotion</summary>{groupForm()}</details>
+   {([1,2,3,4,5] as const).map(year=>{
+    const groups=catalog.studyGroups.filter(group=>group.year===year);
+    return groups.length>0&&<section key={year}><h3>{studyYears[year]}</h3><ul style={{listStyle:'none',padding:0}}>
+     {groups.map(group=><li key={group.id} style={{borderTop:'1px solid #e6deee',padding:'.35rem 0'}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}><span><strong>{studyGroupLabel(group)}</strong> · {group.promotion??'Promotion à choisir'} · {group.room??'Salle à définir'}</span>
+      <button type="button" aria-expanded={editingGroup===group.id} aria-label={'Modifier '+group.name} onClick={()=>{setEditingGroup(editingGroup===group.id?null:group.id);setMessage('');}} style={fieldControl}>Modifier</button></div>
+      {editingGroup===group.id&&groupForm(group)}
+     </li>)}
+    </ul></section>;
+   })}
+  </section><p role="status">{message}</p>
+ </div>;
  if(view==='salles')return <div className="aw-pro-sections">{tabs}
   <section className="aw-pro-section"><h2>Salles et capacités</h2>
    <style>{roomStyles}</style>
@@ -227,7 +241,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
      if(!valueIsText(room)||!Number.isInteger(n)||n<1||n>1000){setMessage('Indique le nom et un nombre de places valide.');return;}
      if(catalog.rooms.some(r=>r.toLocaleLowerCase('fr')===room.toLocaleLowerCase('fr'))){setMessage('Cette salle existe déjà. Utilise Modifier dans sa ligne.');return;}
      if(catalog.rooms.length>=100){setMessage('Capacité de la démonstration atteinte.');return;}
-     const ok=save({...catalog,rooms:[...catalog.rooms,room],roomCapacities:{...catalog.roomCapacities,[room]:n}});setMessage(ok?'Salle '+room+' ajoutée.':'Salle ajoutée ici, sans sauvegarde dans l’onglet.');form.reset();setShowAddRoom(false);}}>
+     const ok=save({...catalog,rooms:[...catalog.rooms,room],roomCapacities:{...catalog.roomCapacities,[room]:n}});setMessage(ok?'Salle '+room+' ajoutée.':'Salle ajoutée ici, sans sauvegarde dans ce navigateur.');form.reset();setShowAddRoom(false);}}>
      <label>Nom <input name="room" maxLength={100} required /></label>
      <label>Places <input name="capacity" type="number" min="1" max="1000" step="1" required /></label>
      <button type="submit">Ajouter</button>
@@ -253,7 +267,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
        const roomCapacities=Object.fromEntries(Object.entries(catalog.roomCapacities).filter(([label])=>label!==room));
        const ok=save({...catalog,rooms:catalog.rooms.map(r=>r===room?name:r),roomCapacities:{...roomCapacities,[name]:n},
         studyGroups:catalog.studyGroups.map(g=>g.room===room?{...g,room:name}:g),courses:catalog.courses.map(c=>c.room===room?{...c,room:name}:c)});
-       setMessage(ok?'Salle '+name+' mise à jour : '+n+' places.':'Salle modifiée ici, sans sauvegarde dans l’onglet.');setRoomAction(null);
+       setMessage(ok?'Salle '+name+' mise à jour : '+n+' places.':'Salle modifiée ici, sans sauvegarde dans ce navigateur.');setRoomAction(null);
      }}>
        <label>Nom <input name="name" defaultValue={room} maxLength={100} required /></label>
        <label>Places <input name="capacity" type="number" min="1" max="1000" step="1" defaultValue={catalog.roomCapacities[room]??''} required /></label>
@@ -270,7 +284,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
           const roomCapacities=Object.fromEntries(Object.entries(catalog.roomCapacities).filter(([label])=>label!==room));
           const ok=save({...catalog,rooms:catalog.rooms.filter(r=>r!==room),roomCapacities,
            studyGroups:catalog.studyGroups.map(g=>g.room===room?{...g,room:target}:g),courses:catalog.courses.map(c=>c.room===room?{...c,room:target}:c)});
-          setRoomAction(null);setMessage(ok?'Rattachements déplacés vers '+target+' ; salle '+room+' supprimée.':'Modifications appliquées ici, sans sauvegarde dans l’onglet.');
+          setRoomAction(null);setMessage(ok?'Rattachements déplacés vers '+target+' ; salle '+room+' supprimée.':'Modifications appliquées ici, sans sauvegarde dans ce navigateur.');
          }}>
           <label>Salle de remplacement <select name="target" required><option value="">Choisir</option>{catalog.rooms.filter(r=>r!==room).map(r=><option key={r}>{r}</option>)}</select></label>
           <button type="submit">Réaffecter et supprimer</button>
@@ -281,7 +295,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
          if(catalog.studyGroups.some(g=>g.room===room)||catalog.courses.some(c=>c.room===room))return;
          const roomCapacities=Object.fromEntries(Object.entries(catalog.roomCapacities).filter(([label])=>label!==room));
          const ok=save({...catalog,rooms:catalog.rooms.filter(r=>r!==room),roomCapacities});
-         setRoomAction(null);setMessage(ok?'Salle '+room+' supprimée.':'Salle retirée ici, sans sauvegarde dans l’onglet.');
+         setRoomAction(null);setMessage(ok?'Salle '+room+' supprimée.':'Salle retirée ici, sans sauvegarde dans ce navigateur.');
         }}>Confirmer la suppression</button>
        </>}
        <button type="button" onClick={()=>setRoomAction(null)}>{used?'Fermer':'Annuler'}</button>
@@ -292,7 +306,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   </section>
  </div>;
  return <div className="aw-pro-sections">{tabs}
-  <section className="aw-pro-section"><h2>{view==='professeurs'?'Ajouter un professeur':'Ajouter un cours'}</h2><p>Utilise uniquement des exemples fictifs. Ils restent dans cet onglet et alimentent le planning de démonstration.</p>
+  <section className="aw-pro-section"><h2>{view==='professeurs'?'Ajouter un professeur':'Ajouter un cours'}</h2><p>Utilise uniquement des exemples fictifs. Ils restent dans ce navigateur et alimentent le planning de démonstration.</p>
    <form onSubmit={add} style={{display:'grid',gap:9,maxWidth:560}}>
     <label style={label}>{view==='professeurs'?'Nom ou prénom du professeur':'Intitulé du cours'}<input name="name" required maxLength={100} style={control}/></label>
     {view==='professeurs'?<>
@@ -323,7 +337,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
        if(!valueIsText(name)){setMessage('Indique un nom.');return;}
        if(catalog.teachers.some(x=>x.id!==t.id&&x.name.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){setMessage('Ce nom est déjà utilisé par un autre professeur de la démo.');return;}
        const stored=save({...catalog,teachers:catalog.teachers.map(x=>x.id===t.id?{...x,name}:x)});
-       setMessage(stored?'Nom modifié. Les cours et disponibilités sont conservés.':'Nom modifié ici, sans sauvegarde dans l’onglet.');
+       setMessage(stored?'Nom modifié. Les cours et disponibilités sont conservés.':'Nom modifié ici, sans sauvegarde dans ce navigateur.');
       }}>
        <label>Nouveau nom <input aria-label={'Nouveau nom du professeur '+t.name} name="teacherName" defaultValue={t.name} required maxLength={100} style={fieldControl}/></label>
        <button type="submit" style={fieldControl}>Enregistrer le nom</button>
@@ -332,7 +346,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
      {!catalog.courses.some(c=>c.teacher===t.id)&&<details><summary>Supprimer le professeur</summary>
       <p>Supprimer définitivement « {t.name} » de cette démo ?</p>
       <button type="button" style={fieldControl} onClick={()=>{if(catalog.courses.some(c=>c.teacher===t.id))return;const stored=save({...catalog,teachers:catalog.teachers.filter(x=>x.id!==t.id)});
-       setMessage(stored?'Professeur fictif supprimé.':'Professeur retiré ici, sans sauvegarde dans l’onglet.');}}>Confirmer la suppression</button>
+       setMessage(stored?'Professeur fictif supprimé.':'Professeur retiré ici, sans sauvegarde dans ce navigateur.');}}>Confirmer la suppression</button>
      </details>}
     </td></tr>
     {teacherAction?.id===t.id&&<tr><td colSpan={4} style={{padding:'.8rem',background:'#f7f1fb'}}>
@@ -350,7 +364,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
       </form>
      </>}
     </td></tr>}
-    </Fragment>)}</tbody></>:<><thead><tr><th scope="col">Cours</th><th scope="col">Professeur</th><th scope="col">Promo / classe</th><th scope="col">Durée</th><th scope="col">Planning</th></tr></thead><tbody>{catalog.courses.map(c=><tr key={c.id}><th scope="row">{c.name}</th><td>{catalog.teachers.find(t=>t.id===c.teacher)?.name??'Non attribué'}</td><td>{c.promo} / {c.room}</td><td>{c.duration} h</td><td><a href={'/al-wasil-pro-institut?rubrique=planning&cours='+encodeURIComponent(c.id)}>Planifier une séance</a></td></tr>)}</tbody></>}
+    </Fragment>)}</tbody></>:<><thead><tr><th scope="col">Cours</th><th scope="col">Professeur</th><th scope="col">Promo / classe</th><th scope="col">Durée</th><th scope="col">Planning</th></tr></thead><tbody>{catalog.courses.map(c=><tr key={c.id}><th scope="row">{c.name}</th><td>{catalog.teachers.find(t=>t.id===c.teacher)?.name??'Non attribué'}</td><td>{c.promo} / {c.room}</td><td>{c.duration} h</td><td><a href={'/pro/apercu?organisme=institut&rubrique=planning&cours='+encodeURIComponent(c.id)}>Planifier une séance</a></td></tr>)}</tbody></>}
    </table></div>
   </section>
  </div>;
