@@ -97,10 +97,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const [showAddRoom,setShowAddRoom]=useState(false);
  const [editingGroup,setEditingGroup]=useState<string|null>(null);
  const [scheduleGroupId,setScheduleGroupId]=useState<string|null>(null);
- const scheduleSection=useRef<HTMLElement>(null);
- useEffect(()=>{if(scheduleGroupId)scheduleSection.current?.scrollIntoView({block:'nearest'});},[scheduleGroupId]);
- const visibleGroups=catalog.studyGroups;
- const activeScheduleGroup=visibleGroups.find(group=>group.id===scheduleGroupId);
+
  const [removeGroupId,setRemoveGroupId]=useState<string|null>(null);
  const groupDialog=useRef<HTMLDialogElement>(null);
  const removalGroup=catalog.studyGroups.find(item=>item.id===removeGroupId);
@@ -273,12 +270,23 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     const count=groupPupils(group.id);
     return <li key={group.id} className="aw-room-item">
      <div className="aw-room-row aw-promo-row">
-      <div><strong>{group.name}</strong><small className="aw-promo-counts">{!ref&&<><strong style={{color:'#922735'}}>À réaffecter : promotion manquante</strong> · </>}{count} {count===1?'élève':'élèves'}{group.capacity?' · '+group.capacity+' élèves max.':' · Maximum non renseigné'}{group.scheduled===false?' · horaires à régler':''}</small></div>
+      <div><strong>{group.name}</strong><small className="aw-promo-counts">{!ref&&<><strong style={{color:'#922735'}}>À réaffecter : promotion manquante</strong> · </>}{count} {count===1?'élève':'élèves'}{group.capacity?' · '+group.capacity+' élèves max.':' · Maximum non renseigné'}</small></div>
       <div className="aw-room-actions">
-       <button type="button" title="Modifier" aria-label={'Modifier '+group.name} aria-expanded={editingGroup===group.id} onClick={()=>{setEditingGroup(editingGroup===group.id?null:group.id);setMessage('');}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 6 3 3m-12 9 1-4L17 4a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L10 17l-4 1Z"/></svg></button>
+       <button type="button" title="Modifier" aria-label={'Modifier '+group.name} aria-expanded={editingGroup===group.id} onClick={()=>{setEditingGroup(editingGroup===group.id?null:group.id);setScheduleGroupId(null);setMessage('');}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 6 3 3m-12 9 1-4L17 4a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L10 17l-4 1Z"/></svg></button>
        <button type="button" title="Supprimer" aria-label={'Supprimer '+group.name} onClick={()=>{setRemoveGroupId(group.id);setMessage('');}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m2 0-.8 13H7.8L7 7m3 4v5m4-5v5"/></svg></button>
       </div>
      </div>
+     <div className="aw-group-slot">
+      <small><strong>Horaires :</strong> {group.scheduled===false?'Pas encore définis':days[group.day]+' · '+clock(group.start)+' à '+clock(group.end)}{group.scheduled!==false&&group.room?' · '+group.room:''}</small>
+      <button type="button" aria-label={(group.scheduled===false?'Régler les horaires de ':'Modifier les horaires de ')+group.name} aria-expanded={scheduleGroupId===group.id} onClick={()=>{setScheduleGroupId(scheduleGroupId===group.id?null:group.id);setEditingGroup(null);setMessage('');}}>{group.scheduled===false?'Régler les horaires':'Modifier les horaires'}</button>
+     </div>
+     {scheduleGroupId===group.id&&<form key={group.id} className="aw-room-form aw-promo-edit" aria-label={'Horaires de '+group.name} onSubmit={event=>saveSchedule(event,group)}>
+     <label>Jour <select name="day" defaultValue={group.day}>{weekdays.map(day=><option key={day} value={day}>{days[day]}</option>)}</select></label>
+     <label>Début <input name="start" type="time" defaultValue={group.scheduled===false?'':clock(group.start)} required/></label>
+     <label>Fin <input name="end" type="time" defaultValue={group.scheduled===false?'':clock(group.end)} required/></label>
+     <label>Salle <select name="room" required defaultValue={group.room??''}><option value="">Choisir une salle</option>{catalog.rooms.map(room=><option key={room}>{room}</option>)}</select></label>
+     {message&&<p role="status">{message}</p>}<button type="submit">Enregistrer les horaires</button><button type="button" onClick={()=>{setScheduleGroupId(null);setMessage('');}}>Annuler</button>
+    </form>}
      {editingGroup===group.id&&groupForm(group)}
     </li>;
   });
@@ -324,21 +332,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     </form>
    </dialog>}
   </section>
- <section className="aw-pro-promo-list aw-pro-group-hours" ref={scheduleSection}><h2>Horaires des groupes</h2>
-   {!visibleGroups.length&&<p>Ajoute un groupe pour régler son créneau.</p>}
-   <ul className="aw-room-list" aria-label="Horaires des groupes">{visibleGroups.map(group=><li className="aw-room-item" key={group.id}>
-    <div className="aw-room-row aw-promo-row"><div><strong>{group.name}</strong><small className="aw-promo-counts">{studyGroupLabel(group)}{group.room?' · '+group.room:''}</small></div>
-     <div className="aw-room-actions"><button type="button" aria-expanded={scheduleGroupId===group.id} onClick={()=>setScheduleGroupId(scheduleGroupId===group.id?null:group.id)}>{group.scheduled===false?'Régler les horaires':'Modifier les horaires'}</button></div></div>
-    {activeScheduleGroup?.id===group.id&&<form key={group.id} className="aw-room-form aw-promo-edit" onSubmit={event=>saveSchedule(event,group)}>
-     <label>Jour <select name="day" defaultValue={group.day}>{weekdays.map(day=><option key={day} value={day}>{days[day]}</option>)}</select></label>
-     <label>Début <input name="start" type="time" defaultValue={group.scheduled===false?'':clock(group.start)} required/></label>
-     <label>Fin <input name="end" type="time" defaultValue={group.scheduled===false?'':clock(group.end)} required/></label>
-     <label>Salle <select name="room" required defaultValue={group.room??''}><option value="">Choisir une salle</option>{catalog.rooms.map(room=><option key={room}>{room}</option>)}</select></label>
-     <button type="submit">Enregistrer les horaires</button><button type="button" onClick={()=>setScheduleGroupId(null)}>Annuler</button>
-    </form>}
-   </li>)}</ul>
- </section>
- <p role="status">{message}</p></div>;
+ {!scheduleGroupId&&<p role="status">{message}</p>}</div>;
  if(view==='salles')return <div className="aw-pro-sections">{tabs}
   <section className="aw-pro-section"><h2>Salles et capacités</h2>
    <style>{roomStyles}</style>
@@ -496,7 +490,7 @@ const roomStyles=`
 .aw-room-inline,.aw-room-add form{padding:.6rem;background:#f8f5fb;border-radius:.45rem;margin:.25rem 0 .45rem}.aw-room-inline p{margin:0 0 .35rem}
 .aw-promo-counts{display:block;color:#544962;font-size:.81rem;margin-top:.17rem}.aw-promo-row{grid-template-columns:minmax(0,1fr) auto}.aw-promo-edit{padding:.35rem 0}.aw-promo-row button svg{display:block}.aw-pro-promo-list h2{margin:.25rem 0;font-size:1.04rem}
  .aw-promo-dialog{position:fixed;top:50%;left:50%;right:auto;bottom:auto;margin:0;transform:translate(-50%,-50%);max-height:calc(100dvh - 1.5rem);overflow:auto;width:min(28rem,calc(100% - 1.5rem));border:1px solid #e6deee;border-radius:.65rem;background:#fff;color:#18141e;padding:clamp(.65rem,3vw,1.15rem);box-shadow:0 12px 40px #0005}.aw-promo-dialog::backdrop{background:#0007}.aw-promo-dialog h3{margin:0 0 .45rem}.aw-promo-dialog p{color:#514663;margin:.25rem 0 .55rem}.aw-promo-dialog label{display:grid;gap:.22rem;font-size:.83rem;font-weight:720} .aw-promo-dialog fieldset{margin:.65rem 0 0;padding:.3rem .6rem;border:1px solid #e6deee;border-radius:.35rem}.aw-promo-dialog legend{font-size:.82rem;font-weight:800}.aw-promo-dialog label.aw-promo-radio{display:flex;align-items:center;gap:.45rem;min-height:44px}.aw-promo-dialog .aw-promo-radio input{accent-color:#62448e}.aw-promo-dialog form>div{display:flex;flex-wrap:wrap;justify-content:end;gap:.42rem;margin:.75rem 0 0}.aw-promo-dialog :is(select,button){min-height:44px;background:white;border:1px solid #d6cadf;border-radius:.38rem;padding:.3rem .6rem;color:#211832;font:inherit}.aw-promo-dialog .aw-promo-danger{background:#a51e2e;border-color:#a51e2e;color:white;font-weight:800}
-.aw-pro-compact-add{background:none;border:0;padding:0;box-shadow:none}.aw-pro-compact-add h2{margin:.25rem 0;font-size:1.04rem}.aw-pro-compact-add .aw-promo-edit{margin:0}.aw-pro-group-overview h2{margin:.25rem 0 .45rem;font-size:1.04rem}.aw-pro-group-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.8rem;align-items:start}.aw-pro-promotion-card{min-width:0;border:1px solid #e8e1ee;border-radius:.9rem;overflow:hidden;background:#fcfaf7}.aw-pro-promotion-card>header{display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.8rem .9rem;background:#1a1621;color:#fff}.aw-pro-promotion-card>header h3{margin:0;color:#fff;font-size:1.04rem;overflow-wrap:anywhere}.aw-pro-promotion-card>header span{background:#efff71;color:#221c2a;border-radius:1rem;padding:.2rem .55rem;font-size:.78rem;font-weight:750}.aw-pro-promotion-card>p,.aw-pro-promotion-card>.aw-room-list{margin:.5rem .85rem}.aw-pro-promotion-card .aw-room-item:first-child{border-top:0}.aw-pro-group-hours{scroll-margin:1rem}
+.aw-pro-compact-add{background:none;border:0;padding:0;box-shadow:none}.aw-pro-compact-add h2{margin:.25rem 0;font-size:1.04rem}.aw-pro-compact-add .aw-promo-edit{margin:0}.aw-pro-group-overview h2{margin:.25rem 0 .45rem;font-size:1.04rem}.aw-pro-group-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.8rem;align-items:start}.aw-pro-promotion-card{min-width:0;border:1px solid #e8e1ee;border-radius:.9rem;overflow:hidden;background:#fcfaf7}.aw-pro-promotion-card>header{display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.8rem .9rem;background:#1a1621;color:#fff}.aw-pro-promotion-card>header h3{margin:0;color:#fff;font-size:1.04rem;overflow-wrap:anywhere}.aw-pro-promotion-card>header span{background:#efff71;color:#221c2a;border-radius:1rem;padding:.2rem .55rem;font-size:.78rem;font-weight:750}.aw-pro-promotion-card>p,.aw-pro-promotion-card>.aw-room-list{margin:.5rem .85rem}.aw-pro-promotion-card .aw-room-item:first-child{border-top:0}.aw-group-slot{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;margin:0 0 .45rem}.aw-group-slot small{color:#544962}.aw-group-slot button{min-height:44px;background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;color:#503184;padding:.15rem .2rem}
 .aw-room-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:500px){.aw-room-row{grid-template-columns:1fr 1fr}.aw-room-actions{grid-column:1/-1}.aw-promo-row .aw-room-actions{grid-column:2}.aw-room-row>span{text-align:right}}
 `;
