@@ -421,7 +421,7 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
               <th scope="row">{student.first} {student.last}</th>
               <td><time dateTime={student.enrolledAt}>{formatDate(student.enrolledAt)}</time></td>
               <td>{seniority(student.enrolledAt)}</td>
-              <td>{student.studyYear ? <><strong>{studyYears[student.studyYear]}</strong><br />{student.studySlot ?? student.group}</> : student.group}</td>
+              <td>{student.studyGroupId?.startsWith('unassigned:')?<strong style={{color:'#922735'}}>À réaffecter : groupe manquant</strong>:student.studyYear ? <><strong>{studyYears[student.studyYear]}</strong><br />{student.studySlot ?? student.group}</> : student.group}</td>
               <td><ul aria-label="Cours inscrits">{student.courses.map(course => <li key={course}>{course}</li>)}</ul></td>
               <td>{student.promo}</td>
               <td>{balance(student) === 0 ? 'Réglé' : student.nextDue ? <time dateTime={student.nextDue}>{formatDate(student.nextDue)}</time> : 'Non renseignée'}</td>

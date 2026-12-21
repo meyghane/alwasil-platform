@@ -1,7 +1,7 @@
 'use client';
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 
-import { useRawInstituteRegister, resolveStudentPromotion } from './InstituteRegister';
+import { useRawInstituteRegister, resolveStudentPromotion, linkedStudyGroup, updateRegister } from './InstituteRegister';
 
 export type WeeklySlot={day:number;start:number;end:number};
 export type DemoTeacher={id:string;name:string;blockedDay:number;blockedStart:number;blockedEnd:number;weekly?:WeeklySlot[]};
@@ -97,6 +97,12 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const [showAddRoom,setShowAddRoom]=useState(false);
  const [editingGroup,setEditingGroup]=useState<string|null>(null);
  const [addingGroup,setAddingGroup]=useState(false);
+ const [newGroupName,setNewGroupName]=useState('');
+ const [removeGroupId,setRemoveGroupId]=useState<string|null>(null);
+ const groupDialog=useRef<HTMLDialogElement>(null);
+ const removalGroup=catalog.studyGroups.find(item=>item.id===removeGroupId);
+ useEffect(()=>{const dialog=groupDialog.current;if(!dialog)return;if(removalGroup&&!dialog.open)dialog.showModal();if(!removalGroup&&dialog.open)dialog.close();},[removalGroup]);
+ const groupPupils=(id:string)=>roster.filter(student=>linkedStudyGroup(student,catalog.studyGroups)?.id===id).length;
  const [promoAction,setPromoAction]=useState<{name:string;kind:'rename'|'remove'}|null>(null);
  const dialogRef=useRef<HTMLDialogElement>(null);
  const [deleteMode,setDeleteMode]=useState<'leave'|'move'>('leave');
@@ -114,7 +120,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   setTeacherAction(old=>old?.id===id&&old.action===action?null:{id,action});
  }
  const textButton={minHeight:36,border:0,background:'transparent',padding:'0 .2rem',color:'#503184',fontWeight:750,textDecoration:'underline',textUnderlineOffset:3,cursor:'pointer'};
- function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setPromoAction(null);setEditingGroup(null);setAddingGroup(false);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
+ function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setPromoAction(null);setEditingGroup(null);setAddingGroup(false);setNewGroupName('');setRemoveGroupId(null);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
  const tabs=<nav className="aw-pro-config-tabs" aria-label="Configuration pédagogique" style={{display:'flex',flexWrap:'wrap',gap:6}}>
   {([['promotions','Promotions'],['groupes','Groupes'],['cours','Matières'],['professeurs','Professeurs'],['salles','Salles']] as const).map(([id,title])=><button type="button" key={id} aria-pressed={view===id} style={{...fieldControl,background:view===id?'#efff71':'white',fontWeight:800}} onClick={()=>navigate(id)}>{title}</button>)}
  </nav>;
@@ -233,9 +239,9 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     const next={id:existing?.id??'group-'+crypto.randomUUID(),year,name,day,start,end,promotion,room,capacity};
     const stored=save({...catalog,studyGroups:existing?catalog.studyGroups.map(group=>group.id===existing.id?next:group):[...catalog.studyGroups,next]});
     setMessage(stored?(existing?'Groupe mis à jour.':'Groupe ajouté aux inscriptions de cette année.'):'Groupe modifié ici, sans sauvegarde dans ce navigateur.');
-    if(existing)setEditingGroup(null);else{form.reset();setAddingGroup(false);}
+    if(existing)setEditingGroup(null);else{form.reset();setAddingGroup(false);setNewGroupName('');}
    }}>
-    <label style={label}>Nom du groupe<input name="groupName" defaultValue={existing?.name??''} maxLength={100} required style={control}/></label>
+    <label style={label}>Nom du groupe<input name="groupName" defaultValue={existing?.name??newGroupName} maxLength={100} required style={control}/></label>
     <label style={label}>Année<select name="year" defaultValue={existing?.year??1} style={control}>{([1,2,3,4,5] as const).map(y=><option key={y} value={y}>{studyYears[y]}</option>)}</select></label>
     <label style={label}>Promotion<select name="promotion" defaultValue={existing?.promotion&&catalog.promos.includes(existing.promotion)?existing.promotion:''} required style={control}><option value="">Choisir une promotion</option>{catalog.promos.map(p=><option key={p}>{p}</option>)}</select></label>
     <label style={label}>Salle<select name="room" defaultValue={existing?.room??''} required style={control}><option value="">Choisir</option>{catalog.rooms.map(r=><option key={r} value={r}>{r} · {catalog.roomCapacities[r]?catalog.roomCapacities[r]+' places':'capacité à définir'}</option>)}</select></label>
@@ -247,21 +253,59 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
    </form>;
  }
  if(view==='groupes')return <div className="aw-pro-sections">{tabs}
-  <section className="aw-pro-section"><h2>Groupes par promotion et année</h2>
-   <button type="button" aria-expanded={addingGroup} onClick={()=>{setAddingGroup(value=>!value);setEditingGroup(null);setMessage('');}} style={{...fieldControl,background:addingGroup?'white':'#efff71',fontWeight:850}}>{addingGroup?'Fermer le formulaire':'Ajouter un groupe'}</button>
-   {addingGroup&&(catalog.promos.length===0||catalog.rooms.length===0)?<p>Crée d’abord {catalog.promos.length===0?'une promotion':''}{catalog.promos.length===0&&catalog.rooms.length===0?' et ':''}{catalog.rooms.length===0?'une salle':''}.</p>:addingGroup&&groupForm()}
-   {([1,2,3,4,5] as const).map(year=>{
-    const groups=catalog.studyGroups.filter(group=>group.year===year);
-    return groups.length>0&&<section key={year}><h3>{studyYears[year]}</h3><ul style={{listStyle:'none',padding:0}}>
-     {groups.map(group=><li key={group.id} style={{borderTop:'1px solid #e6deee',padding:'.35rem 0'}}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}><span><strong>{studyGroupLabel(group)}</strong> · {group.promotion&&catalog.promos.includes(group.promotion)?group.promotion:<strong style={{color:'#922735'}}>À réaffecter : promotion manquante</strong>} · {group.room??'Salle à définir'}</span>
-      <button type="button" aria-expanded={editingGroup===group.id} aria-label={'Modifier '+group.name} onClick={()=>{setEditingGroup(editingGroup===group.id?null:group.id);setMessage('');}} style={fieldControl}>Modifier</button></div>
-      {editingGroup===group.id&&groupForm(group)}
-     </li>)}
-    </ul></section>;
-   })}
-  </section><p role="status">{message}</p>
- </div>;
+  <section className="aw-pro-section"><h2>Ajouter un groupe</h2>
+   <style>{roomStyles}</style>
+   {!addingGroup&&<form className="aw-room-form aw-promo-edit" onSubmit={event=>{
+    event.preventDefault();
+    if(!valueIsText(newGroupName)){setMessage('Indique le libellé du groupe.');return;}
+    if(!catalog.promos.length||!catalog.rooms.length){setMessage('Ajoute une promotion et une salle avant de créer le groupe.');return;}
+    setEditingGroup(null);setAddingGroup(true);setMessage('');
+   }}>
+    <label>Libellé<input maxLength={100} required value={newGroupName} onChange={event=>setNewGroupName(event.target.value)} placeholder="Ex. Groupe A"/></label>
+    <button type="submit">Ajouter un groupe</button>
+   </form>}
+   {addingGroup&&<><p>Associe « {newGroupName} » à une promotion, une année et un créneau.</p>{groupForm()}<button type="button" style={fieldControl} onClick={()=>setAddingGroup(false)}>Annuler l’ajout</button></>}
+  </section>
+  <section className="aw-pro-promo-list"><h2>Groupes ({catalog.studyGroups.length})</h2>
+   {!catalog.studyGroups.length&&<p>Aucun groupe pour l’instant.</p>}
+   <ul className="aw-room-list" aria-label="Groupes de l’institut">{[...catalog.studyGroups].sort((a,b)=>a.year-b.year||a.name.localeCompare(b.name,'fr')).map(group=>{
+    const ref=group.promotion&&catalog.promos.includes(group.promotion);
+    const count=groupPupils(group.id);
+    return <li key={group.id} className="aw-room-item">
+     <div className="aw-room-row aw-promo-row">
+      <div><strong>{group.name}</strong><small className="aw-promo-counts">{studyYears[group.year]} · {ref?group.promotion:<strong style={{color:'#922735'}}>À réaffecter : promotion manquante</strong>} · {days[group.day]} {clock(group.start)} à {clock(group.end)} · {group.room??'Salle à définir'} · {count} {count===1?'élève':'élèves'}</small></div>
+      <div className="aw-room-actions">
+       <button type="button" title="Modifier" aria-label={'Modifier '+group.name} aria-expanded={editingGroup===group.id} onClick={()=>{setEditingGroup(editingGroup===group.id?null:group.id);setAddingGroup(false);setMessage('');}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 6 3 3m-12 9 1-4L17 4a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L10 17l-4 1Z"/></svg></button>
+       <button type="button" title="Supprimer" aria-label={'Supprimer '+group.name} onClick={()=>{setRemoveGroupId(group.id);setMessage('');}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m2 0-.8 13H7.8L7 7m3 4v5m4-5v5"/></svg></button>
+      </div>
+     </div>
+     {editingGroup===group.id&&groupForm(group)}
+    </li>;
+   })}</ul>
+   {removalGroup&&<dialog ref={groupDialog} className="aw-promo-dialog" aria-labelledby="aw-group-delete-title" onCancel={()=>setRemoveGroupId(null)} onClose={()=>{if(removalGroup)setRemoveGroupId(null);}}>
+    <h3 id="aw-group-delete-title">Supprimer « {removalGroup.name} » ?</h3>
+    <p>{groupPupils(removalGroup.id)} élève(s) dans ce groupe. Aucun dossier élève ne sera supprimé.</p>
+    <form onSubmit={event=>{
+     event.preventDefault();const choice=String(new FormData(event.currentTarget).get('target')??'');
+     const destination=catalog.studyGroups.find(item=>item.id===choice&&item.id!==removalGroup.id&&item.promotion&&catalog.promos.includes(item.promotion));
+     if(choice&&!destination){setMessage('Choisis un groupe de destination valide.');return;}
+     if(destination){const cap=effectiveGroupCapacity(destination,destination.room?catalog.roomCapacities[destination.room]:undefined);
+      if(cap!==null&&groupPupils(destination.id)+groupPupils(removalGroup.id)>cap){setMessage('Le groupe de destination ne dispose pas d’assez de places.');return;}
+     }
+     updateRegister(previous=>previous.map(student=>linkedStudyGroup(student,catalog.studyGroups)?.id===removalGroup.id
+      ? {...student,studyGroupId:destination?.id??('unassigned:'+(removalGroup.promotion??student.promo)),studyYear:destination?.year,studySlot:undefined,
+         group:destination?.name??'Groupe non attribué',promo:destination?.promotion??removalGroup.promotion??student.promo}
+      :student));
+     const ok=save({...catalog,studyGroups:catalog.studyGroups.filter(item=>item.id!==removalGroup.id)});
+     setRemoveGroupId(null);setEditingGroup(null);setMessage(ok?'Groupe supprimé. Les dossiers élèves sont conservés.':'Groupe supprimé ici, sans sauvegarde dans ce navigateur.');
+    }}>
+     {groupPupils(removalGroup.id)>0&&<label>Réaffecter les élèves à <select name="target"><option value="">Laisser sans groupe</option>{catalog.studyGroups.filter(item=>item.id!==removalGroup.id&&item.promotion&&catalog.promos.includes(item.promotion)).map(item=><option key={item.id} value={item.id}>{item.name} · {item.promotion}</option>)}</select></label>}
+     <p role="status">{message}</p>
+     <div><button type="button" onClick={()=>{setRemoveGroupId(null);setMessage('');}}>Annuler</button><button type="submit" className="aw-promo-danger">Supprimer le groupe</button></div>
+    </form>
+   </dialog>}
+  </section>
+ <p role="status">{message}</p></div>;
  if(view==='salles')return <div className="aw-pro-sections">{tabs}
   <section className="aw-pro-section"><h2>Salles et capacités</h2>
    <style>{roomStyles}</style>
