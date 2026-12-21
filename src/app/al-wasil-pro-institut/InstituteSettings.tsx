@@ -228,11 +228,22 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   </section>}
   {promoteList()}
  </div>;
+ function yearForPromotion(promotion:string,existing?:StudyGroup):StudyGroup['year']{
+  const label=promotion.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  const named:Record<string,StudyGroup['year']>={premiere:1,deuxieme:2,seconde:2,troisieme:3,quatrieme:4,cinquieme:5};
+  const match=label.match(/^(premiere|deuxieme|seconde|troisieme|quatrieme|cinquieme)(?:\s|$)/);
+  if(match)return named[match[1]];
+  const numeric=label.match(/^(?:annee\s+([1-5])|([1-5])(?:ere|eme|re|e)?\s+annee)$/);
+  if(numeric)return Number(numeric[1]??numeric[2]) as StudyGroup['year'];
+  if(existing?.promotion===promotion)return existing.year;
+  const years=new Set(catalog.studyGroups.filter(group=>group.promotion===promotion).map(group=>group.year));
+  return years.size===1?[...years][0]:existing?.year??1;
+ }
  function groupForm(existing?:StudyGroup){
   return <form key={existing?.id??'new'} className="aw-room-form aw-promo-edit" onSubmit={event=>{
    event.preventDefault();const form=event.currentTarget,data=new FormData(form);
    const name=String(data.get('groupName')??'').trim(),promotion=String(data.get('promotion')??'');
-   const year=Number(data.get('year')) as StudyGroup['year'],raw=String(data.get('capacity')??'');
+   const year=yearForPromotion(promotion,existing),raw=String(data.get('capacity')??'');
    const capacity=raw?Number(raw):undefined;
    if(!valueIsText(name)||![1,2,3,4,5].includes(year)||!catalog.promos.includes(promotion)||capacity!==undefined&&(!Number.isInteger(capacity)||capacity<1||capacity>1000)){setMessage('Vérifie le libellé, la promotion, l’année et le maximum d’élèves.');return;}
    if((!existing&&catalog.studyGroups.length>=100)||catalog.studyGroups.some(g=>g.id!==existing?.id&&g.promotion===promotion&&g.year===year&&g.name.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){setMessage('Ce groupe existe déjà dans cette promotion et cette année, ou la démo est pleine.');return;}
@@ -243,7 +254,6 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   }}>
    <label>Libellé<input name="groupName" defaultValue={existing?.name??''} placeholder="Ex. Groupe A" maxLength={100} required/></label>
    <label>Promotion<select name="promotion" defaultValue={existing?.promotion&&catalog.promos.includes(existing.promotion)?existing.promotion:''} required><option value="">Choisir une promotion</option>{catalog.promos.map(promo=><option key={promo}>{promo}</option>)}</select></label>
-   <label>Année<select name="year" defaultValue={existing?.year??1}>{([1,2,3,4,5] as const).map(y=><option key={y} value={y}>{studyYears[y]}</option>)}</select></label>
    <label>Maximum d’élèves<input name="capacity" defaultValue={existing?.capacity??''} type="number" min="1" max="1000" step="1" placeholder="Sans plafond propre"/></label>
    <button type="submit" disabled={!existing&&!catalog.promos.length}>{existing?'Enregistrer les modifications':'Ajouter le groupe'}</button>
    {existing&&<button type="button" onClick={()=>setEditingGroup(null)}>Annuler</button>}
