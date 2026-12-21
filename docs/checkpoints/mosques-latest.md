@@ -1,3 +1,6 @@
+# MOS-VILLEJUIF-20261221-1208
+Receipt docs/checkpoints/mosques-2026-12-21-1208.md, commit c84cf70b7360d59f92d4447bd68ebc55272582f4. Existing catalogue ID verified, HTTP 200 baseline lacks Mawaqit link. Update-only candidate transmitted to technical lane. Generic OSM coordinates differ from official address; do not assume identity. Sheet reconciliation pending, cursor 251. No new public release.
+
 # MOS-OLORON-20261220-2311
 Receipt docs/checkpoints/mosques-2026-12-20-2311.md, commit bdd2717dc442d31cd11a897f779d6d6dc1f82c6f. Existing ID confirmed by public canonical HTTP 200; official Mawaqit link absent in baseline. 11 Sheet cells readback passed. Update-only candidate transmitted to technical lane; next row 251. No new public release.
 
