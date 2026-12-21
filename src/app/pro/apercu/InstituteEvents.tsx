@@ -32,6 +32,20 @@ export default function InstituteEvents({summary=false}:{summary?:boolean}){
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const upcoming=sort(rows).filter(row=>row.date>=today);
  const shown=summary?upcoming.slice(0,3):upcoming;
+ if(summary)return <section className="aw-inst-event-showcase" aria-label="Événements à venir">
+  <style>{styles}</style>
+  <div className="aw-inst-event-showcase-head"><div><p>VIE DE L’INSTITUT</p><h2>Événements à venir</h2></div><Link href={eventsPath}>Planifier un événement <span aria-hidden="true">↗</span></Link></div>
+  {!shown.length?<p className="aw-inst-event-showcase-empty">Aucun événement à venir.</p>:<ul className="aw-inst-event-tiles">
+   {shown.map((row,index)=><li className={'aw-inst-event-tile aw-inst-event-tile-'+(index%3)} key={row.id}>
+    <div className="aw-inst-event-art" aria-hidden="true"><span>{String(new Date(row.date+'T00:00:00Z').getUTCDate()).padStart(2,'0')}</span><i /><b /></div>
+    <div className="aw-inst-event-shade"><time dateTime={row.date+'T'+row.time}>{dates.format(new Date(row.date+'T00:00:00Z'))} à {row.time.replace(':',' h ')}</time>
+      <h3>{row.title}</h3>
+      <div className="aw-inst-event-tile-metrics"><span><strong>{row.registered}</strong><small>{row.registered===1?'Inscrit':'Inscrits'}</small></span><span><strong>{available(row)}</strong><small>{available(row)===1?'Place restante':'Places restantes'}</small></span></div>
+      {available(row)===0&&<p className="aw-inst-event-full">Complet</p>}
+    </div>
+   </li>)}
+  </ul>}
+ </section>;
  function add(event:FormEvent<HTMLFormElement>) {
   event.preventDefault();const form=event.currentTarget,d=new FormData(form);
   const title=String(d.get('title')??'').trim(),date=String(d.get('date')??''),time=String(d.get('time')??'');
@@ -69,6 +83,22 @@ export default function InstituteEvents({summary=false}:{summary?:boolean}){
  </section>;
 }
 const styles=`
+.aw-inst-event-showcase{--event-yellow:#efff71;background:#141218;color:#fff;border-radius:.9rem;padding:clamp(.85rem,2.4vw,1.5rem);margin-bottom:1rem}
+.aw-inst-event-showcase-head{display:flex;justify-content:space-between;align-items:end;gap:.65rem;flex-wrap:wrap;margin-bottom:1rem}.aw-inst-event-showcase-head p{margin:0 0 .25rem;color:var(--event-yellow);font-size:.72rem;letter-spacing:.13em;font-weight:850}
+.aw-inst-event-showcase-head h2{color:#fff;font-size:clamp(1.65rem,4vw,2.65rem);letter-spacing:-.04em;margin:0;line-height:1.04}
+.aw-inst-event-showcase-head a{min-height:44px;display:inline-flex;align-items:center;gap:.4rem;background:var(--event-yellow);color:#17131c;text-decoration:none;padding:.35rem .65rem;border-radius:.38rem;font-weight:800;font-size:.84rem}
+.aw-inst-event-showcase-empty{color:#ece5f0;padding:.6rem 0}
+.aw-inst-event-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem}
+.aw-inst-event-tile{min-width:0;min-height:13rem;position:relative;display:grid;align-content:end;overflow:hidden;isolation:isolate;border-radius:.66rem;border:1px solid #6c5a79;background:#443051}
+.aw-inst-event-tile-1{background:#5b462f;border-color:#836a46}.aw-inst-event-tile-2{background:#234e44;border-color:#5a7a6c}
+.aw-inst-event-art{position:absolute;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 10% 12%,#ffffff50,transparent 58%)}
+.aw-inst-event-art span{position:absolute;right:.4rem;top:-.8rem;font-variant-numeric:tabular-nums;font-weight:900;font-size:clamp(4.5rem,10vw,8rem);letter-spacing:-.12em;color:#ffffff43}
+.aw-inst-event-art i,.aw-inst-event-art b{position:absolute;inset:1rem auto auto 1.15rem;width:7.8rem;height:9rem;border:1px solid #ffffff50;border-radius:4rem 4rem .8rem .8rem;transform:rotate(-18deg)}.aw-inst-event-art b{transform:translate(.75rem,.45rem) rotate(-18deg)}
+.aw-inst-event-shade{min-width:0;padding:2.4rem .76rem .78rem;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.72) 27%,rgba(0,0,0,.9) 100%);color:#fff}
+.aw-inst-event-shade time{display:block;color:#f1e9f4;font-size:.74rem;line-height:1.25}.aw-inst-event-shade h3{color:#fff;font-size:clamp(1.05rem,2vw,1.27rem);margin:.21rem 0 .68rem;line-height:1.12;overflow-wrap:anywhere}
+.aw-inst-event-tile-metrics{display:flex;flex-wrap:wrap;gap:.35rem}.aw-inst-event-tile-metrics span{display:inline-flex;align-items:baseline;gap:.28rem;background:rgba(0,0,0,.55);border:1px solid #ffffff68;padding:.28rem .4rem;border-radius:.3rem;color:#fff}
+.aw-inst-event-tile-metrics small{font-size:.69rem}.aw-inst-event-tile-metrics span:last-child strong{color:var(--event-yellow)}
+.aw-inst-event-full{font-size:.72rem;color:var(--event-yellow);margin:.3rem 0 0}
 .aw-inst-event{background:#fff;border:1px solid #e6deee;border-radius:.72rem;padding:clamp(.65rem,2vw,1.05rem);margin-bottom:.8rem}
 .aw-inst-event-head{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap}.aw-inst-event h2{margin:0;font-size:1.04rem}
 .aw-inst-event-head a{min-height:44px;display:inline-flex;align-items:center;color:#523386;font-weight:780}.aw-inst-event p{margin:.55rem 0;color:#50445c}
