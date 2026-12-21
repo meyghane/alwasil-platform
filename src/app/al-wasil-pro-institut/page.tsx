@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import InstitutePlanner from './InstitutePlanner';
+import InstituteGrades from './InstituteGrades';
+import InstituteAttendance from './InstituteAttendance';
 import InstituteOverview from './InstituteOverview';
 import InstituteEvents, { InstituteStripeSettings } from './InstituteEvents';
 import InstituteStudents from './InstituteStudents';
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 const groups = [
     { title:'Pilotage', links:[['vue','Vue d’ensemble'],['planning','Planning des cours']] },
     { title:'Pédagogie', links:[['configuration','Configuration pédagogique']] },
-    { title:'Dossiers élèves', links:[['eleves','Élèves et paiements'],['presences','Feuille de présence'],['inscriptions','Inscriptions']] },
+    { title:'Dossiers élèves', links:[['eleves','Élèves et paiements'],['suivi','Suivi individuel'],['presences','Feuille de présence'],['inscriptions','Inscriptions']] },
     { title:'Vie de l’institut', links:[['evenements','Événements']] },
     { title:'Administration', links:[['tresorerie','Trésorerie'],['parametres','Paramètres'],['equipe','Équipe']] },
 ] as const;
@@ -66,9 +68,10 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
         {tab==='parametres'&&<InstituteStripeSettings/>}
         {tab==='planning'&&<InstitutePlanner initialCourse={typeof params.cours==='string'?params.cours:undefined}/>}
         {tab==='eleves'&&<InstituteStudents/>}
+        {tab==='suivi'&&<InstituteGrades/>}
         {tab==='tresorerie'&&<InstituteTreasury/>}
         {tab==='configuration'&&<InstituteSettings view={legacy||'cours'}/>}
-        {tab==='presences'&&<section className="aw-pro-section"><h2>Appel par séance</h2><p>Optionnel. Dans l’aperçu, aucun appel n’est enregistré. Le registre élèves n’exige pas de statut de présence.</p><Link href={path('planning')}>Retour au planning</Link></section>}
+        {tab==='presences'&&<InstituteAttendance/>}
         {tab==='inscriptions'&&<InstituteStudents mode="enrollment"/>}
         {tab==='equipe'&&<section className="aw-pro-section"><h2>Rôles de l’institut</h2><p>Administrateur, enseignants et gestion des inscriptions. Les droits réels ne sont pas activés.</p></section>}
       </div>

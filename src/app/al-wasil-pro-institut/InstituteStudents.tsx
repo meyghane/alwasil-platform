@@ -73,9 +73,12 @@ function updateRegister(change: (previous: Student[]) => Student[]) {
 export function useInstituteRegister() {
   const records = useSyncExternalStore(subscribeRegister, getRegister, getServerRegister);
   const {catalog} = useDemoCatalog();
-  if (!Object.keys(catalog.promotionAliases).length) return records;
-  return records.map(student => Object.hasOwn(catalog.promotionAliases, student.promo)
-    ? { ...student, promo: catalog.promotionAliases[student.promo] } : student);
+  return records.map(student => {
+    const group=student.studyGroupId ? catalog.studyGroups.find(item=>item.id===student.studyGroupId) : undefined;
+    const promo=Object.hasOwn(catalog.promotionAliases,student.promo)?catalog.promotionAliases[student.promo]:student.promo;
+    return group?{...student,promo:group.promotion??promo,group:group.name,studyYear:group.year,studySlot:studyGroupLabel(group)}
+      :promo!==student.promo?{...student,promo}:student;
+  });
 }
 export function countStudyGroup(students: readonly Student[], group: StudyGroup, promotion?: string) {
   return students.filter(student => student.studyGroupId
@@ -344,8 +347,8 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
           <fieldset><legend>2. Année, groupe et créneau</legend>
             <div className="aw-inst-form-grid">
               <label>Année <select value={year} required onChange={event => {
-                const value=Number(event.target.value); setYear(value===1||value===2||value===3?value:'');setGroupId('');
-              }}><option value="">Choisir une année</option><option value="1">Première année</option><option value="2">Deuxième année</option><option value="3">Troisième année</option></select></label>
+                const value=Number(event.target.value); setYear(value===1||value===2||value===3||value===4||value===5?value:'');setGroupId('');
+              }}><option value="">Choisir une année</option><option value="1">Première année</option><option value="2">Deuxième année</option><option value="3">Troisième année</option><option value="4">Quatrième année</option><option value="5">Cinquième année</option></select></label>
               <label>Promotion <select name="promo" value={intakePromotion} required onChange={e=>{setIntakePromotion(e.target.value);setGroupId('');}}>
                 {!catalog.promos.includes(intakePromotion)&&<option value={intakePromotion}>Choisir la promotion</option>}
                 {catalog.promos.map(promo => <option key={promo}>{promo}</option>)}
@@ -380,7 +383,7 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
           <p className="aw-inst-form-message" role="status">{message}</p>
         </form>
       </details>
-      <p className="aw-inst-snapshot"><a href="/al-wasil-pro-institut?rubrique=eleves">Voir Élèves et paiements</a></p>
+      <p className="aw-inst-snapshot"><a href="/pro/apercu?organisme=institut&rubrique=eleves">Voir Élèves et paiements</a></p>
     </section>
   );
 
