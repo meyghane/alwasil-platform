@@ -1,5 +1,5 @@
 'use client';
-import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { useRawInstituteRegister, resolveStudentPromotion, linkedStudyGroup, updateRegister } from './InstituteRegister';
 
@@ -30,15 +30,6 @@ const weekdays=[1,2,3,4,5,6,0];
 const clock=(value:number)=>String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');
 export const studyGroupLabel=(group:StudyGroup)=>group.name+' · '+(group.scheduled===false?'Créneau à définir':days[group.day]+' '+clock(group.start)+' à '+clock(group.end));
 const timeValue=(value:FormDataEntryValue|null)=>typeof value==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)?Number(value.slice(0,2))*60+Number(value.slice(3)):NaN;
-function parseWeekly(data:FormData){
- const slots:WeeklySlot[]=[];
- for(const day of weekdays)if(data.has('available-'+day)){
-   const start=timeValue(data.get('start-'+day)),end=timeValue(data.get('end-'+day));
-   if(!Number.isFinite(start)||!Number.isFinite(end)||start>=end)return null;
-   slots.push({day,start,end});
- }
- return slots;
-}
 const key='aw-pro-preview-catalog-v1';
 const unassignedPromotion='Promotion non attribuée';
 const persistentKey='aw-pro-public-institut-config-v1';
@@ -76,28 +67,12 @@ export function useDemoCatalog(){
 }
 type SetupView='cours'|'professeurs'|'promotions'|'groupes'|'salles';
 const fieldControl={minHeight:40,border:'1px solid #dcd5e6',borderRadius:7,padding:'.35rem .55rem'};
-function AvailabilityFields({weekly=[]}:{weekly?:WeeklySlot[]}){
- const [chosen,setChosen]=useState<number[]>(weekly.map(x=>x.day));
- return <fieldset style={{border:'1px solid #e8e1ee',borderRadius:7,minWidth:0,padding:8}}>
-  <legend>Disponibilités hebdomadaires</legend>
-  <p>Coche les jours disponibles, puis précise les heures. Si tu ne coches rien, le planning indiquera « Non renseigné ».</p>
-  {weekdays.map(day=>{
-   const recorded=weekly.find(s=>s.day===day),enabled=chosen.includes(day);
-   return <div key={day} style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:6,marginBottom:6}}>
-    <label style={{minWidth:'8.5rem'}}><input type="checkbox" name={'available-'+day} checked={enabled} onChange={()=>setChosen(list=>list.includes(day)?list.filter(x=>x!==day):[...list,day])}/> {days[day]}</label>
-    {enabled&&<><label>De <input aria-label={days[day]+' début'} name={'start-'+day} type="time" required defaultValue={recorded?clock(recorded.start):'09:00'} style={fieldControl}/></label>
-    <label>à <input aria-label={days[day]+' fin'} name={'end-'+day} type="time" required defaultValue={recorded?clock(recorded.end):'16:30'} style={fieldControl}/></label></>}
-   </div>;
-  })}
- </fieldset>;
-}
 export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const {catalog,save}=useDemoCatalog();
  const roster=useRawInstituteRegister();
  const pupilsFor=(name:string)=>roster.filter(student=>resolveStudentPromotion(student,catalog.studyGroups,catalog.promotionAliases)===name).length;
  const [view,setView]=useState<SetupView>(initialView);
  const [message,setMessage]=useState('');
- const [generation,setGeneration]=useState(0);
  const [showAddRoom,setShowAddRoom]=useState(false);
  const [editingGroup,setEditingGroup]=useState<string|null>(null);
  const [scheduleGroupId,setScheduleGroupId]=useState<string|null>(null);
@@ -125,12 +100,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   if(!deletePromo&&dialog.open)dialog.close();
  },[deletePromo]);
  const [roomAction,setRoomAction]=useState<{room:string;kind:'edit'|'remove'}|null>(null);
- const [teacherAction,setTeacherAction]=useState<{id:string;action:'assign'|'availability'}|null>(null);
- function openTeacherAction(id:string,action:'assign'|'availability'){
-  setTeacherAction(old=>old?.id===id&&old.action===action?null:{id,action});
- }
- const textButton={minHeight:36,border:0,background:'transparent',padding:'0 .2rem',color:'#503184',fontWeight:750,textDecoration:'underline',textUnderlineOffset:3,cursor:'pointer'};
- function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setPromoAction(null);setEditingGroup(null);setScheduleGroupId(null);setPendingSchedule(null);setRemoveGroupId(null);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
+ function navigate(next:SetupView){setView(next);setRoomAction(null);setPromoAction(null);setEditingGroup(null);setScheduleGroupId(null);setPendingSchedule(null);setRemoveGroupId(null);setShowAddRoom(false);setMessage('');}
  const tabs=<nav className="aw-pro-config-tabs" aria-label="Configuration pédagogique" style={{display:'flex',flexWrap:'wrap',gap:6}}>
   {([['promotions','Promotions'],['groupes','Groupes'],['professeurs','Professeurs'],['salles','Salles'],['cours','Matières']] as const).map(([id,title])=><button type="button" key={id} aria-pressed={view===id} style={{...fieldControl,background:view===id?'#efff71':'white',fontWeight:800}} onClick={()=>navigate(id)}>{title}</button>)}
  </nav>;
@@ -149,10 +119,8 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
    setMessage(stored?'Libellé ajouté. Il est disponible dans les formulaires de cours et élèves.':'Libellé ajouté ici. La sauvegarde dans ce navigateur est indisponible.');
   }else if(view==='professeurs'){
    if(catalog.teachers.length>=80){setMessage('Capacité de la démonstration atteinte.');return;}
-   const weekly=parseWeekly(data);
-   if(!weekly){setMessage('Indique une fin après le début de chaque plage cochée.');return;}
-   const t:DemoTeacher={id:'teacher-'+crypto.randomUUID(),name:title,blockedDay:-1,blockedStart:0,blockedEnd:1,weekly:weekly.length?weekly:undefined};
-   const stored=save({...catalog,teachers:[...catalog.teachers,t]});setMessage(stored?'Professeur fictif ajouté. Associe un cours depuis sa ligne ci-dessous.':'Professeur ajouté ici. La sauvegarde dans ce navigateur est indisponible.');
+   const t:DemoTeacher={id:'teacher-'+crypto.randomUUID(),name:title,blockedDay:-1,blockedStart:0,blockedEnd:1};
+   const stored=save({...catalog,teachers:[...catalog.teachers,t]});setMessage(stored?'Professeur fictif ajouté. Tu peux l’associer à un cours dans « Matières ».':'Professeur ajouté ici. La sauvegarde dans ce navigateur est indisponible.');
   }else{
    if(catalog.courses.length>=100){setMessage('Capacité de la démonstration atteinte.');return;}
    const teacher=input('teacher'),promo=input('promo'),room=input('room'),duration=Number(input('duration'));
@@ -160,7 +128,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
    const c={id:'course-'+crypto.randomUUID(),name:title,teacher,promo,room,duration,pupils:0};
    const stored=save({...catalog,courses:[...catalog.courses,c]});setMessage(stored?'Cours fictif ajouté. Tu peux maintenant le sélectionner dans le planning.':'Cours ajouté ici. La sauvegarde dans ce navigateur est indisponible.');
   }
-  e.currentTarget.reset();setGeneration(generation+1);
+  e.currentTarget.reset();
  }
  const control={minHeight:44,border:'1px solid #dcd5e6',borderRadius:7,padding:'.45rem .65rem',width:'100%'};
  const label={display:'grid',gap:4,fontWeight:700};
@@ -436,9 +404,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   <section className="aw-pro-section"><h2>{view==='professeurs'?'Ajouter un professeur':'Ajouter un cours'}</h2><p>Utilise uniquement des exemples fictifs. Ils restent dans ce navigateur et alimentent le planning de démonstration.</p>
    <form onSubmit={add} style={{display:'grid',gap:9,maxWidth:560}}>
     <label style={label}>{view==='professeurs'?'Nom ou prénom du professeur':'Intitulé du cours'}<input name="name" required maxLength={100} style={control}/></label>
-    {view==='professeurs'?<>
-      <AvailabilityFields key={generation}/>
-    </>:<>
+    {view!=='professeurs'&&<>
       <label style={label}>Professeur<select name="teacher" defaultValue="" style={control}><option value="">Non attribué</option>{catalog.teachers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
       <label style={label}>Promotion<select name="promo" required style={control}><option value="">Choisir une promotion</option>{catalog.promos.map(x=><option key={x}>{x}</option>)}</select></label>
       <label style={label}>Classe<select name="room" required style={control}><option value="">Choisir une classe</option>{catalog.rooms.map(x=><option key={x}>{x}</option>)}</select></label>
@@ -448,23 +414,18 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     <p role="status">{message}</p>
    </form>
   </section>
-  <section className="aw-pro-section"><h2>{view==='professeurs'?'Professeurs et cours associés':'Cours configurés'}</h2>
+  <section className="aw-pro-section"><h2>{view==='professeurs'?'Professeurs enregistrés':'Cours configurés'}</h2>
    <div style={{overflowX:'auto'}}><table style={{width:'100%',minWidth:430,textAlign:'left',borderCollapse:'collapse'}}>
    {view==='professeurs'?<>
-   <thead><tr><th scope="col">Professeur</th><th scope="col">Cours associés</th><th scope="col">Disponibilités</th><th scope="col">Actions</th></tr></thead>
-   <tbody>{catalog.teachers.map(t=><Fragment key={t.id}><tr>
-    <th scope="row">{t.name}</th><td>{catalog.courses.filter(c=>c.teacher===t.id).map(c=>c.name).join(', ')||'Aucun'}</td>
-    <td>{t.weekly?.length?t.weekly.map(s=>days[s.day]+' '+clock(s.start)+' à '+clock(s.end)).join(', '):t.blockedDay<0?'Non renseignées':'Indisponibilité existante : '+days[t.blockedDay]+' de '+t.blockedStart+' h à '+t.blockedEnd+' h'}</td>
-    <td><div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
-     <button type="button" style={textButton} aria-expanded={teacherAction?.id===t.id&&teacherAction.action==='assign'} onClick={()=>openTeacherAction(t.id,'assign')}>Associer un cours existant</button>
-     <button type="button" style={textButton} aria-expanded={teacherAction?.id===t.id&&teacherAction.action==='availability'} onClick={()=>openTeacherAction(t.id,'availability')}>Modifier les disponibilités</button>
-    </div>
+   <thead><tr><th scope="col">Professeur</th><th scope="col">Actions</th></tr></thead>
+   <tbody>{catalog.teachers.map(t=><tr key={t.id}>
+    <th scope="row">{t.name}</th><td>
      <details><summary>Renommer le professeur</summary>
       <form onSubmit={e=>{e.preventDefault();const name=String(new FormData(e.currentTarget).get('teacherName')??'').trim();
        if(!valueIsText(name)){setMessage('Indique un nom.');return;}
        if(catalog.teachers.some(x=>x.id!==t.id&&x.name.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){setMessage('Ce nom est déjà utilisé par un autre professeur de la démo.');return;}
        const stored=save({...catalog,teachers:catalog.teachers.map(x=>x.id===t.id?{...x,name}:x)});
-       setMessage(stored?'Nom modifié. Les cours et disponibilités sont conservés.':'Nom modifié ici, sans sauvegarde dans ce navigateur.');
+       setMessage(stored?'Nom du professeur modifié.':'Nom modifié ici, sans sauvegarde dans ce navigateur.');
       }}>
        <label>Nouveau nom <input aria-label={'Nouveau nom du professeur '+t.name} name="teacherName" defaultValue={t.name} required maxLength={100} style={fieldControl}/></label>
        <button type="submit" style={fieldControl}>Enregistrer le nom</button>
@@ -475,23 +436,16 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
       <button type="button" style={fieldControl} onClick={()=>{if(catalog.courses.some(c=>c.teacher===t.id))return;const stored=save({...catalog,teachers:catalog.teachers.filter(x=>x.id!==t.id)});
        setMessage(stored?'Professeur fictif supprimé.':'Professeur retiré ici, sans sauvegarde dans ce navigateur.');}}>Confirmer la suppression</button>
      </details>}
-    </td></tr>
-    {teacherAction?.id===t.id&&<tr><td colSpan={4} style={{padding:'.8rem',background:'#f7f1fb'}}>
-     {teacherAction.action==='assign'?<><p>Associer un cours non attribué à {t.name}.</p>
-      <form onSubmit={e=>{e.preventDefault();const id=String(new FormData(e.currentTarget).get('course')??'');if(!catalog.courses.some(c=>c.id===id&&!c.teacher))return;
-       save({...catalog,courses:catalog.courses.map(c=>c.id===id?{...c,teacher:t.id}:c)});setMessage('Cours associé à '+t.name+'.');e.currentTarget.reset();}}>
-       <label>Cours non attribué <select name="course" required style={fieldControl}><option value="">Choisir</option>{catalog.courses.filter(c=>!c.teacher).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-       <button type="submit" style={fieldControl}>Associer</button>
-      </form>
-     </>:<><p>Disponibilités de {t.name}</p>
-      <form onSubmit={e=>{e.preventDefault();const weekly=parseWeekly(new FormData(e.currentTarget));if(!weekly){setMessage('Indique une fin après le début de chaque plage cochée.');return;}
-       save({...catalog,teachers:catalog.teachers.map(x=>x.id===t.id?{...x,blockedDay:-1,weekly:weekly.length?weekly:undefined}:x)});setMessage('Disponibilités de '+t.name+' mises à jour dans la démo.');}}>
-       <AvailabilityFields weekly={t.weekly}/>
-       <button type="submit" style={fieldControl}>Enregistrer les plages</button>
-      </form>
-     </>}
-    </td></tr>}
-    </Fragment>)}</tbody></>:<><thead><tr><th scope="col">Cours</th><th scope="col">Professeur</th><th scope="col">Promo / classe</th><th scope="col">Durée</th><th scope="col">Planning</th></tr></thead><tbody>{catalog.courses.map(c=><tr key={c.id}><th scope="row">{c.name}</th><td>{catalog.teachers.find(t=>t.id===c.teacher)?.name??'Non attribué'}</td><td>{catalog.promos.includes(c.promo)?c.promo:<><strong style={{color:'#922735'}}>À réaffecter : promotion manquante</strong>
+    </td></tr>)}</tbody></>:<><thead><tr><th scope="col">Cours</th><th scope="col">Professeur</th><th scope="col">Promo / classe</th><th scope="col">Durée</th><th scope="col">Planning</th></tr></thead><tbody>{catalog.courses.map(c=><tr key={c.id}><th scope="row">{c.name}</th><td>{catalog.teachers.find(t=>t.id===c.teacher)?.name??'Non attribué'}
+    <details><summary>{c.teacher?'Changer de professeur':'Attribuer un professeur'}</summary>
+     <form key={c.teacher} onSubmit={event=>{event.preventDefault();const choice=String(new FormData(event.currentTarget).get('teacher')??'');
+      if(choice&&!catalog.teachers.some(teacher=>teacher.id===choice))return;
+      const ok=save({...catalog,courses:catalog.courses.map(course=>course.id===c.id?{...course,teacher:choice}:course)});setMessage(ok?'Attribution mise à jour pour '+c.name+'.':'Attribution modifiée ici, sans sauvegarde dans ce navigateur.');
+     }}>
+      <label>Professeur <select name="teacher" aria-label={'Professeur pour '+c.name} defaultValue={c.teacher} style={fieldControl}><option value="">Non attribué</option>{catalog.teachers.map(teacher=><option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select></label>
+      <button type="submit" style={fieldControl}>Enregistrer</button>
+     </form>
+    </details></td><td>{catalog.promos.includes(c.promo)?c.promo:<><strong style={{color:'#922735'}}>À réaffecter : promotion manquante</strong>
     <form onSubmit={event=>{event.preventDefault();const choice=String(new FormData(event.currentTarget).get('targetPromotion')??'');
      if(!catalog.promos.includes(choice))return;const ok=save({...catalog,courses:catalog.courses.map(course=>course.id===c.id?{...course,promo:choice}:course)});setMessage(ok?'Promotion associée à '+c.name+'.':'Modification locale, sans sauvegarde dans ce navigateur.');
     }}>
