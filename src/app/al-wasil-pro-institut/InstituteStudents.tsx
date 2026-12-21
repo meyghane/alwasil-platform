@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { effectiveGroupCapacity, studyGroupLabel, studyYears, useDemoCatalog, type StudyGroup } from './InstituteSettings';
+
+import { useRawInstituteRegister, updateRegister, linkedStudyGroup, resolveStudentPromotion, type Student, type Installment } from './InstituteRegister';
 
 const courses = ['Arabe débutant', 'Lecture du Coran', 'Tajwid', 'Sciences islamiques'] as const;
 const promos = ['2026-2027', '2025-2026'] as const;
@@ -9,74 +11,13 @@ const classes = ['Groupe A', 'Groupe B', 'Groupe C', 'Groupe D'] as const;
 const payments = ['Payé', 'Partiel', 'À payer', 'En retard'] as const;
 const attendanceOptions = ['Présent', 'Absent', 'Excusé', 'Non renseigné'] as const;
 
-type Installment = { date: string; cents: number };
-export type Student = {
-  id: string;
-  first: string;
-  last: string;
-  courses: readonly string[];
-  promo: string;
-  group: string;
-  enrolledAt: string;
-  total: number;
-  paid: number;
-  due: number;
-  nextDue: string | null;
-  plan?: Installment[];
-  studyYear?: StudyGroup['year'];
-  studyGroupId?: string;
-  studySlot?: string;
-  attendance: (typeof attendanceOptions)[number];
-  lastSession: string | null;
-};
-
-const students: Student[] = [
-  { id: 'DEMO-01', first: 'Aya', last: 'Verne', courses: ['Arabe débutant', 'Lecture du Coran'], promo: '2026-2027', group: 'Groupe A', enrolledAt: '2026-09-07', total: 450, paid: 450, due: 225, nextDue: null, attendance: 'Présent', lastSession: '12 déc. 2026' },
-  { id: 'DEMO-02', first: 'Adam', last: 'Loisel', courses: ['Tajwid'], promo: '2026-2027', group: 'Groupe B', enrolledAt: '2026-09-14', total: 450, paid: 200, due: 300, nextDue: '2027-01-15', attendance: 'Absent', lastSession: '13 déc. 2026' },
-  { id: 'DEMO-03', first: 'Inès', last: 'Sorel', courses: ['Arabe débutant', 'Tajwid'], promo: '2025-2026', group: 'Groupe C', enrolledAt: '2025-09-08', total: 450, paid: 300, due: 225, nextDue: '2027-01-15', attendance: 'Excusé', lastSession: '14 déc. 2026' },
-  { id: 'DEMO-04', first: 'Nour', last: 'Clairmont', courses: ['Lecture du Coran'], promo: '2026-2027', group: 'Groupe A', enrolledAt: '2026-11-23', total: 360, paid: 0, due: 0, nextDue: '2027-01-10', attendance: 'Non renseigné', lastSession: null },
-  { id: 'DEMO-05', first: 'Idriss', last: 'Méran', courses: ['Sciences islamiques'], promo: '2025-2026', group: 'Groupe D', enrolledAt: '2025-09-01', total: 450, paid: 450, due: 450, nextDue: null, attendance: 'Présent', lastSession: '11 déc. 2026' },
-  { id: 'DEMO-06', first: 'Yasmine', last: 'Loisel', courses: ['Lecture du Coran', 'Tajwid'], promo: '2026-2027', group: 'Groupe B', enrolledAt: '2026-09-21', total: 480, paid: 240, due: 240, nextDue: '2027-01-15', attendance: 'Présent', lastSession: '13 déc. 2026' },
-  { id: 'DEMO-07', first: 'Naël', last: 'Durant', courses: ['Arabe débutant', 'Sciences islamiques'], promo: '2025-2026', group: 'Groupe C', enrolledAt: '2025-10-06', total: 390, paid: 90, due: 195, nextDue: '2027-01-15', attendance: 'Non renseigné', lastSession: null },
-  { id: 'DEMO-08', first: 'Lina', last: 'Rivière', courses: ['Sciences islamiques', 'Tajwid'], promo: '2026-2027', group: 'Groupe D', enrolledAt: '2026-09-28', total: 420, paid: 420, due: 210, nextDue: null, attendance: 'Excusé', lastSession: '11 déc. 2026' },
-];
-
-const registerKey = 'alwasil-pro:institut:registre-demo-v2';
-let snapshotRecords = students;
-let snapshotRaw: string | null = null;
-const listeners = new Set<() => void>();
-function subscribeRegister(listener: () => void) {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
-}
-function getServerRegister() { return students; }
-function getRegister() {
-  try {
-    const raw = sessionStorage.getItem(registerKey);
-    if (raw !== snapshotRaw) {
-      snapshotRaw = raw;
-      snapshotRecords = raw ? JSON.parse(raw) as Student[] : students;
-      if (!Array.isArray(snapshotRecords)) snapshotRecords = students;
-    }
-  } catch { /* The demo can still operate in memory if storage is unavailable. */ }
-  return snapshotRecords;
-}
-function updateRegister(change: (previous: Student[]) => Student[]) {
-  snapshotRecords = change(getRegister());
-  try {
-    const nextRaw = JSON.stringify(snapshotRecords);
-    sessionStorage.setItem(registerKey, nextRaw);
-    snapshotRaw = nextRaw;
-  } catch { /* In-memory fallback. */ }
-  listeners.forEach(listener => listener());
-}
 export function useInstituteRegister() {
-  const records = useSyncExternalStore(subscribeRegister, getRegister, getServerRegister);
+  const records = useRawInstituteRegister();
   const {catalog} = useDemoCatalog();
   return records.map(student => {
-    const group=student.studyGroupId ? catalog.studyGroups.find(item=>item.id===student.studyGroupId) : undefined;
-    const promo=Object.hasOwn(catalog.promotionAliases,student.promo)?catalog.promotionAliases[student.promo]:student.promo;
-    return group?{...student,promo:group.promotion??promo,group:group.name,studyYear:group.year,studySlot:studyGroupLabel(group)}
+    const group=linkedStudyGroup(student,catalog.studyGroups);
+    const promo=resolveStudentPromotion(student,catalog.studyGroups,catalog.promotionAliases);
+    return group?{...student,promo,group:group.name,studyYear:group.year,studyGroupId:group.id,studySlot:studyGroupLabel(group)}
       :promo!==student.promo?{...student,promo}:student;
   });
 }
@@ -285,6 +226,7 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
       setMessage('Renseigne l’identité, l’année, un groupe de cette année et au moins une matière.');
       return;
     }
+    if (group.scheduled===false) {setMessage('Règle d’abord les horaires de ce groupe dans Configuration pédagogique.');return;}
     if (isFull(group)) {setMessage('Ce groupe est complet. Choisis un autre créneau.');return;}
     if (!intakeTotal.trim() || !Number.isSafeInteger(intakeCents) || intakeCents < 0 || (intakeCents > 0 && !planIsValid(intakePlan, intakeCents))) {
       setMessage('Vérifie le tarif et les dates : elles doivent être futures, distinctes et dans l’ordre.');
@@ -355,7 +297,7 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
               </select></label>
               <label>Groupe et créneau <select value={groupId} required disabled={!year || !yearGroups.length} onChange={event=>setGroupId(event.target.value)}>
                 <option value="">{year?'Choisir le groupe':'Choisir d’abord une année'}</option>
-                {yearGroups.map(group => {const cap=capFor(group);return <option key={group.id} value={group.id} disabled={isFull(group)}>{studyGroupLabel(group)}{group.room?' · '+group.room:''}{cap!==null?' · '+(isFull(group)?'Complet':(cap-seatCount(group))+' places libres'):''}</option>;})}
+                {yearGroups.map(group => {const cap=capFor(group);return <option key={group.id} value={group.id} disabled={isFull(group)||group.scheduled===false}>{studyGroupLabel(group)}{group.room?' · '+group.room:''}{cap!==null?' · '+(isFull(group)?'Complet':(cap-seatCount(group))+' places libres'):''}</option>;})}
               </select></label>
             </div>
             {year && !yearGroups.length && <p>Aucun groupe pour cette année. Ajoute-en dans la configuration pédagogique.</p>}
@@ -480,7 +422,7 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
               <th scope="row">{student.first} {student.last}</th>
               <td><time dateTime={student.enrolledAt}>{formatDate(student.enrolledAt)}</time></td>
               <td>{seniority(student.enrolledAt)}</td>
-              <td>{student.studyYear ? <><strong>{studyYears[student.studyYear]}</strong><br />{student.studySlot ?? student.group}</> : student.group}</td>
+              <td>{student.studyGroupId?.startsWith('unassigned:')?<strong style={{color:'#922735'}}>À réaffecter : groupe manquant</strong>:student.studyYear ? <><strong>{studyYears[student.studyYear]}</strong><br />{student.studySlot ?? student.group}</> : student.group}</td>
               <td><ul aria-label="Cours inscrits">{student.courses.map(course => <li key={course}>{course}</li>)}</ul></td>
               <td>{student.promo}</td>
               <td>{balance(student) === 0 ? 'Réglé' : student.nextDue ? <time dateTime={student.nextDue}>{formatDate(student.nextDue)}</time> : 'Non renseignée'}</td>
