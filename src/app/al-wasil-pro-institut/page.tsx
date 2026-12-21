@@ -45,7 +45,10 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
     <style>{styles}</style>
       <header className="aw-pro-banner">
         <div><p>ESPACE PROFESSIONNEL · {scope.toUpperCase()}</p><h1>{title}</h1></div>
-        <p className="aw-pro-demo-tag">Démo Institut</p>
+        <nav className="aw-pro-switch" aria-label="Choisir la démo Al-Wasil Pro">
+          <Link href="/al-wasil-pro-mosquee">Mosquée</Link>
+          <Link href="/al-wasil-pro-institut" aria-current="page">Institut</Link>
+        </nav>
       </header>
     <aside className="aw-pro-side" aria-label="Navigation Al-Wasil Pro"><div className="aw-pro-side-inner">
       <Link href={path()} className="aw-pro-brand" aria-label="Al-Wasil Pro, accueil"><span className="aw-pro-mark" aria-hidden="true">AW</span><strong>AL-WASIL</strong><span className="aw-pro-tag">PRO</span></Link>
