@@ -16,21 +16,44 @@ type Student = {
   courses: readonly string[];
   promo: string;
   group: string;
-  payment: (typeof payments)[number];
+  enrolledAt: string;
+  total: number;
+  paid: number;
+  due: number;
+  nextDue: string | null;
   attendance: (typeof attendanceOptions)[number];
   lastSession: string | null;
 };
 
 const students: Student[] = [
-  { id: 'DEMO-01', first: 'Aya', last: 'Verne', courses: ['Arabe débutant', 'Lecture du Coran'], promo: '2026-2027', group: 'Groupe A', payment: 'Payé', attendance: 'Présent', lastSession: '12 déc. 2026' },
-  { id: 'DEMO-02', first: 'Adam', last: 'Loisel', courses: ['Tajwid'], promo: '2026-2027', group: 'Groupe B', payment: 'En retard', attendance: 'Absent', lastSession: '13 déc. 2026' },
-  { id: 'DEMO-03', first: 'Inès', last: 'Sorel', courses: ['Arabe débutant', 'Tajwid'], promo: '2025-2026', group: 'Groupe C', payment: 'Partiel', attendance: 'Excusé', lastSession: '14 déc. 2026' },
-  { id: 'DEMO-04', first: 'Nour', last: 'Clairmont', courses: ['Lecture du Coran'], promo: '2026-2027', group: 'Groupe A', payment: 'À payer', attendance: 'Non renseigné', lastSession: null },
-  { id: 'DEMO-05', first: 'Idriss', last: 'Méran', courses: ['Sciences islamiques'], promo: '2025-2026', group: 'Groupe D', payment: 'Payé', attendance: 'Présent', lastSession: '11 déc. 2026' },
-  { id: 'DEMO-06', first: 'Yasmine', last: 'Loisel', courses: ['Lecture du Coran', 'Tajwid'], promo: '2026-2027', group: 'Groupe B', payment: 'Partiel', attendance: 'Présent', lastSession: '13 déc. 2026' },
-  { id: 'DEMO-07', first: 'Naël', last: 'Durant', courses: ['Arabe débutant', 'Sciences islamiques'], promo: '2025-2026', group: 'Groupe C', payment: 'En retard', attendance: 'Non renseigné', lastSession: null },
-  { id: 'DEMO-08', first: 'Lina', last: 'Rivière', courses: ['Sciences islamiques', 'Tajwid'], promo: '2026-2027', group: 'Groupe D', payment: 'Payé', attendance: 'Excusé', lastSession: '11 déc. 2026' },
+  { id: 'DEMO-01', first: 'Aya', last: 'Verne', courses: ['Arabe débutant', 'Lecture du Coran'], promo: '2026-2027', group: 'Groupe A', enrolledAt: '2026-09-07', total: 450, paid: 450, due: 225, nextDue: null, attendance: 'Présent', lastSession: '12 déc. 2026' },
+  { id: 'DEMO-02', first: 'Adam', last: 'Loisel', courses: ['Tajwid'], promo: '2026-2027', group: 'Groupe B', enrolledAt: '2026-09-14', total: 450, paid: 200, due: 300, nextDue: '2027-01-15', attendance: 'Absent', lastSession: '13 déc. 2026' },
+  { id: 'DEMO-03', first: 'Inès', last: 'Sorel', courses: ['Arabe débutant', 'Tajwid'], promo: '2025-2026', group: 'Groupe C', enrolledAt: '2025-09-08', total: 450, paid: 300, due: 225, nextDue: '2027-01-15', attendance: 'Excusé', lastSession: '14 déc. 2026' },
+  { id: 'DEMO-04', first: 'Nour', last: 'Clairmont', courses: ['Lecture du Coran'], promo: '2026-2027', group: 'Groupe A', enrolledAt: '2026-11-23', total: 360, paid: 0, due: 0, nextDue: '2027-01-10', attendance: 'Non renseigné', lastSession: null },
+  { id: 'DEMO-05', first: 'Idriss', last: 'Méran', courses: ['Sciences islamiques'], promo: '2025-2026', group: 'Groupe D', enrolledAt: '2025-09-01', total: 450, paid: 450, due: 450, nextDue: null, attendance: 'Présent', lastSession: '11 déc. 2026' },
+  { id: 'DEMO-06', first: 'Yasmine', last: 'Loisel', courses: ['Lecture du Coran', 'Tajwid'], promo: '2026-2027', group: 'Groupe B', enrolledAt: '2026-09-21', total: 480, paid: 240, due: 240, nextDue: '2027-01-15', attendance: 'Présent', lastSession: '13 déc. 2026' },
+  { id: 'DEMO-07', first: 'Naël', last: 'Durant', courses: ['Arabe débutant', 'Sciences islamiques'], promo: '2025-2026', group: 'Groupe C', enrolledAt: '2025-10-06', total: 390, paid: 90, due: 195, nextDue: '2027-01-15', attendance: 'Non renseigné', lastSession: null },
+  { id: 'DEMO-08', first: 'Lina', last: 'Rivière', courses: ['Sciences islamiques', 'Tajwid'], promo: '2026-2027', group: 'Groupe D', enrolledAt: '2026-09-28', total: 420, paid: 420, due: 210, nextDue: null, attendance: 'Excusé', lastSession: '11 déc. 2026' },
 ];
+
+const demoDate = '2026-12-21';
+const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2, minimumFractionDigits: 0 });
+const frenchDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const formatDate = (iso: string) => frenchDate.format(new Date(iso + 'T00:00:00Z'));
+const balance = (student: Student) => Math.max(0, Math.round((student.total - student.paid) * 100) / 100);
+const arrears = (student: Student) => Math.max(0, Math.round((student.due - student.paid) * 100) / 100);
+function paymentStatus(student: Student): (typeof payments)[number] {
+  return balance(student) === 0 ? 'Payé' : arrears(student) > 0 ? 'En retard' : student.paid > 0 ? 'Partiel' : 'À payer';
+}
+function seniority(iso: string) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const [nowY, nowM, nowD] = demoDate.split('-').map(Number);
+  const months = Math.max(0, (nowY - y) * 12 + nowM - m - Number(nowD < d));
+  if (months < 1) return 'Moins d’un mois';
+  if (months < 12) return months + ' mois';
+  const years = Math.floor(months / 12);
+  return years + ' an' + (years > 1 ? 's' : '') + (months % 12 ? ' et ' + (months % 12) + ' mois' : '');
+}
 
 type FilterKey = 'courses' | 'promo' | 'group' | 'payment' | 'attendance';
 type Filters = Record<FilterKey, string[]>;
@@ -46,7 +69,8 @@ function filterAndSort(records: readonly Student[], query: string, filters: Filt
     const name = normalize(student.first + ' ' + student.last);
     return tokens.every(token => name.includes(token))
       && (filters.courses.length === 0 || student.courses.some(course => filters.courses.includes(course)))
-      && (['promo', 'group', 'payment', 'attendance'] as const).every(key => filters[key].length === 0 || filters[key].includes(student[key]));
+      && (['promo', 'group', 'attendance'] as const).every(key => filters[key].length === 0 || filters[key].includes(student[key]))
+      && (filters.payment.length === 0 || filters.payment.includes(paymentStatus(student)));
   }).sort((a, b) => {
     const secondary = sort.key === 'last' ? 'first' : 'last';
     const result = collator.compare(a[sort.key], b[sort.key]) || collator.compare(a[secondary], b[secondary]) || collator.compare(a.id, b.id);
@@ -77,10 +101,9 @@ function FilterMenu({ label, options, selected, onToggle, onClear }: {
 }
 
 const requiredColumns = [
+  { key: 'group', label: 'Classe', options: classes },
   { key: 'courses', label: 'Cours', options: courses },
   { key: 'promo', label: 'Promotion', options: promos },
-  { key: 'group', label: 'Classe', options: classes },
-  { key: 'payment', label: 'Paiement', options: payments },
 ] as const;
 
 export default function InstituteStudents() {
@@ -88,7 +111,7 @@ export default function InstituteStudents() {
   const courseOptions = [...new Set([...courses, ...catalog.courses.map(course=>course.name)])];
   const promoOptions = [...new Set([...promos, ...catalog.promos])];
   const groupOptions = [...new Set([...classes, ...catalog.rooms])];
-  const columnOptions: Record<string,readonly string[]> = { courses:courseOptions,promo:promoOptions,group:groupOptions,payment:payments };
+  const columnOptions = { courses:courseOptions,promo:promoOptions,group:groupOptions };
   const [records, setRecords] = useState(students);
   const [message, setMessage] = useState('');
   const [query, setQuery] = useState('');
@@ -99,6 +122,15 @@ export default function InstituteStudents() {
   const searchId = useId();
   const hintId = useId();
   const rows = filterAndSort(records, query, filters, sort);
+  const stats = rows.reduce((acc, student) => ({
+    paid: acc.paid + student.paid,
+    remaining: acc.remaining + balance(student),
+    overdue: acc.overdue + arrears(student),
+    late: acc.late + Number(arrears(student) > 0),
+    settled: acc.settled + Number(balance(student) === 0),
+  }), { paid: 0, remaining: 0, overdue: 0, late: 0, settled: 0 });
+  const donut = (part: number, total: number) => total ? Math.round(part / total * 100) : 0;
+  const lateOnly = filters.payment.length === 1 && filters.payment[0] === 'En retard';
   const hasFilters = Object.values(filters).some(values => values.length > 0) || Boolean(query.trim());
 
   function addStudent(event: FormEvent<HTMLFormElement>) {
@@ -110,13 +142,23 @@ export default function InstituteStudents() {
     const selectedCourses = courseOptions.filter(course => values.getAll('course').includes(course));
     const promo = promoOptions.find(choice => values.get('promo') === choice);
     const group = groupOptions.find(choice => values.get('group') === choice);
-    const payment = payments.find(choice => values.get('payment') === choice);
-    if (!first || !last || first.length > 60 || last.length > 60 || !promo || !group || !payment || !selectedCourses.length) {
+    const enrolledAt = String(values.get('enrolledAt') ?? '');
+    const nextDue = String(values.get('nextDue') ?? '') || null;
+    const amounts = ['total', 'paid', 'due'].map(key => {
+      const field = String(values.get(key) ?? '').trim();
+      return field ? Math.round(Number(field) * 100) / 100 : NaN;
+    });
+    const [total, paid, due] = amounts;
+    if (!first || !last || first.length > 60 || last.length > 60 || !promo || !group || !selectedCourses.length || !/^\d{4}-\d{2}-\d{2}$/.test(enrolledAt) || enrolledAt > demoDate) {
       setMessage('Renseigne tous les champs et sélectionne au moins un cours.');
       return;
     }
+    if (!amounts.every(amount => Number.isFinite(amount) && amount >= 0) || paid > total || due > total || (nextDue && (!/^\d{4}-\d{2}-\d{2}$/.test(nextDue) || nextDue <= demoDate))) {
+      setMessage('Le payé et l’exigible ne peuvent pas dépasser le tarif annuel. La prochaine échéance doit être après le 21 décembre.');
+      return;
+    }
     setRecords(previous => [...previous, {
-      id: 'DEMO-' + (previous.length + 1), first, last, promo, group, payment,
+      id: 'DEMO-' + (previous.length + 1), first, last, promo, group, enrolledAt, total, paid, due, nextDue,
       courses: selectedCourses, attendance: 'Non renseigné', lastSession: null,
     }]);
     setQuery('');
@@ -155,6 +197,25 @@ export default function InstituteStudents() {
         <h2 id={titleId}>Registre des élèves</h2>
         <p>Identités et statuts fictifs. Aucun compte, paiement ou suivi réel.</p>
       </header>
+      <div className="aw-inst-metrics" aria-label="Chiffres clés des élèves affichés">
+        <article className="aw-inst-metric">
+          <div className="aw-inst-donut" aria-hidden="true" style={{ background: 'conic-gradient(#62448e ' + donut(stats.settled, rows.length) + '%, #e9dff3 0)' }} />
+          <div><p>Élèves</p><strong>{rows.length}</strong><small>{stats.settled} ont tout réglé</small></div>
+        </article>
+        <article className="aw-inst-metric">
+          <div className="aw-inst-donut" aria-hidden="true" style={{ background: 'conic-gradient(#62448e ' + donut(stats.paid, stats.paid + stats.remaining) + '%, #e9dff3 0)' }} />
+          <div><p>Encaissé</p><strong>{euro.format(stats.paid)}</strong><small>sur {euro.format(stats.paid + stats.remaining)} prévus</small></div>
+        </article>
+        <article className="aw-inst-metric">
+          <div className="aw-inst-donut" aria-hidden="true" style={{ background: 'conic-gradient(#a23b28 ' + donut(stats.overdue, stats.remaining) + '%, #f8eab9 0)' }} />
+          <div><p>Reste à encaisser</p><strong>{euro.format(stats.remaining)}</strong><small>dont {euro.format(stats.overdue)} en retard</small></div>
+        </article>
+        <article className="aw-inst-metric aw-inst-metric-late">
+          <div><p>Élèves en retard</p><strong>{stats.late}</strong><small>Échéances déjà dépassées</small></div>
+          <button type="button" className="aw-inst-reset" aria-pressed={lateOnly} onClick={() => setFilters(p => ({ ...p, payment: lateOnly ? [] : ['En retard'] }))}>{lateOnly ? 'Voir tous les statuts' : 'Voir les retards'}</button>
+        </article>
+      </div>
+      <p className="aw-inst-snapshot">Chiffres du tableau affiché, au {formatDate(demoDate)} (démonstration).</p>
       <details className="aw-inst-add">
         <summary>Ajouter un élève</summary>
         <form onSubmit={addStudent}>
@@ -170,9 +231,11 @@ export default function InstituteStudents() {
               <option value="" disabled>Choisir une classe</option>
               {groupOptions.map(group => <option key={group}>{group}</option>)}
             </select></label>
-            <label>Paiement <select name="payment" defaultValue="À payer">
-              {payments.map(payment => <option key={payment}>{payment}</option>)}
-            </select></label>
+            <label>Date d’inscription <input type="date" name="enrolledAt" defaultValue={demoDate} max={demoDate} required /></label>
+            <label>Tarif annuel (€) <input type="number" name="total" min="0" step="0.01" required /></label>
+            <label>Déjà payé (€) <input type="number" name="paid" min="0" step="0.01" defaultValue="0" required /></label>
+            <label>Exigible avant le 21 décembre (€) <input type="number" name="due" min="0" step="0.01" defaultValue="0" required /></label>
+            <label>Prochaine échéance <input type="date" name="nextDue" min="2026-12-22" /></label>
           </div>
           <fieldset><legend>Cours <span>(au moins un)</span></legend>
             {courseOptions.map(course => <label key={course}><input type="checkbox" name="course" value={course} /> {course}</label>)}
@@ -200,27 +263,34 @@ export default function InstituteStudents() {
         <table>
           <caption className="aw-inst-sr">Registre des élèves fictifs</caption>
           <thead><tr>
-            {([['last', 'Nom'], ['first', 'Prénom']] as const).map(([key, label]) => <th key={key} scope="col" aria-sort={sort.key === key ? sort.direction : undefined}>
-              <button type="button" className="aw-inst-sort" onClick={() => sortBy(key)}>
-                {label}<span aria-hidden="true">{sort.key === key ? (sort.direction === 'ascending' ? '↑' : '↓') : '↕'}</span>
-              </button>
-            </th>)}
+            <th scope="col" aria-sort={sort.direction}><button type="button" className="aw-inst-sort" onClick={() => sortBy('last')}>Élève <span aria-hidden="true">{sort.direction === 'ascending' ? '↑' : '↓'}</span></button></th>
+            <th scope="col">Inscription</th>
+            <th scope="col">Ancienneté</th>
             {requiredColumns.map(({ key, label }) => filterHeader(key, label, columnOptions[key]))}
+            <th scope="col">Prochaine échéance</th>
+            {filterHeader('payment', 'Paiements', payments)}
             {showAttendance && filterHeader('attendance', 'Présence', attendanceOptions)}
             {showAttendance && <th scope="col">Dernière séance</th>}
           </tr></thead>
           <tbody>
             {rows.map(student => <tr key={student.id}>
-              <th scope="row">{student.last}</th>
-              <td>{student.first}</td>
+              <th scope="row">{student.first} {student.last}</th>
+              <td><time dateTime={student.enrolledAt}>{formatDate(student.enrolledAt)}</time></td>
+              <td>{seniority(student.enrolledAt)}</td>
+              <td>{student.group}</td>
               <td><ul aria-label="Cours inscrits">{student.courses.map(course => <li key={course}>{course}</li>)}</ul></td>
               <td>{student.promo}</td>
-              <td>{student.group}</td>
-              <td><span className={'aw-inst-payment ' + (student.payment === 'En retard' ? 'aw-inst-late' : '')}>{student.payment}</span></td>
+              <td>{balance(student) === 0 ? 'Réglé' : student.nextDue ? <time dateTime={student.nextDue}>{formatDate(student.nextDue)}</time> : 'Non renseignée'}</td>
+              <td className="aw-inst-payment-cell">
+                <strong>{euro.format(student.paid)} / {euro.format(student.total)}</strong>
+                <progress value={student.total === 0 ? 100 : donut(student.paid, student.total)} max={100} aria-label={'Part payée pour ' + student.first + ' ' + student.last} />
+                <small>{euro.format(balance(student))} restants{arrears(student) > 0 && ' · ' + euro.format(arrears(student)) + ' en retard'}</small>
+                <span className={'aw-inst-payment ' + (arrears(student) > 0 ? 'aw-inst-late' : '')}>{paymentStatus(student)}</span>
+              </td>
               {showAttendance && <td>{student.attendance}</td>}
               {showAttendance && <td>{student.lastSession ?? 'Non renseignée'}</td>}
             </tr>)}
-            {rows.length === 0 && <tr><td className="aw-inst-empty" colSpan={showAttendance ? 8 : 6}>Aucun élève ne correspond. Essaie un autre nom ou efface un filtre.</td></tr>}
+            {rows.length === 0 && <tr><td className="aw-inst-empty" colSpan={showAttendance ? 10 : 8}>Aucun élève ne correspond. Essaie un autre nom ou efface un filtre.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -248,8 +318,15 @@ const styles = `
 .aw-inst-reset,.aw-inst-clear,.aw-inst-sort{min-height:44px;border:0;border-radius:.35rem;font:inherit;color:inherit;cursor:pointer}.aw-inst-reset{background:var(--is-faint);color:var(--is-violet);font-weight:750;padding:.4rem .65rem}.aw-inst-reset:disabled,.aw-inst-clear:disabled{opacity:.55;cursor:default}
 .aw-inst-attendance{display:flex;gap:.48rem;min-height:44px;align-items:center;font-size:.88rem}.aw-inst-students input[type=checkbox]{accent-color:var(--is-violet);width:1rem;height:1rem;flex:none}
 .aw-inst-context{padding:.25rem clamp(.8rem,2.4vw,1.35rem) .65rem;display:flex;flex-wrap:wrap;gap:.25rem .75rem;align-items:baseline;color:#514663}.aw-inst-context p{margin:0;font-size:.86rem}.aw-inst-context p:first-child{font-weight:800;color:var(--is-ink)}
+.aw-inst-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.66rem;padding:1rem clamp(.8rem,2.4vw,1.35rem) .32rem}
+.aw-inst-metric{display:flex;align-items:center;gap:.65rem;min-width:0;padding:.6rem .7rem;border:1px solid var(--is-line);border-radius:.6rem;background:#fcfaff}
+.aw-inst-metric p,.aw-inst-metric strong,.aw-inst-metric small{display:block;margin:0}.aw-inst-metric p{font-size:.82rem;font-weight:750}.aw-inst-metric strong{font-size:clamp(1.15rem,2vw,1.6rem);font-variant-numeric:tabular-nums}.aw-inst-metric small{color:#514663;line-height:1.35}
+.aw-inst-donut{display:grid;place-items:center;width:2.55rem;height:2.55rem;flex:none;border-radius:50%}.aw-inst-donut:after{content:'';width:1.62rem;height:1.62rem;border-radius:50%;background:#fcfaff}
+.aw-inst-metric-late{flex-wrap:wrap;justify-content:space-between}.aw-inst-metric-late button[aria-pressed=true]{background:var(--is-violet);color:white}
+.aw-inst-snapshot{margin:.16rem clamp(.8rem,2.4vw,1.35rem) .45rem;font-size:.81rem;color:#514663}
+.aw-inst-payment-cell{min-width:10.1rem}.aw-inst-payment-cell strong,.aw-inst-payment-cell small{display:block;margin:0 0 .24rem}.aw-inst-payment-cell strong{font-variant-numeric:tabular-nums;white-space:nowrap}.aw-inst-payment-cell progress{display:block;width:100%;height:.55rem;margin:.25rem 0 .36rem;accent-color:var(--is-violet);border:0}.aw-inst-payment-cell progress::-webkit-progress-bar{background:#e8dff1;border-radius:3rem}.aw-inst-payment-cell progress::-webkit-progress-value{background:var(--is-violet);border-radius:3rem}
 .aw-inst-scroll{overflow:auto;max-width:100%;border-radius:0 0 .75rem .75rem;scrollbar-color:#ad9cb9 #f8f2fb}
-.aw-inst-students table{min-width:42rem;width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-size:.88rem}
+.aw-inst-students table{min-width:55rem;width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-size:.88rem}
 .aw-inst-students th,.aw-inst-students td{padding:.55rem .65rem;border-bottom:1px solid var(--is-line);border-right:1px solid var(--is-line);vertical-align:top}
 .aw-inst-students th:last-child,.aw-inst-students td:last-child{border-right:0}
 .aw-inst-students thead th{background:var(--is-faint);color:#322248;font-weight:800;vertical-align:top}
@@ -264,5 +341,5 @@ const styles = `
 .aw-inst-students :is(button,input,select,summary,[tabindex]):focus-visible{outline:2px solid var(--is-violet);outline-offset:2px}
 .aw-inst-students .aw-inst-scroll:focus-visible{outline-offset:-2px}
 .aw-inst-empty{padding:1.15rem!important;color:#514663}.aw-inst-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:600px){.aw-inst-search{width:100%}.aw-inst-toolbar{align-items:flex-start}.aw-inst-students table{min-width:37.5rem}.aw-inst-students th,.aw-inst-students td{padding:.48rem .53rem}}
+@media(max-width:600px){.aw-inst-search{width:100%}.aw-inst-toolbar{align-items:flex-start}.aw-inst-students table{min-width:55rem}.aw-inst-students th,.aw-inst-students td{padding:.48rem .53rem}}
 `;
