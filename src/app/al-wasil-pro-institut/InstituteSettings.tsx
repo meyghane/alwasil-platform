@@ -10,6 +10,14 @@ type GroupSlot=Pick<StudyGroup,'day'|'start'|'end'|'room'>;
 export function overlappingGroups(groups:StudyGroup[],id:string,slot:GroupSlot){
  return groups.filter(other=>other.id!==id&&other.scheduled!==false&&other.day===slot.day&&slot.start<other.end&&other.start<slot.end);
 }
+function courseGroups(course:DemoCourse,groups:StudyGroup[]){
+ return groups.filter(group=>group.promotion===course.promo&&course.groupIds?.includes(group.id));
+}
+function courseCoverage(courses:DemoCourse[],group:StudyGroup,teachers:DemoTeacher[]){
+ const rows=courses.filter(course=>course.promo===group.promotion&&course.groupIds?.includes(group.id))
+  .map(course=>({course,teacher:teachers.find(teacher=>teacher.id===course.teacher)}));
+ return {rows,assigned:rows.filter(row=>row.teacher).length};
+}
 export function effectiveGroupCapacity(group:StudyGroup, roomCapacity:number|undefined) {
  const limits=[group.capacity,roomCapacity].filter((n):n is number=>typeof n==='number'&&Number.isInteger(n)&&n>0);
  return limits.length?Math.min(...limits):null;
@@ -22,7 +30,7 @@ const initialGroups:StudyGroup[]=[
  {id:'y3-c',year:3,name:'Groupe C',day:6,start:840,end:960},
  {id:'y3-d',year:3,name:'Groupe D',day:0,start:600,end:720},
 ];
-export type DemoCourse={id:string;name:string;teacher:string;promo:string;room:string;duration:number;pupils:number};
+export type DemoCourse={id:string;name:string;teacher:string;promo:string;room:string;duration:number;pupils:number;groupIds?:string[]};
 export const demoTeachers:DemoTeacher[]=[{id:'maryam',name:'S. Maryam',blockedDay:3,blockedStart:14,blockedEnd:17},{id:'youssef',name:'Pr. Youssef',blockedDay:6,blockedStart:9,blockedEnd:12}];
 export const demoCourses:DemoCourse[]=[{id:'arabe',name:'Arabe débutant',teacher:'maryam',promo:'2026-2027',room:'A1',duration:2,pupils:12},{id:'coran',name:'Coran et tajwid',teacher:'youssef',promo:'Janvier 2027',room:'B2',duration:1,pupils:8}];
 const days=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
@@ -50,7 +58,7 @@ function read():Catalog{
   const groupData=Array.isArray(p.studyGroups)?p.studyGroups.slice(0,100):initial.studyGroups;
   const studyGroups=groupData.filter(g=>g&&valueIsText(g.id)&&valueIsText(g.name)&&[1,2,3,4,5].includes(g.year)&&weekdays.includes(g.day)&&Number.isInteger(g.start)&&Number.isInteger(g.end)&&g.start>=0&&g.end<1440&&g.start<g.end);
   const roomCapacities=Object.fromEntries(Object.entries(p.roomCapacities??initial.roomCapacities).filter(([,n])=>Number.isInteger(n)&&n>0&&n<=1000));
-  const restored={teachers,courses,promos:options(p.promos,initial.promos,courses.map(c=>c.promo).filter(name=>name!==unassignedPromotion)).filter(name=>name!==unassignedPromotion),rooms:options(p.rooms,initial.rooms,courses.map(c=>c.room)),studyGroups,roomCapacities,promotionAliases:Object.fromEntries(Object.entries(p.promotionAliases??{}).filter(([k,v])=>valueIsText(k)&&valueIsText(v)&&k!==v))};
+  const restored={teachers,courses:courses.map(course=>({...course,groupIds:Array.isArray(course.groupIds)?[...new Set(course.groupIds.filter(id=>typeof id==='string'&&studyGroups.some(group=>group.id===id&&group.promotion===course.promo)))]:undefined})),promos:options(p.promos,initial.promos,courses.map(c=>c.promo).filter(name=>name!==unassignedPromotion)).filter(name=>name!==unassignedPromotion),rooms:options(p.rooms,initial.rooms,courses.map(c=>c.room)),studyGroups,roomCapacities,promotionAliases:Object.fromEntries(Object.entries(p.promotionAliases??{}).filter(([k,v])=>valueIsText(k)&&valueIsText(v)&&k!==v))};
   try{if(!localStorage.getItem(persistentKey))localStorage.setItem(persistentKey,JSON.stringify(restored));}catch{}
   return restored;
  }catch{return initial;}
@@ -126,7 +134,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
    const teacher=input('teacher'),promo=input('promo'),room=input('room'),duration=Number(input('duration'));
    if((teacher!==''&&!catalog.teachers.some(x=>x.id===teacher))||!catalog.promos.includes(promo)||!catalog.rooms.includes(room)||![1,2,3,4,5].includes(duration)){setMessage('Renseigne la promotion, la classe et la durée.');return;}
    const c={id:'course-'+crypto.randomUUID(),name:title,teacher,promo,room,duration,pupils:0};
-   const stored=save({...catalog,courses:[...catalog.courses,c]});setMessage(stored?'Cours fictif ajouté. Tu peux maintenant le sélectionner dans le planning.':'Cours ajouté ici. La sauvegarde dans ce navigateur est indisponible.');
+   const stored=save({...catalog,courses:[...catalog.courses,c]});setMessage(stored?'Cours fictif ajouté. Choisis ses groupes dans « Cours configurés ».':'Cours ajouté ici. La sauvegarde dans ce navigateur est indisponible.');
   }
   e.currentTarget.reset();
  }
@@ -248,6 +256,32 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   setPendingSchedule(null);setScheduleGroupId(null);
   setMessage(stored?(overlapping?'Horaires enregistrés avec un chevauchement.':'Horaires enregistrés.'):'Horaires modifiés ici, sans sauvegarde dans ce navigateur.');
  }
+ function promotionCourseCards(){
+  return <section className="aw-pro-group-overview" aria-labelledby="aw-promotion-course-title">
+   <h2 id="aw-promotion-course-title">Cours par promotion</h2>
+   <p>La jauge de chaque groupe compte les cours qui ont un professeur.</p>
+   <div className="aw-pro-group-cards">{catalog.promos.map(promotion=>{
+    const groups=catalog.studyGroups.filter(group=>group.promotion===promotion);
+    const unplaced=catalog.courses.filter(course=>course.promo===promotion&&courseGroups(course,catalog.studyGroups).length===0);
+    return <article className="aw-pro-promotion-card aw-promotion-course-card" key={promotion}>
+     <header><h3>{promotion}</h3><span>{groups.length} {groups.length===1?'groupe':'groupes'}</span></header>
+     {!groups.length&&<p>Aucun groupe dans cette promotion.</p>}
+     {groups.map(group=>{
+      const {rows,assigned}=courseCoverage(catalog.courses,group,catalog.teachers);
+      return <section className="aw-course-group" key={group.id}>
+       <h4>{group.name}</h4>
+       <small>{group.scheduled===false?'Créneau du groupe à définir':days[group.day]+' · '+clock(group.start)+' à '+clock(group.end)}{group.scheduled!==false&&group.room?' · '+group.room:''}</small>
+       {rows.length>0?<><p><strong>{assigned} cours attribué{assigned===1?'':'s'} sur {rows.length}</strong></p>
+        <progress value={assigned} max={rows.length} aria-label={'Cours attribués pour '+group.name}/>
+        <ul>{rows.map(({course,teacher})=><li key={course.id}><strong>{course.name}</strong> <span>{teacher?.name??'Professeur à attribuer'} · {course.duration} h</span></li>)}</ul>
+       </>:<p>Aucun cours rattaché à ce groupe.</p>}
+      </section>;
+     })}
+     {unplaced.length>0&&<div className="aw-course-group aw-courses-unplaced"><strong>Sans groupe ({unplaced.length})</strong><ul>{unplaced.map(course=><li key={course.id}>{course.name}</li>)}</ul></div>}
+    </article>;
+   })}</div>
+  </section>;
+ }
  function groupRows(groups:StudyGroup[]){
   return [...groups].sort((a,b)=>a.year-b.year||a.name.localeCompare(b.name,'fr')).map(group=>{
     const ref=group.promotion&&catalog.promos.includes(group.promotion);
@@ -316,7 +350,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
       ? {...student,studyGroupId:destination?.id??'unassigned',studyYear:destination?.year,studySlot:undefined,
          group:destination?.name??'Groupe non attribué',promo:destination?.promotion??removalGroup.promotion??student.promo}
       :student));
-     const ok=save({...catalog,studyGroups:catalog.studyGroups.filter(item=>item.id!==removalGroup.id)});
+     const ok=save({...catalog,studyGroups:catalog.studyGroups.filter(item=>item.id!==removalGroup.id),courses:catalog.courses.map(course=>course.groupIds?.includes(removalGroup.id)?{...course,groupIds:course.groupIds.filter(id=>id!==removalGroup.id)}:course)});
      setRemoveGroupId(null);setEditingGroup(null);setMessage(ok?'Groupe supprimé. Les dossiers élèves sont conservés.':'Groupe supprimé ici, sans sauvegarde dans ce navigateur.');
     }}>
      {groupPupils(removalGroup.id)>0&&<label>Réaffecter les élèves à <select name="target"><option value="">Laisser sans groupe</option>{catalog.studyGroups.filter(item=>item.id!==removalGroup.id&&item.promotion&&catalog.promos.includes(item.promotion)).map(item=><option key={item.id} value={item.id}>{item.name} · {item.promotion}</option>)}</select></label>}
@@ -414,6 +448,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     <p role="status">{message}</p>
    </form>
   </section>
+  <style>{roomStyles}</style>
   <section className="aw-pro-section"><h2>{view==='professeurs'?'Professeurs enregistrés':'Cours configurés'}</h2>
    <div style={{overflowX:'auto'}}><table style={{width:'100%',minWidth:430,textAlign:'left',borderCollapse:'collapse'}}>
    {view==='professeurs'?<>
@@ -436,7 +471,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
       <button type="button" style={fieldControl} onClick={()=>{if(catalog.courses.some(c=>c.teacher===t.id))return;const stored=save({...catalog,teachers:catalog.teachers.filter(x=>x.id!==t.id)});
        setMessage(stored?'Professeur fictif supprimé.':'Professeur retiré ici, sans sauvegarde dans ce navigateur.');}}>Confirmer la suppression</button>
      </details>}
-    </td></tr>)}</tbody></>:<><thead><tr><th scope="col">Cours</th><th scope="col">Professeur</th><th scope="col">Promo / classe</th><th scope="col">Durée</th><th scope="col">Planning</th></tr></thead><tbody>{catalog.courses.map(c=><tr key={c.id}><th scope="row">{c.name}</th><td>{catalog.teachers.find(t=>t.id===c.teacher)?.name??'Non attribué'}
+    </td></tr>)}</tbody></>:<><thead><tr><th scope="col">Cours</th><th scope="col">Professeur</th><th scope="col">Promo / salle</th><th scope="col">Groupes</th><th scope="col">Durée</th><th scope="col">Planning</th></tr></thead><tbody>{catalog.courses.map(c=><tr key={c.id}><th scope="row">{c.name}</th><td>{catalog.teachers.find(t=>t.id===c.teacher)?.name??'Non attribué'}
     <details><summary>{c.teacher?'Changer de professeur':'Attribuer un professeur'}</summary>
      <form key={c.teacher} onSubmit={event=>{event.preventDefault();const choice=String(new FormData(event.currentTarget).get('teacher')??'');
       if(choice&&!catalog.teachers.some(teacher=>teacher.id===choice))return;
@@ -451,9 +486,21 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     }}>
      <label>Promotion <select name="targetPromotion" aria-label={'Promotion pour '+c.name} required style={fieldControl}><option value="">Choisir</option>{catalog.promos.map(promotion=><option key={promotion}>{promotion}</option>)}</select></label>
      <button type="submit" style={fieldControl}>Associer</button>
-    </form></>} / {c.room}</td><td>{c.duration} h</td><td><a href={'/pro/apercu?organisme=institut&rubrique=planning&cours='+encodeURIComponent(c.id)}>Planifier une séance</a></td></tr>)}</tbody></>}
+    </form></>} / {c.room}</td><td>{courseGroups(c,catalog.studyGroups).map(group=>group.name).join(', ')||'Sans groupe'}
+    {catalog.studyGroups.some(group=>group.promotion===c.promo)&&<details><summary>Choisir les groupes</summary>
+     <form key={(c.groupIds??[]).join(',')} onSubmit={event=>{event.preventDefault();const valid=new Set(catalog.studyGroups.filter(group=>group.promotion===c.promo).map(group=>group.id));
+      const groupIds=[...new Set(new FormData(event.currentTarget).getAll('courseGroup').map(String).filter(id=>valid.has(id)))];
+      const ok=save({...catalog,courses:catalog.courses.map(course=>course.id===c.id?{...course,groupIds}:course)});setMessage(ok?'Groupes mis à jour pour '+c.name+'.':'Modification locale, sans sauvegarde dans ce navigateur.');
+     }}>
+      <fieldset className="aw-course-group-picker"><legend>Groupes de {c.promo}</legend>
+       {catalog.studyGroups.filter(group=>group.promotion===c.promo).map(group=><label key={group.id}><input type="checkbox" name="courseGroup" value={group.id} defaultChecked={c.groupIds?.includes(group.id)}/> {group.name}</label>)}
+      </fieldset>
+      <button type="submit" style={fieldControl}>Enregistrer les groupes</button>
+     </form>
+    </details>}</td><td>{c.duration} h</td><td><a href={'/al-wasil-pro-institut?rubrique=planning&cours='+encodeURIComponent(c.id)}>Planifier une séance</a></td></tr>)}</tbody></>}
    </table></div>
   </section>
+  {view==='cours'&&promotionCourseCards()}
  </div>;
 }
 
@@ -470,6 +517,7 @@ const roomStyles=`
 .aw-promo-counts{display:block;color:#544962;font-size:.81rem;margin-top:.17rem}.aw-promo-row{grid-template-columns:minmax(0,1fr) auto}.aw-promo-edit{padding:.35rem 0}.aw-promo-row button svg{display:block}.aw-pro-promo-list h2{margin:.25rem 0;font-size:1.04rem}
  .aw-promo-dialog{position:fixed;top:50%;left:50%;right:auto;bottom:auto;margin:0;transform:translate(-50%,-50%);max-height:calc(100dvh - 1.5rem);overflow:auto;width:min(28rem,calc(100% - 1.5rem));border:1px solid #e6deee;border-radius:.65rem;background:#fff;color:#18141e;padding:clamp(.65rem,3vw,1.15rem);box-shadow:0 12px 40px #0005}.aw-promo-dialog::backdrop{background:#0007}.aw-promo-dialog h3{margin:0 0 .45rem}.aw-promo-dialog p{color:#514663;margin:.25rem 0 .55rem}.aw-promo-dialog label{display:grid;gap:.22rem;font-size:.83rem;font-weight:720} .aw-promo-dialog fieldset{margin:.65rem 0 0;padding:.3rem .6rem;border:1px solid #e6deee;border-radius:.35rem}.aw-promo-dialog legend{font-size:.82rem;font-weight:800}.aw-promo-dialog label.aw-promo-radio{display:flex;align-items:center;gap:.45rem;min-height:44px}.aw-promo-dialog .aw-promo-radio input{accent-color:#62448e}.aw-promo-dialog form>div{display:flex;flex-wrap:wrap;justify-content:end;gap:.42rem;margin:.75rem 0 0}.aw-promo-dialog :is(select,button){min-height:44px;background:white;border:1px solid #d6cadf;border-radius:.38rem;padding:.3rem .6rem;color:#211832;font:inherit}.aw-promo-dialog .aw-promo-danger{background:#a51e2e;border-color:#a51e2e;color:white;font-weight:800}
 .aw-pro-compact-add{background:none;border:0;padding:0;box-shadow:none}.aw-pro-compact-add h2{margin:.25rem 0;font-size:1.04rem}.aw-pro-compact-add .aw-promo-edit{margin:0}.aw-pro-group-overview h2{margin:.25rem 0 .45rem;font-size:1.04rem}.aw-pro-group-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.8rem;align-items:start}.aw-pro-promotion-card{min-width:0;border:1px solid #e8e1ee;border-radius:.9rem;overflow:hidden;background:#fcfaf7}.aw-pro-promotion-card>header{display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.8rem .9rem;background:#1a1621;color:#fff}.aw-pro-promotion-card>header h3{margin:0;color:#fff;font-size:1.04rem;overflow-wrap:anywhere}.aw-pro-promotion-card>header span{background:#efff71;color:#221c2a;border-radius:1rem;padding:.2rem .55rem;font-size:.78rem;font-weight:750}.aw-pro-promotion-card>p,.aw-pro-promotion-card>.aw-room-list{margin:.5rem .85rem}.aw-pro-promotion-card .aw-room-item:first-child{border-top:0}.aw-group-slot{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;margin:0 0 .45rem}.aw-group-slot small{color:#544962}.aw-group-conflict{display:inline-block;margin-left:.35rem;padding:.12rem .45rem;border-radius:.5rem;background:#fbe9e9;color:#9a2034;font-weight:750}.aw-group-slot button{min-height:44px;background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;color:#503184;padding:.15rem .2rem}
+.aw-promotion-course-card{min-width:0}.aw-course-group{padding:.45rem .85rem .65rem;border-bottom:1px solid #e8e1ee}.aw-course-group:last-child{border-bottom:0}.aw-course-group h4,.aw-course-group p{margin:.25rem 0}.aw-course-group small,.aw-course-group li span{color:#544962}.aw-course-group progress{display:block;width:100%;height:.65rem;accent-color:#6541a2}.aw-course-group ul{list-style:none;padding:0;margin:.35rem 0 0}.aw-course-group li{padding:.22rem 0;font-size:.83rem}.aw-course-group li span{display:block}.aw-courses-unplaced{background:#fff7e2}.aw-course-group-picker{border:0;padding:0;margin:.3rem 0}.aw-course-group-picker label{display:block}
 .aw-room-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:500px){.aw-room-row{grid-template-columns:1fr 1fr}.aw-room-actions{grid-column:1/-1}.aw-promo-row .aw-room-actions{grid-column:2}.aw-room-row>span{text-align:right}}
 `;
