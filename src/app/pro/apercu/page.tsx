@@ -57,11 +57,13 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
       <details className="aw-pro-mobile"><summary>Menu {scope.toLowerCase()}</summary><nav className="aw-pro-nav" aria-label="Rubriques professionnelles sur mobile"><LinkList role={role} active={tab}/></nav></details>
     </div></aside>
     <div className="aw-pro-main">
-      <nav className="aw-pro-switch" aria-label="Type d’organisme de démonstration">
-        <Link href={path('mosquee')} aria-current={role==='mosquee'?'page':undefined}>Mosquée</Link>
-        <Link href={path('institut')} aria-current={role==='institut'?'page':undefined}>Institut</Link>
-      </nav>
-      {tab!=='ecran'&&<header className="aw-pro-banner"><p>ESPACE PROFESSIONNEL · {scope.toUpperCase()}</p><h1>{title}</h1></header>}
+      <header className="aw-pro-banner">
+        <div><p>ESPACE PROFESSIONNEL · {scope.toUpperCase()}</p><h1>{title}</h1></div>
+        <nav className="aw-pro-switch" aria-label="Choisir l’espace professionnel">
+          <Link href={path('mosquee')} aria-current={role==='mosquee'?'page':undefined}>Mosquée</Link>
+          <Link href={path('institut')} aria-current={role==='institut'?'page':undefined}>Institut</Link>
+        </nav>
+      </header>
       <p className="aw-pro-disclaimer">Aperçu de démonstration. Pas de compte, de publication ni de données réelles.</p>
       <div className="aw-pro-content">
         {role==='mosquee'&&(['ecran','horaires','agenda'].includes(tab)
@@ -94,11 +96,15 @@ body:has(.aw-pro-preview)>header:has(nav[aria-label="Navigation principale"]),bo
 .aw-pro-nav a,.aw-pro-switch a{display:flex;align-items:center;min-height:44px;padding:.45rem .7rem;border-radius:.45rem;color:#41334e;text-decoration:none}
 .aw-pro-nav a{color:#eeeaf1}.aw-pro-nav a:hover{background:#29262e}.aw-pro-nav a[aria-current=page]{background:var(--accent);color:#17141c;font-weight:850}
 .aw-pro-side :is(a,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.aw-pro-switch a[aria-current=page]{background:#eee6fa;color:#39216b;font-weight:800}
+
 .aw-pro-preview :is(a,button,summary,input,select):focus-visible{outline:2px solid var(--purple);outline-offset:2px}
 .aw-pro-main{min-width:0}.aw-pro-content{min-width:0;padding:0 clamp(1rem,3vw,2rem) 2rem}
-.aw-pro-switch{display:flex;justify-content:flex-end;gap:.4rem;border-bottom:1px solid #e8e3ee;padding:.45rem clamp(1rem,3vw,2rem);background:#fff}
-.aw-pro-banner{background:#18151e;color:white;padding:clamp(1.15rem,4vw,2rem) clamp(1rem,3vw,2rem);border-left:.3rem solid var(--accent)}
+.aw-pro-switch{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.aw-pro-switch a{color:#fff;font-weight:740;border:1px solid #736d7c;border-bottom:3px solid #736d7c;border-radius:.38rem;padding:.3rem .66rem;min-height:44px}
+.aw-pro-switch a:hover{background:#332e3b;border-bottom-color:var(--accent)}
+.aw-pro-switch a[aria-current=page]{color:#fff;border-color:#736d7c;border-bottom-color:var(--accent);background:#2b2633;font-weight:850}
+.aw-pro-switch a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.aw-pro-banner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.7rem 1rem;background:#18151e;color:white;padding:clamp(.65rem,2vw,1.3rem) clamp(1rem,3vw,2rem);border-left:.3rem solid var(--accent)}
 .aw-pro-banner p{margin:0;color:var(--accent);letter-spacing:.1em;font-weight:850;font-size:.76rem}
 .aw-pro-banner h1{font-size:clamp(1.8rem,4vw,3rem);color:#fff;line-height:1.1;margin:.42rem 0 0}
 .aw-pro-disclaimer{margin:.85rem clamp(1rem,3vw,2rem);color:#595065;font-size:.9rem}
