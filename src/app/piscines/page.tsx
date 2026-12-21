@@ -1,4 +1,5 @@
 import HijabiFriendlyNav from '@/components/HijabiFriendlyNav';
+import PageHeader from '@/components/PageHeader';
 import EmergencyCatalog from '@/components/EmergencyCatalog';
 import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import { getNearbyLocations } from '@/lib/public-nearby';
@@ -20,9 +21,9 @@ export default async function PiscinesPage() {
   let content;
   try { content = await livePage(); } catch (error) {
     if (!isCatalogQuotaError(error)) throw error;
-    content = <EmergencyCatalog category="pool" />;
+    content = <EmergencyCatalog category="pool" nested />;
   }
-  return <><HijabiFriendlyNav active="piscines" />{content}</>;
+  return <><PageHeader title="Hijabi friendly" eyebrow="Espace" description="Les piscines qui acceptent les maillots couvrants et les créneaux réservés aux femmes lorsqu’ils sont confirmés." /><HijabiFriendlyNav active="piscines" />{content}</>;
 }
 async function livePage() {
   const piscines = await getPublicPools(true);
