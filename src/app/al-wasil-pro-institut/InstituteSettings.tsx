@@ -1,5 +1,5 @@
 'use client';
-import { Fragment, useEffect, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 
 export type WeeklySlot={day:number;start:number;end:number};
 export type DemoTeacher={id:string;name:string;blockedDay:number;blockedStart:number;blockedEnd:number;weekly?:WeeklySlot[]};
@@ -34,6 +34,7 @@ function parseWeekly(data:FormData){
  return slots;
 }
 const key='aw-pro-preview-catalog-v1';
+const unassignedPromotion='Promotion non attribuée';
 const persistentKey='aw-pro-public-institut-config-v1';
 type Catalog={teachers:DemoTeacher[];courses:DemoCourse[];promos:string[];rooms:string[];studyGroups:StudyGroup[];roomCapacities:Record<string,number>;promotionAliases:Record<string,string>};
 const initial:Catalog={teachers:demoTeachers,courses:demoCourses,promos:['2026-2027','Janvier 2027'],rooms:['A1','B2'],studyGroups:initialGroups.map((g,i)=>({...g,promotion:'2026-2027',room:i%2===0?'A1':'B2',capacity:g.year===2?20:undefined})),roomCapacities:{A1:25,B2:18},promotionAliases:{}};
@@ -52,7 +53,7 @@ function read():Catalog{
   const groupData=Array.isArray(p.studyGroups)?p.studyGroups.slice(0,100):initial.studyGroups;
   const studyGroups=groupData.filter(g=>g&&valueIsText(g.id)&&valueIsText(g.name)&&[1,2,3,4,5].includes(g.year)&&weekdays.includes(g.day)&&Number.isInteger(g.start)&&Number.isInteger(g.end)&&g.start>=0&&g.end<1440&&g.start<g.end);
   const roomCapacities=Object.fromEntries(Object.entries(p.roomCapacities??initial.roomCapacities).filter(([,n])=>Number.isInteger(n)&&n>0&&n<=1000));
-  const restored={teachers,courses,promos:options(p.promos,initial.promos,courses.map(c=>c.promo)),rooms:options(p.rooms,initial.rooms,courses.map(c=>c.room)),studyGroups,roomCapacities,promotionAliases:Object.fromEntries(Object.entries(p.promotionAliases??{}).filter(([k,v])=>valueIsText(k)&&valueIsText(v)&&k!==v))};
+  const restored={teachers,courses,promos:options(p.promos,initial.promos,courses.map(c=>c.promo).filter(name=>name!==unassignedPromotion)).filter(name=>name!==unassignedPromotion),rooms:options(p.rooms,initial.rooms,courses.map(c=>c.room)),studyGroups,roomCapacities,promotionAliases:Object.fromEntries(Object.entries(p.promotionAliases??{}).filter(([k,v])=>valueIsText(k)&&valueIsText(v)&&k!==v))};
   try{if(!localStorage.getItem(persistentKey))localStorage.setItem(persistentKey,JSON.stringify(restored));}catch{}
   return restored;
  }catch{return initial;}
@@ -92,6 +93,13 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const [showAddRoom,setShowAddRoom]=useState(false);
  const [editingGroup,setEditingGroup]=useState<string|null>(null);
  const [promoAction,setPromoAction]=useState<{name:string;kind:'rename'|'remove'}|null>(null);
+ const dialogRef=useRef<HTMLDialogElement>(null);
+ const deletePromo=promoAction?.kind==='remove'?promoAction.name:null;
+ useEffect(()=>{
+  const dialog=dialogRef.current;if(!dialog)return;
+  if(deletePromo&&!dialog.open)dialog.showModal();
+  if(!deletePromo&&dialog.open)dialog.close();
+ },[deletePromo]);
  const [roomAction,setRoomAction]=useState<{room:string;kind:'edit'|'remove'}|null>(null);
  const [teacherAction,setTeacherAction]=useState<{id:string;action:'assign'|'availability'}|null>(null);
  function openTeacherAction(id:string,action:'assign'|'availability'){
@@ -107,7 +115,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   const data=new FormData(e.currentTarget);
   const input=(key:string)=>String(data.get(key)??'').trim();
   const title=input('name');
-  if(!valueIsText(title)){setMessage('Renseigne un nom.');return;}
+  if(!valueIsText(title)||title.toLocaleLowerCase('fr')===unassignedPromotion.toLocaleLowerCase('fr')){setMessage('Renseigne un nom non réservé.');return;}
   if(view==='promotions'){
    const field=input('kind')==='room'?'rooms':'promos';
    const list=catalog[field];
@@ -132,6 +140,16 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  }
  const control={minHeight:44,border:'1px solid #dcd5e6',borderRadius:7,padding:'.45rem .65rem',width:'100%'};
  const label={display:'grid',gap:4,fontWeight:700};
+ function removePromotion(name:string,replacement:string){
+  if(!catalog.promos.includes(name))return;
+  const target=catalog.promos.includes(replacement)&&name!==replacement ? replacement : unassignedPromotion;
+  const promotionAliases=Object.fromEntries([...Object.entries(catalog.promotionAliases).map(([k,v])=>[k,v===name?target:v] as const),[name,target] as const].filter(([k,v])=>k!==v));
+  const ok=save({...catalog,promos:catalog.promos.filter(p=>p!==name),
+   courses:catalog.courses.map(course=>course.promo===name?{...course,promo:target}:course),
+   studyGroups:catalog.studyGroups.map(group=>group.promotion===name?{...group,promotion:target}:group),promotionAliases});
+  setPromoAction(null);
+  setMessage(ok?(target===unassignedPromotion?'Promotion supprimée. Les éventuels cours et classes sont conservés sans promotion.':'Promotion supprimée. Les rattachements passent à « '+target+' ».'):'Promotion supprimée ici, sans sauvegarde dans ce navigateur.');
+ }
  function promoteList(){
   const values=[...catalog.promos].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
   return <section className="aw-pro-promo-list"><h2>Promotions ({values.length})</h2>
@@ -139,15 +157,12 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
    {!values.length&&<p>Aucune promotion pour l’instant.</p>}
    <ul className="aw-room-list" aria-label="Promotions">
    {values.map(name=>{
-    const groups=catalog.studyGroups.filter(group=>group.promotion===name);
-    const courses=catalog.courses.filter(course=>course.promo===name);
-    const linked=groups.length+courses.length;
     const editing=promoAction?.name===name&&promoAction.kind==='rename';
     return <li key={name} className="aw-room-item">
      {editing ? <form className="aw-room-form aw-promo-edit" onSubmit={event=>{
       event.preventDefault();
       const nextName=String(new FormData(event.currentTarget).get('name')??'').trim();
-      if(!valueIsText(nextName)){setMessage('Indique le nouveau nom.');return;}
+      if(!valueIsText(nextName)||nextName.toLocaleLowerCase('fr')===unassignedPromotion.toLocaleLowerCase('fr')){setMessage('Indique un nouveau nom non réservé.');return;}
       if(nextName===name){setPromoAction(null);setMessage('Le nom est inchangé.');return;}
       if(catalog.promos.some(p=>p!==name&&p.toLocaleLowerCase('fr')===nextName.toLocaleLowerCase('fr'))){setMessage('Ce nom est déjà utilisé par une autre promotion.');return;}
       const promotionAliases=Object.fromEntries([...Object.entries(catalog.promotionAliases).map(([k,v])=>[k,v===name?nextName:v] as const),[name,nextName] as const].filter(([k,v])=>k!==v));
@@ -168,20 +183,18 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
        </button>
       </div>
      </div>}
-     {promoAction?.name===name&&promoAction.kind==='remove'&&<div className="aw-room-inline">
-       <p><strong>Confirmer la suppression de « {name} » ?</strong></p>
-       <p>{groups.length} {groups.length===1?'classe rattachée':'classes rattachées'} · {courses.length} {courses.length===1?'cours rattaché':'cours rattachés'}</p>
-       {linked>0?<p>Réaffecte d’abord les classes et cours liés : aucun ne sera supprimé automatiquement.</p>:<>
-        <button type="button" onClick={()=>{if(catalog.courses.some(course=>course.promo===name)||catalog.studyGroups.some(group=>group.promotion===name))return;
-         const ok=save({...catalog,promos:catalog.promos.filter(p=>p!==name)});
-         setPromoAction(null);setMessage(ok?'Promotion supprimée.':'Promotion retirée ici, sans sauvegarde dans ce navigateur.');
-        }}>Confirmer la suppression</button>
-       </>}
-       <button type="button" onClick={()=>setPromoAction(null)}>{linked>0?'Fermer':'Annuler'}</button>
-     </div>}
     </li>;
    })}
    </ul>
+   {deletePromo&&<dialog ref={dialogRef} className="aw-promo-dialog" aria-labelledby="aw-promo-delete-title" onCancel={()=>setPromoAction(null)} onClose={()=>{if(deletePromo)setPromoAction(null);}}>
+    <h3 id="aw-promo-delete-title">Supprimer « {deletePromo} » ?</h3>
+    <p>{catalog.studyGroups.filter(group=>group.promotion===deletePromo).length} classe(s) et {catalog.courses.filter(course=>course.promo===deletePromo).length} cours rattaché(s).</p>
+    <p>Les classes, cours et dossiers existants restent en place. Tu peux choisir une promotion de remplacement ou laisser les rattachements sans promotion.</p>
+    <form onSubmit={event=>{event.preventDefault();const choice=String(new FormData(event.currentTarget).get('replacement')??'');removePromotion(deletePromo,choice);}}>
+     <label>Réaffecter à (facultatif)<select name="replacement"><option value="">Laisser sans promotion</option>{catalog.promos.filter(name=>name!==deletePromo).map(name=><option key={name}>{name}</option>)}</select></label>
+     <div><button type="button" onClick={()=>setPromoAction(null)}>Annuler</button><button type="submit" className="aw-promo-danger">Supprimer la promotion</button></div>
+    </form>
+   </dialog>}
   </section>;
  }
  if(view==='promotions')return <div className="aw-pro-sections">{tabs}
@@ -381,6 +394,7 @@ const roomStyles=`
 .aw-room-list button,.aw-room-form button{cursor:pointer;font-size:.83rem;font-weight:750}.aw-room-form button[type=submit]{background:#efff71}
 .aw-room-inline,.aw-room-add form{padding:.6rem;background:#f8f5fb;border-radius:.45rem;margin:.25rem 0 .45rem}.aw-room-inline p{margin:0 0 .35rem}
 .aw-promo-row{grid-template-columns:minmax(0,1fr) auto}.aw-promo-edit{padding:.35rem 0}.aw-promo-row button svg{display:block}.aw-pro-promo-list h2{margin:.25rem 0;font-size:1.04rem}
+.aw-promo-dialog{width:min(28rem,calc(100% - 1.5rem));border:1px solid #e6deee;border-radius:.65rem;background:#fff;color:#18141e;padding:clamp(.65rem,3vw,1.15rem);box-shadow:0 12px 40px #0005}.aw-promo-dialog::backdrop{background:#0007}.aw-promo-dialog h3{margin:0 0 .45rem}.aw-promo-dialog p{color:#514663;margin:.25rem 0 .55rem}.aw-promo-dialog label{display:grid;gap:.22rem;font-size:.83rem;font-weight:720}.aw-promo-dialog form>div{display:flex;flex-wrap:wrap;justify-content:end;gap:.42rem;margin:.75rem 0 0}.aw-promo-dialog :is(select,button){min-height:44px;background:white;border:1px solid #d6cadf;border-radius:.38rem;padding:.3rem .6rem;color:#211832;font:inherit}.aw-promo-dialog .aw-promo-danger{background:#a51e2e;border-color:#a51e2e;color:white;font-weight:800}
 .aw-room-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:500px){.aw-room-row{grid-template-columns:1fr 1fr}.aw-room-actions{grid-column:1/-1}.aw-promo-row .aw-room-actions{grid-column:2}.aw-room-row>span{text-align:right}}
 `;
