@@ -1,6 +1,8 @@
 'use client';
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 
+import { useRawInstituteRegister, resolveStudentPromotion } from './InstituteRegister';
+
 export type WeeklySlot={day:number;start:number;end:number};
 export type DemoTeacher={id:string;name:string;blockedDay:number;blockedStart:number;blockedEnd:number;weekly?:WeeklySlot[]};
 export type StudyGroup={id:string;year:1|2|3|4|5;name:string;day:number;start:number;end:number;promotion?:string;room?:string;capacity?:number};
@@ -87,6 +89,8 @@ function AvailabilityFields({weekly=[]}:{weekly?:WeeklySlot[]}){
 }
 export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const {catalog,save}=useDemoCatalog();
+ const roster=useRawInstituteRegister();
+ const pupilsFor=(name:string)=>roster.filter(student=>resolveStudentPromotion(student,catalog.studyGroups,catalog.promotionAliases)===name).length;
  const [view,setView]=useState<SetupView>(initialView);
  const [message,setMessage]=useState('');
  const [generation,setGeneration]=useState(0);
@@ -162,6 +166,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
    <ul className="aw-room-list" aria-label="Promotions">
    {values.map(name=>{
     const editing=promoAction?.name===name&&promoAction.kind==='rename';
+    const groupsCount=catalog.studyGroups.filter(group=>group.promotion===name).length, pupils=pupilsFor(name);
     return <li key={name} className="aw-room-item">
      {editing ? <form className="aw-room-form aw-promo-edit" onSubmit={event=>{
       event.preventDefault();
@@ -178,7 +183,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
       <input name="name" aria-label={'Nouveau nom de '+name} autoFocus defaultValue={name} required maxLength={100} onFocus={e=>e.currentTarget.select()} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();setPromoAction(null);}}}/>
       <button type="submit">Valider</button><button type="button" onClick={()=>setPromoAction(null)}>Annuler</button>
      </form>:<div className="aw-room-row aw-promo-row">
-      <strong>{name}</strong><div className="aw-room-actions">
+      <div><strong>{name}</strong><small className="aw-promo-counts">{groupsCount} {groupsCount===1?'groupe affecté':'groupes affectés'} · {pupils} {pupils===1?'élève':'élèves'}</small></div><div className="aw-room-actions">
        <button type="button" title="Renommer" aria-label={'Renommer '+name} onClick={()=>{setPromoAction({name,kind:'rename'});setMessage('');}}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 6 3 3m-12 9 1-4L17 4a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L10 17l-4 1Z"/></svg>
        </button>
@@ -192,7 +197,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
    </ul>
    {deletePromo&&<dialog ref={dialogRef} className="aw-promo-dialog" aria-labelledby="aw-promo-delete-title" onCancel={()=>setPromoAction(null)} onClose={()=>{if(deletePromo)setPromoAction(null);}}>
     <h3 id="aw-promo-delete-title">Supprimer « {deletePromo} » ?</h3>
-    <p>{catalog.studyGroups.filter(group=>group.promotion===deletePromo).length} classe(s) et {catalog.courses.filter(course=>course.promo===deletePromo).length} cours rattaché(s).</p>
+    <p>{catalog.studyGroups.filter(group=>group.promotion===deletePromo).length} classe(s) et {catalog.courses.filter(course=>course.promo===deletePromo).length} cours rattaché(s) · {pupilsFor(deletePromo)} élève(s).</p>
     <p>Les classes, cours et dossiers existants restent en place. Tu peux choisir une promotion de remplacement ou laisser les rattachements sans promotion.</p>
     <form onSubmit={event=>{event.preventDefault();const choice=String(new FormData(event.currentTarget).get('replacement')??'');if(deleteMode==='move'&&(!choice||choice===deletePromo||!catalog.promos.includes(choice)))return;removePromotion(deletePromo,deleteMode==='move'?choice:'');}}>
      <fieldset><legend>Que faire des éléments rattachés ?</legend>
@@ -412,7 +417,7 @@ const roomStyles=`
 .aw-room-form input{width:min(100%,13rem)}.aw-room-form input[type=number]{width:6.5rem}
 .aw-room-list button,.aw-room-form button{cursor:pointer;font-size:.83rem;font-weight:750}.aw-room-form button[type=submit]{background:#efff71}
 .aw-room-inline,.aw-room-add form{padding:.6rem;background:#f8f5fb;border-radius:.45rem;margin:.25rem 0 .45rem}.aw-room-inline p{margin:0 0 .35rem}
-.aw-promo-row{grid-template-columns:minmax(0,1fr) auto}.aw-promo-edit{padding:.35rem 0}.aw-promo-row button svg{display:block}.aw-pro-promo-list h2{margin:.25rem 0;font-size:1.04rem}
+.aw-promo-counts{display:block;color:#544962;font-size:.81rem;margin-top:.17rem}.aw-promo-row{grid-template-columns:minmax(0,1fr) auto}.aw-promo-edit{padding:.35rem 0}.aw-promo-row button svg{display:block}.aw-pro-promo-list h2{margin:.25rem 0;font-size:1.04rem}
  .aw-promo-dialog{position:fixed;top:50%;left:50%;right:auto;bottom:auto;margin:0;transform:translate(-50%,-50%);max-height:calc(100dvh - 1.5rem);overflow:auto;width:min(28rem,calc(100% - 1.5rem));border:1px solid #e6deee;border-radius:.65rem;background:#fff;color:#18141e;padding:clamp(.65rem,3vw,1.15rem);box-shadow:0 12px 40px #0005}.aw-promo-dialog::backdrop{background:#0007}.aw-promo-dialog h3{margin:0 0 .45rem}.aw-promo-dialog p{color:#514663;margin:.25rem 0 .55rem}.aw-promo-dialog label{display:grid;gap:.22rem;font-size:.83rem;font-weight:720} .aw-promo-dialog fieldset{margin:.65rem 0 0;padding:.3rem .6rem;border:1px solid #e6deee;border-radius:.35rem}.aw-promo-dialog legend{font-size:.82rem;font-weight:800}.aw-promo-dialog label.aw-promo-radio{display:flex;align-items:center;gap:.45rem;min-height:44px}.aw-promo-dialog .aw-promo-radio input{accent-color:#62448e}.aw-promo-dialog form>div{display:flex;flex-wrap:wrap;justify-content:end;gap:.42rem;margin:.75rem 0 0}.aw-promo-dialog :is(select,button){min-height:44px;background:white;border:1px solid #d6cadf;border-radius:.38rem;padding:.3rem .6rem;color:#211832;font:inherit}.aw-promo-dialog .aw-promo-danger{background:#a51e2e;border-color:#a51e2e;color:white;font-weight:800}
 .aw-room-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:500px){.aw-room-row{grid-template-columns:1fr 1fr}.aw-room-actions{grid-column:1/-1}.aw-promo-row .aw-room-actions{grid-column:2}.aw-room-row>span{text-align:right}}
