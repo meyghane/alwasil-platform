@@ -1,0 +1,79 @@
+'use client';
+import Link from 'next/link';
+import { useState, useSyncExternalStore, type FormEvent } from 'react';
+type EventRow={id:string;title:string;date:string;time:string;capacity:number;registered:number};
+const eventsPath='/pro/apercu?organisme=institut&rubrique=evenements';
+const dates=new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'UTC'});
+const key='aw-pro-institute-events-v1';
+const seed:EventRow[]=[
+ {id:'DEMO-PORTES',title:'Portes ouvertes de l’institut',date:'2027-01-16',time:'10:00',capacity:40,registered:28},
+ {id:'DEMO-PARENTS',title:'Rencontre avec les familles',date:'2027-02-14',time:'15:00',capacity:24,registered:9},
+];
+const listeners=new Set<()=>void>();let cached=seed;let raw:string|null=null;
+function subscribe(listener:()=>void){listeners.add(listener);return()=>{listeners.delete(listener);};}
+function snapshot(){
+ try {const current=sessionStorage.getItem(key);if(current!==raw){const parsed=current?JSON.parse(current):seed;cached=Array.isArray(parsed)?parsed:seed;raw=current;}}catch{}
+ return cached;
+}
+function write(next:EventRow[]){
+ cached=next;try{const json=JSON.stringify(next);sessionStorage.setItem(key,json);raw=json;}catch{}
+ listeners.forEach(fn=>fn());
+}
+const server=()=>seed;
+const sort=(rows:EventRow[])=>[...rows].sort((a,b)=>(a.date+'T'+a.time).localeCompare(b.date+'T'+b.time));
+function validDate(date:string) {
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+ const d=new Date(date+'T00:00:00Z');return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===date;
+}
+function available(row:EventRow){return Math.max(0,row.capacity-row.registered);}
+export default function InstituteEvents({summary=false}:{summary?:boolean}){
+ const rows=useSyncExternalStore(subscribe,snapshot,server);
+ const [message,setMessage]=useState('');
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const upcoming=sort(rows).filter(row=>row.date>=today);
+ const shown=summary?upcoming.slice(0,3):upcoming;
+ function add(event:FormEvent<HTMLFormElement>) {
+  event.preventDefault();const form=event.currentTarget,d=new FormData(form);
+  const title=String(d.get('title')??'').trim(),date=String(d.get('date')??''),time=String(d.get('time')??'');
+  const rawCapacity=String(d.get('capacity')??'').trim(),rawRegistered=String(d.get('registered')??'').trim();
+  const capacity=Number(rawCapacity),registered=Number(rawRegistered);
+  if(!title||title.length>100||!validDate(date)||date<today||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)||!rawCapacity||!rawRegistered||!Number.isInteger(capacity)||capacity<1||capacity>10000||!Number.isInteger(registered)||registered<0||registered>capacity){setMessage('Vérifie la date, l’horaire et le nombre d’inscrits par rapport à la capacité.');return;}
+  if(rows.length>=100){setMessage('La limite de la démonstration est atteinte.');return;}
+  write([...snapshot(),{id:'DEMO-'+crypto.randomUUID(),title,date,time,capacity,registered}]);
+  form.reset();setMessage('Événement planifié dans cet onglet. Rien n’a été publié.');
+ }
+ function changeRegistered(event:FormEvent<HTMLFormElement>,row:EventRow){
+  event.preventDefault();
+  const value=String(new FormData(event.currentTarget).get('count')??'').trim();
+  const n=Number(value);
+  if(!value||!Number.isInteger(n)||n<0||n>row.capacity){setMessage('Le nombre d’inscrits doit rester entre 0 et '+row.capacity+'.');return;}
+  write(snapshot().map(item=>item.id===row.id?{...item,registered:n}:item));setMessage('Nombre d’inscrits mis à jour pour '+row.title+'.');
+ }
+ return <section className="aw-inst-event" aria-label="Événements de l’institut">
+  <style>{styles}</style>
+  <div className="aw-inst-event-head"><h2>Événements à venir</h2>{summary&&<Link href={eventsPath}>Planifier un événement <span aria-hidden="true">↗</span></Link>}</div>
+  {!summary&&<><p>Événements fictifs, visibles uniquement dans cet onglet. Aucun formulaire d’inscription public ni billet créé.</p>
+   <details><summary>Planifier un événement</summary><form onSubmit={add} className="aw-inst-event-form">
+    <label>Nom <input name="title" maxLength={100} required /></label><label>Date <input name="date" type="date" min={today} required /></label>
+    <label>Heure <input name="time" type="time" required /></label><label>Capacité <input name="capacity" type="number" min="1" max="10000" required /></label>
+    <label>Déjà inscrits <input name="registered" type="number" min="0" defaultValue="0" required /></label><button type="submit">Planifier dans la démo</button>
+   </form></details>
+  </>}
+  {!shown.length&&<p>Aucun événement à venir.</p>}
+  {shown.length>0&&<ul>{shown.map(row=><li key={row.id}><div>
+    <strong>{row.title}</strong><time dateTime={row.date+'T'+row.time}>{dates.format(new Date(row.date+'T00:00:00Z'))} à {row.time.replace(':',' h ')}</time>
+   </div><div className="aw-inst-event-count"><span><strong>{row.registered}</strong> {row.registered===1?'inscrit':'inscrits'}</span><span>{available(row)===0?'Complet':available(row)+(available(row)===1?' place restante':' places restantes')}</span></div>
+   {!summary&&<details><summary>Modifier les inscrits</summary><form onSubmit={e=>changeRegistered(e,row)} className="aw-inst-event-form"><label>Nombre d’inscrits <input name="count" type="number" min="0" max={row.capacity} defaultValue={row.registered} required /></label><button type="submit">Enregistrer</button></form></details>}
+  </li>)}</ul>}
+  {!summary&&<p role="status">{message}</p>}
+ </section>;
+}
+const styles=`
+.aw-inst-event{background:#fff;border:1px solid #e6deee;border-radius:.72rem;padding:clamp(.65rem,2vw,1.05rem);margin-bottom:.8rem}
+.aw-inst-event-head{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap}.aw-inst-event h2{margin:0;font-size:1.04rem}
+.aw-inst-event-head a{min-height:44px;display:inline-flex;align-items:center;color:#523386;font-weight:780}.aw-inst-event p{margin:.55rem 0;color:#50445c}
+.aw-inst-event ul{list-style:none;padding:0;margin:.55rem 0 0}.aw-inst-event li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.3rem .8rem;border-top:1px solid #ede7f2;padding:.65rem 0}.aw-inst-event time{display:block;color:#554760;font-size:.81rem}
+.aw-inst-event-count{display:flex;flex-wrap:wrap;gap:.4rem;font-size:.8rem}.aw-inst-event-count span{background:#f3eef8;border-radius:.32rem;padding:.27rem .42rem}
+.aw-inst-event summary{cursor:pointer;min-height:40px;padding:.26rem 0;font-weight:750;color:#523386}.aw-inst-event-form{display:flex;align-items:end;gap:.4rem;flex-wrap:wrap;padding:.45rem;background:#faf7fd;border-radius:.45rem}.aw-inst-event-form label{display:grid;font-size:.83rem;font-weight:700;gap:.22rem}
+.aw-inst-event-form input,.aw-inst-event-form button{font:inherit;background:#fff;border:1px solid #dcd5e6;border-radius:.38rem;padding:.35rem .5rem;min-height:44px}.aw-inst-event-form input[type=number]{width:6rem}.aw-inst-event-form button{background:#efff71;font-weight:750;cursor:pointer}
+`;

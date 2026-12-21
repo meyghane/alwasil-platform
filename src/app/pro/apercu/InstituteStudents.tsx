@@ -10,7 +10,7 @@ const payments = ['Payé', 'Partiel', 'À payer', 'En retard'] as const;
 const attendanceOptions = ['Présent', 'Absent', 'Excusé', 'Non renseigné'] as const;
 
 type Installment = { date: string; cents: number };
-type Student = {
+export type Student = {
   id: string;
   first: string;
   last: string;
@@ -69,6 +69,14 @@ function updateRegister(change: (previous: Student[]) => Student[]) {
     snapshotRaw = nextRaw;
   } catch { /* In-memory fallback. */ }
   listeners.forEach(listener => listener());
+}
+export function useInstituteRegister() {
+  return useSyncExternalStore(subscribeRegister, getRegister, getServerRegister);
+}
+export function countStudyGroup(students: readonly Student[], group: StudyGroup, promotion?: string) {
+  return students.filter(student => student.studyGroupId
+      ? student.studyGroupId === group.id
+      : student.group === group.name && student.promo === (group.promotion ?? promotion) && (!student.studyYear || student.studyYear === group.year)).length;
 }
 const demoDate = '2026-12-21';
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2, minimumFractionDigits: 0 });
@@ -176,7 +184,7 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
   const promoOptions = [...new Set([...promos, ...catalog.promos])];
   const groupOptions = [...new Set([...classes, ...catalog.rooms, ...catalog.studyGroups.map(group=>group.name)])];
   const columnOptions = { courses:courseOptions,promo:promoOptions,group:groupOptions };
-  const records = useSyncExternalStore(subscribeRegister, getRegister, getServerRegister);
+  const records = useInstituteRegister();
   const [message, setMessage] = useState('');
   const [year, setYear] = useState<StudyGroup['year'] | ''>('');
   const [groupId, setGroupId] = useState('');
@@ -188,11 +196,7 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
   const [intakeCustomDay, setIntakeCustomDay] = useState(5);
   const [dateEdits, setDateEdits] = useState<Record<number, string>>({});
   const yearGroups = catalog.studyGroups.filter(group => group.year === year && (!group.promotion || group.promotion === intakePromotion));
-  function seatCount(group: StudyGroup) {
-    return records.filter(student => student.studyGroupId
-      ? student.studyGroupId === group.id
-      : student.group === group.name && student.promo === (group.promotion ?? intakePromotion) && (!student.studyYear || student.studyYear === group.year)).length;
-  }
+  const seatCount = (group:StudyGroup) => countStudyGroup(records,group,intakePromotion);
   const capFor = (group: StudyGroup) => effectiveGroupCapacity(group, group.room ? catalog.roomCapacities[group.room] : undefined);
   const isFull = (group: StudyGroup) => {const cap=capFor(group);return cap!==null && seatCount(group)>=cap;};
   const intakeDay = intakePreference === 'custom' ? intakeCustomDay : Number(intakePreference);

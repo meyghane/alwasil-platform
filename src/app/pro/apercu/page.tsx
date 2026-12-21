@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import MosqueWorkspace from './MosqueWorkspace';
 import InstitutePlanner from './InstitutePlanner';
+import InstituteOverview from './InstituteOverview';
+import InstituteEvents from './InstituteEvents';
 import InstituteStudents from './InstituteStudents';
 import InstituteSettings from './InstituteSettings';
 import InstituteTreasury from './InstituteTreasury';
@@ -18,6 +20,7 @@ const groups = {
   ],
   institut: [
     { title:'Pilotage', links:[['vue','Vue d’ensemble'],['planning','Planning des cours']] },
+    { title:'Vie de l’institut', links:[['evenements','Événements']] },
     { title:'Pédagogie', links:[['configuration','Configuration pédagogique']] },
     { title:'Dossiers élèves', links:[['eleves','Élèves et paiements'],['presences','Feuille de présence'],['inscriptions','Inscriptions']] },
     { title:'Administration', links:[['tresorerie','Trésorerie'],['equipe','Équipe']] },
@@ -69,9 +72,10 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
         {role==='mosquee'&&(['ecran','horaires','agenda'].includes(tab)
           ? <MosqueWorkspace view={tab==='ecran'?'screen':tab==='horaires'?'prayers':'calendar'} />
           : <section className="aw-pro-section"><h2>Rôles de la mosquée</h2><p>Responsable des horaires, gestion de l’agenda et équipe accueil. Les accès réels ne sont pas activés.</p></section>)}
-        {role==='institut'&&tab==='vue'&&<div className="aw-pro-sections">{nextSections.map(section=><section className="aw-pro-section" key={section.id}>
+        {role==='institut'&&tab==='vue'&&<><InstituteOverview/><InstituteEvents summary/><div className="aw-pro-sections">{nextSections.map(section=><section className="aw-pro-section" key={section.id}>
           <h2>{section.title}</h2><p>{section.body}</p><Link href={path(role,section.id)}>{section.action} <span aria-hidden="true">↗</span></Link>
-        </section>)}</div>}
+        </section>)}</div></>}
+        {role==='institut'&&tab==='evenements'&&<InstituteEvents/>}
         {role==='institut'&&tab==='planning'&&<InstitutePlanner initialCourse={typeof params.cours==='string'?params.cours:undefined}/>}
         {role==='institut'&&tab==='eleves'&&<InstituteStudents/>}
         {role==='institut'&&tab==='tresorerie'&&<InstituteTreasury/>}
