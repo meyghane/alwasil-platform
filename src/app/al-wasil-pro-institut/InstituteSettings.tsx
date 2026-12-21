@@ -96,13 +96,10 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const [generation,setGeneration]=useState(0);
  const [showAddRoom,setShowAddRoom]=useState(false);
  const [editingGroup,setEditingGroup]=useState<string|null>(null);
- const [addingGroup,setAddingGroup]=useState(false);
- const [newGroupName,setNewGroupName]=useState('');
- const [promotionFilter,setPromotionFilter]=useState('');
  const [scheduleGroupId,setScheduleGroupId]=useState<string|null>(null);
  const scheduleSection=useRef<HTMLElement>(null);
  useEffect(()=>{if(scheduleGroupId)scheduleSection.current?.scrollIntoView({block:'nearest'});},[scheduleGroupId]);
- const visibleGroups=catalog.studyGroups.filter(group=>!promotionFilter||group.promotion===promotionFilter);
+ const visibleGroups=catalog.studyGroups;
  const activeScheduleGroup=visibleGroups.find(group=>group.id===scheduleGroupId);
  const [removeGroupId,setRemoveGroupId]=useState<string|null>(null);
  const groupDialog=useRef<HTMLDialogElement>(null);
@@ -126,7 +123,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   setTeacherAction(old=>old?.id===id&&old.action===action?null:{id,action});
  }
  const textButton={minHeight:36,border:0,background:'transparent',padding:'0 .2rem',color:'#503184',fontWeight:750,textDecoration:'underline',textUnderlineOffset:3,cursor:'pointer'};
- function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setPromoAction(null);setEditingGroup(null);setAddingGroup(false);setNewGroupName('');setScheduleGroupId(null);setPromotionFilter('');setRemoveGroupId(null);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
+ function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setPromoAction(null);setEditingGroup(null);setScheduleGroupId(null);setRemoveGroupId(null);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
  const tabs=<nav className="aw-pro-config-tabs" aria-label="Configuration pédagogique" style={{display:'flex',flexWrap:'wrap',gap:6}}>
   {([['promotions','Promotions'],['groupes','Groupes'],['professeurs','Professeurs'],['salles','Salles'],['cours','Matières']] as const).map(([id,title])=><button type="button" key={id} aria-pressed={view===id} style={{...fieldControl,background:view===id?'#efff71':'white',fontWeight:800}} onClick={()=>navigate(id)}>{title}</button>)}
  </nav>;
@@ -231,26 +228,35 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   </section>}
   {promoteList()}
  </div>;
+ function yearForPromotion(promotion:string,existing?:StudyGroup):StudyGroup['year']{
+  const label=promotion.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  const named:Record<string,StudyGroup['year']>={premiere:1,deuxieme:2,seconde:2,troisieme:3,quatrieme:4,cinquieme:5};
+  const match=label.match(/^(premiere|deuxieme|seconde|troisieme|quatrieme|cinquieme)(?:\s|$)/);
+  if(match)return named[match[1]];
+  const numeric=label.match(/^(?:annee\s+([1-5])|([1-5])(?:ere|eme|re|e)?\s+annee)$/);
+  if(numeric)return Number(numeric[1]??numeric[2]) as StudyGroup['year'];
+  if(existing?.promotion===promotion)return existing.year;
+  const years=new Set(catalog.studyGroups.filter(group=>group.promotion===promotion).map(group=>group.year));
+  return years.size===1?[...years][0]:existing?.year??1;
+ }
  function groupForm(existing?:StudyGroup){
   return <form key={existing?.id??'new'} className="aw-room-form aw-promo-edit" onSubmit={event=>{
    event.preventDefault();const form=event.currentTarget,data=new FormData(form);
    const name=String(data.get('groupName')??'').trim(),promotion=String(data.get('promotion')??'');
-   const year=Number(data.get('year')) as StudyGroup['year'],raw=String(data.get('capacity')??'');
+   const year=yearForPromotion(promotion,existing),raw=String(data.get('capacity')??'');
    const capacity=raw?Number(raw):undefined;
    if(!valueIsText(name)||![1,2,3,4,5].includes(year)||!catalog.promos.includes(promotion)||capacity!==undefined&&(!Number.isInteger(capacity)||capacity<1||capacity>1000)){setMessage('Vérifie le libellé, la promotion, l’année et le maximum d’élèves.');return;}
    if((!existing&&catalog.studyGroups.length>=100)||catalog.studyGroups.some(g=>g.id!==existing?.id&&g.promotion===promotion&&g.year===year&&g.name.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){setMessage('Ce groupe existe déjà dans cette promotion et cette année, ou la démo est pleine.');return;}
    const next:StudyGroup=existing?{...existing,name,year,promotion,capacity}:{id:'group-'+crypto.randomUUID(),name,year,promotion,capacity,scheduled:false,day:6,start:600,end:720};
    const stored=save({...catalog,studyGroups:existing?catalog.studyGroups.map(group=>group.id===existing.id?next:group):[...catalog.studyGroups,next]});
-   if(promotionFilter&&promotionFilter!==promotion)setPromotionFilter(promotion);
    setMessage(stored?(existing?'Groupe mis à jour.':'Groupe ajouté. Tu peux régler ses horaires plus bas.'):'Groupe modifié ici, sans sauvegarde dans ce navigateur.');
-   if(existing)setEditingGroup(null);else{form.reset();setAddingGroup(false);setNewGroupName('');}
+   if(existing)setEditingGroup(null);else form.reset();
   }}>
-   <label>Libellé<input name="groupName" defaultValue={existing?.name??newGroupName} maxLength={100} required/></label>
-   <label>Promotion<select name="promotion" defaultValue={existing?.promotion&&catalog.promos.includes(existing.promotion)?existing.promotion:promotionFilter} required><option value="">Choisir une promotion</option>{catalog.promos.map(promo=><option key={promo}>{promo}</option>)}</select></label>
-   <label>Année<select name="year" defaultValue={existing?.year??1}>{([1,2,3,4,5] as const).map(y=><option key={y} value={y}>{studyYears[y]}</option>)}</select></label>
+   <label>Libellé<input name="groupName" defaultValue={existing?.name??''} placeholder="Ex. Groupe A" maxLength={100} required/></label>
+   <label>Promotion<select name="promotion" defaultValue={existing?.promotion&&catalog.promos.includes(existing.promotion)?existing.promotion:''} required><option value="">Choisir une promotion</option>{catalog.promos.map(promo=><option key={promo}>{promo}</option>)}</select></label>
    <label>Maximum d’élèves<input name="capacity" defaultValue={existing?.capacity??''} type="number" min="1" max="1000" step="1" placeholder="Sans plafond propre"/></label>
-   <button type="submit">{existing?'Enregistrer les modifications':'Ajouter le groupe'}</button>
-   <button type="button" onClick={()=>existing?setEditingGroup(null):setAddingGroup(false)}>Annuler</button>
+   <button type="submit" disabled={!existing&&!catalog.promos.length}>{existing?'Enregistrer les modifications':'Ajouter le groupe'}</button>
+   {existing&&<button type="button" onClick={()=>setEditingGroup(null)}>Annuler</button>}
   </form>;
  }
  function saveSchedule(event:FormEvent<HTMLFormElement>,group:StudyGroup){
@@ -261,42 +267,40 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   const stored=save({...catalog,studyGroups:catalog.studyGroups.map(other=>other.id===group.id?{...other,day,start,end,room,scheduled:true}:other)});
   setScheduleGroupId(null);setMessage(stored?'Horaires enregistrés.':'Horaires modifiés ici, sans sauvegarde dans ce navigateur.');
  }
- if(view==='groupes')return <div className="aw-pro-sections">{tabs}
-  <style>{roomStyles}</style>
-  <section className="aw-pro-group-overview" aria-label="Groupes par promotion"><h2>Groupes par promotion</h2>
-   <div className="aw-pro-group-cards">
-    <button type="button" aria-pressed={!promotionFilter} onClick={()=>{setPromotionFilter('');setScheduleGroupId(null);}}>Toutes les promotions <small>{catalog.studyGroups.length} groupes</small></button>
-    {catalog.promos.map(name=><button type="button" key={name} aria-pressed={promotionFilter===name} onClick={()=>{setPromotionFilter(name);setScheduleGroupId(null);}}><strong>{name}</strong><small>{catalog.studyGroups.filter(group=>group.promotion===name).length} groupe(s) · {pupilsFor(name)} élève(s)</small></button>)}
-   </div>
-  </section>
-  <section className="aw-pro-compact-add"><h2>Ajouter un groupe</h2>
-   {!addingGroup&&<form className="aw-room-form aw-promo-edit" onSubmit={event=>{
-    event.preventDefault();
-    if(!valueIsText(newGroupName)){setMessage('Indique le libellé du groupe.');return;}
-    if(!catalog.promos.length){setMessage('Ajoute une promotion avant de créer le groupe.');return;}
-    setEditingGroup(null);setAddingGroup(true);setMessage('');
-   }}>
-    <label>Libellé<input maxLength={100} required value={newGroupName} onChange={event=>setNewGroupName(event.target.value)} placeholder="Ex. Groupe A"/></label>
-    <button type="submit">Ajouter un groupe</button>
-   </form>}
-   {addingGroup&&<><p>Associe « {newGroupName} » à une promotion, une année et un créneau.</p>{groupForm()}<button type="button" style={fieldControl} onClick={()=>setAddingGroup(false)}>Annuler l’ajout</button></>}
-  </section>
-  <section className="aw-pro-promo-list"><h2>Groupes{promotionFilter?' · '+promotionFilter:''} ({visibleGroups.length})</h2>
-   {!visibleGroups.length&&<p>Aucun groupe dans cette sélection.</p>}
-   <ul className="aw-room-list" aria-label="Groupes de l’institut">{[...visibleGroups].sort((a,b)=>a.year-b.year||a.name.localeCompare(b.name,'fr')).map(group=>{
+ function groupRows(groups:StudyGroup[]){
+  return [...groups].sort((a,b)=>a.year-b.year||a.name.localeCompare(b.name,'fr')).map(group=>{
     const ref=group.promotion&&catalog.promos.includes(group.promotion);
     const count=groupPupils(group.id);
     return <li key={group.id} className="aw-room-item">
      <div className="aw-room-row aw-promo-row">
-      <div><strong>{group.name}</strong><small className="aw-promo-counts">{studyYears[group.year]} · {ref?group.promotion:<strong style={{color:'#922735'}}>À réaffecter : promotion manquante</strong>} · {count} {count===1?'élève':'élèves'}{group.capacity?' · maximum '+group.capacity:''}{group.scheduled===false?' · horaires à régler':''}</small></div>
+      <div><strong>{group.name}</strong><small className="aw-promo-counts">{studyYears[group.year]} · {ref?group.promotion:<strong style={{color:'#922735'}}>À réaffecter : promotion manquante</strong>} · {count} {count===1?'élève':'élèves'}{group.capacity?' · '+group.capacity+' élèves max.':' · Maximum non renseigné'}{group.scheduled===false?' · horaires à régler':''}</small></div>
       <div className="aw-room-actions">
-       <button type="button" title="Modifier" aria-label={'Modifier '+group.name} aria-expanded={editingGroup===group.id} onClick={()=>{setEditingGroup(editingGroup===group.id?null:group.id);setAddingGroup(false);setMessage('');}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 6 3 3m-12 9 1-4L17 4a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L10 17l-4 1Z"/></svg></button>
+       <button type="button" title="Modifier" aria-label={'Modifier '+group.name} aria-expanded={editingGroup===group.id} onClick={()=>{setEditingGroup(editingGroup===group.id?null:group.id);setMessage('');}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 6 3 3m-12 9 1-4L17 4a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L10 17l-4 1Z"/></svg></button>
        <button type="button" title="Supprimer" aria-label={'Supprimer '+group.name} onClick={()=>{setRemoveGroupId(group.id);setMessage('');}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m2 0-.8 13H7.8L7 7m3 4v5m4-5v5"/></svg></button>
       </div>
      </div>
      {editingGroup===group.id&&groupForm(group)}
     </li>;
-   })}</ul>
+  });
+ }
+ if(view==='groupes')return <div className="aw-pro-sections">{tabs}
+  <style>{roomStyles}</style>
+  <section className="aw-pro-compact-add"><h2>Ajouter un groupe</h2>
+   {!catalog.promos.length&&<p>Ajoute une promotion avant de créer un groupe.</p>}
+   {groupForm()}
+  </section>
+  <section className="aw-pro-group-overview" aria-label="Groupes par promotion"><h2>Groupes par promotion</h2>
+   {!catalog.promos.length&&<p>Aucune promotion pour l’instant.</p>}
+   <div className="aw-pro-group-cards">
+    {catalog.promos.map(name=>{
+     const groups=catalog.studyGroups.filter(group=>group.promotion===name);
+     return <article className="aw-pro-promotion-card" key={name}>
+      <header><h3>{name}</h3><span>{groups.length} {groups.length===1?'groupe':'groupes'}</span></header>
+      {groups.length?<ul className="aw-room-list" aria-label={'Groupes de '+name}>{groupRows(groups)}</ul>:<p>Aucun groupe pour l’instant.</p>}
+     </article>;
+    })}
+   </div>
+   {unlinkedGroups.length>0&&<div className="aw-pro-promo-list"><h3>Groupes à réaffecter ({unlinkedGroups.length})</h3><ul className="aw-room-list" aria-label="Groupes à réaffecter">{groupRows(unlinkedGroups)}</ul></div>}
    {removalGroup&&<dialog ref={groupDialog} className="aw-promo-dialog" aria-labelledby="aw-group-delete-title" onCancel={()=>setRemoveGroupId(null)} onClose={()=>{if(removalGroup)setRemoveGroupId(null);}}>
     <h3 id="aw-group-delete-title">Supprimer « {removalGroup.name} » ?</h3>
     <p>{groupPupils(removalGroup.id)} élève(s) dans ce groupe. Aucun dossier élève ne sera supprimé.</p>
@@ -492,7 +496,7 @@ const roomStyles=`
 .aw-room-inline,.aw-room-add form{padding:.6rem;background:#f8f5fb;border-radius:.45rem;margin:.25rem 0 .45rem}.aw-room-inline p{margin:0 0 .35rem}
 .aw-promo-counts{display:block;color:#544962;font-size:.81rem;margin-top:.17rem}.aw-promo-row{grid-template-columns:minmax(0,1fr) auto}.aw-promo-edit{padding:.35rem 0}.aw-promo-row button svg{display:block}.aw-pro-promo-list h2{margin:.25rem 0;font-size:1.04rem}
  .aw-promo-dialog{position:fixed;top:50%;left:50%;right:auto;bottom:auto;margin:0;transform:translate(-50%,-50%);max-height:calc(100dvh - 1.5rem);overflow:auto;width:min(28rem,calc(100% - 1.5rem));border:1px solid #e6deee;border-radius:.65rem;background:#fff;color:#18141e;padding:clamp(.65rem,3vw,1.15rem);box-shadow:0 12px 40px #0005}.aw-promo-dialog::backdrop{background:#0007}.aw-promo-dialog h3{margin:0 0 .45rem}.aw-promo-dialog p{color:#514663;margin:.25rem 0 .55rem}.aw-promo-dialog label{display:grid;gap:.22rem;font-size:.83rem;font-weight:720} .aw-promo-dialog fieldset{margin:.65rem 0 0;padding:.3rem .6rem;border:1px solid #e6deee;border-radius:.35rem}.aw-promo-dialog legend{font-size:.82rem;font-weight:800}.aw-promo-dialog label.aw-promo-radio{display:flex;align-items:center;gap:.45rem;min-height:44px}.aw-promo-dialog .aw-promo-radio input{accent-color:#62448e}.aw-promo-dialog form>div{display:flex;flex-wrap:wrap;justify-content:end;gap:.42rem;margin:.75rem 0 0}.aw-promo-dialog :is(select,button){min-height:44px;background:white;border:1px solid #d6cadf;border-radius:.38rem;padding:.3rem .6rem;color:#211832;font:inherit}.aw-promo-dialog .aw-promo-danger{background:#a51e2e;border-color:#a51e2e;color:white;font-weight:800}
-.aw-pro-compact-add{background:none;border:0;padding:0;box-shadow:none}.aw-pro-compact-add h2{margin:.25rem 0;font-size:1.04rem}.aw-pro-compact-add .aw-promo-edit{margin:0}.aw-pro-group-overview h2{margin:.25rem 0 .45rem;font-size:1.04rem}.aw-pro-group-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.5rem}.aw-pro-group-cards button{min-height:54px;text-align:left;background:#f3eef8;color:#251834;border:1px solid #e1d7ec;border-radius:.38rem;padding:.38rem .55rem;font:inherit;font-weight:770;cursor:pointer}.aw-pro-group-cards button[aria-pressed=true]{background:#efff71;border-color:#514730}.aw-pro-group-cards small{display:block;color:#544962;font-size:.78rem;margin-top:.17rem}.aw-pro-group-hours{scroll-margin:1rem}
+.aw-pro-compact-add{background:none;border:0;padding:0;box-shadow:none}.aw-pro-compact-add h2{margin:.25rem 0;font-size:1.04rem}.aw-pro-compact-add .aw-promo-edit{margin:0}.aw-pro-group-overview h2{margin:.25rem 0 .45rem;font-size:1.04rem}.aw-pro-group-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.8rem;align-items:start}.aw-pro-promotion-card{min-width:0;border:1px solid #e8e1ee;border-radius:.9rem;overflow:hidden;background:#fcfaf7}.aw-pro-promotion-card>header{display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.8rem .9rem;background:#1a1621;color:#fff}.aw-pro-promotion-card>header h3{margin:0;color:#fff;font-size:1.04rem;overflow-wrap:anywhere}.aw-pro-promotion-card>header span{background:#efff71;color:#221c2a;border-radius:1rem;padding:.2rem .55rem;font-size:.78rem;font-weight:750}.aw-pro-promotion-card>p,.aw-pro-promotion-card>.aw-room-list{margin:.5rem .85rem}.aw-pro-promotion-card .aw-room-item:first-child{border-top:0}.aw-pro-group-hours{scroll-margin:1rem}
 .aw-room-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:500px){.aw-room-row{grid-template-columns:1fr 1fr}.aw-room-actions{grid-column:1/-1}.aw-promo-row .aw-room-actions{grid-column:2}.aw-room-row>span{text-align:right}}
 `;
