@@ -87,7 +87,7 @@ const QUICK_CATEGORIES = [
   { href: '/education', icon: BookOpen, label: 'Apprentissage' },
   { href: '/sante', icon: Stethoscope, label: 'Santé' },
   { href: '/librairies', icon: Library, label: 'Librairies' },
-  { href: '/piscines', icon: Waves, label: 'Piscines' },
+  { href: '/hijabi-friendly', icon: Waves, label: 'Espace Hijabi friendly' },
 ];
 
 const SECTIONS: Section[] = [
@@ -97,7 +97,7 @@ const SECTIONS: Section[] = [
   { href: '/education', icon: BookOpen, color: '#4a0e58', bg: '#f0ebfa', title: 'Apprentissage', arabic: 'العلم', description: 'Instituts, cours d\'arabe, cercles d\'étude et professeurs de Coran.', tags: ['Instituts', 'Arabe', 'Halaqa', 'Tajwid'], image: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800&q=80' },
   { href: '/librairies', icon: Library, color: '#2c0835', bg: '#ecfdf5', title: 'Librairies', arabic: 'المكتبة', description: 'Librairies islamiques d\'Île-de-France : livres, Corans, arabe.', tags: ['Corans', 'Livres', 'Enfants'], image: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=800&q=80' },
   { href: '/sante', icon: Stethoscope, color: '#3a0a45', bg: '#f0ebfa', title: 'Santé', arabic: 'الشفاء', description: 'Psychologues, hijama et accompagnement : consultez les informations de chaque professionnel.', tags: ['Psychologues', 'Hijama', 'Roqya'], image: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&q=80' },
-  { href: '/piscines', icon: Waves, color: '#662a94', bg: '#f0ebfa', title: 'Piscines Burkini', arabic: 'السباحة', description: 'Créneaux burkini et maillots couvrants en Île-de-France.', tags: ['Créneaux femmes', 'Burkini', 'IdF'], image: 'https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?w=800&q=80' },
+  { href: '/hijabi-friendly', icon: Waves, color: '#662a94', bg: '#f0ebfa', title: 'Espace Hijabi friendly', arabic: 'الخصوصية', description: 'Piscines adaptées et salons de coiffure à l’abri des regards.', tags: ['Piscines', 'Coiffure'], image: 'https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?w=800&q=80' },
   { href: '/justice', icon: ShieldCheck, color: '#3a0a45', bg: '#f0ebfa', title: 'Justice & Droits', arabic: 'العدل', description: 'Vos droits en France, FAQ voile/prière et signalements ARCOM.', tags: ['Voile au travail', 'ARCOM', 'Discrimination'], image: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=800&q=80' },
 ];
 
