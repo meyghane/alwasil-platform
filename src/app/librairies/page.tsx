@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import EmergencyCatalog from '@/components/EmergencyCatalog';
 import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import { getLibrairies } from '@/lib/db-queries';
@@ -17,10 +18,17 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function LibrairiesPage() {
-  try { return await livePage(); } catch (error) {
+  let directory;
+  try { directory = await livePage(); } catch (error) {
     if (!isCatalogQuotaError(error)) throw error;
-    return <EmergencyCatalog category="library" />;
+    directory = <EmergencyCatalog category="library" />;
   }
+  return <>{directory}
+    <section className="container" aria-labelledby="library-local-guide" style={{ maxWidth: '75rem', padding: '0 1rem 2.5rem' }}>
+      <h2 id="library-local-guide">Trouver des livres sur l’islam à Mantes-la-Jolie</h2>
+      <p>Si tu cherches une adresse au Val Fourré ou dans le centre, retrouve les librairies et les options d’emprunt dans le <Link href="/blog/librairie-musulmane-mantes-la-jolie">guide des livres sur l’islam à Mantes-la-Jolie</Link>.</p>
+    </section>
+  </>;
 }
 async function livePage() {
   const [librairies, detailLinks] = await Promise.all([getLibrairies(true), getPublicListingLinks('library')]);

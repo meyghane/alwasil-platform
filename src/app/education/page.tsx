@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { emergencyEducationCards } from '@/lib/emergency-rubric-cards';
 import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import { getNearbyLocations } from '@/lib/public-nearby';
@@ -42,13 +43,30 @@ export default async function EducationPage({ searchParams }: { searchParams: Pr
   try {
     const [instituts, listingLinks] = await Promise.all([getInstituts(true), getPublicListingLinks('institute')]);
     const locations = await getNearbyLocations('institute', instituts.map(item => item.id));
-    return <EducationClient key={initialDepartment} initialDepartment={initialDepartment} instituts={instituts} locations={locations} listingLinks={listingLinks} />;
+    return <><EducationClient key={initialDepartment} initialDepartment={initialDepartment} instituts={instituts} locations={locations} listingLinks={listingLinks} /><EducationQuestions /></>;
   } catch (error) {
     if (!isCatalogQuotaError(error)) throw error;
     const { instituts, listingLinks } = emergencyEducationCards();
     return <>
       <p role="status" style={{ maxWidth: '75rem', margin: '1rem auto', padding: '.6rem 1rem', color: '#57534e' }}>Affichage temporaire : seules les fiches rétablies sont visibles. Certaines recherches et certains filtres peuvent donner des résultats incomplets.</p>
       <EducationClient initialDepartment={initialDepartment} instituts={instituts} locations={{}} listingLinks={listingLinks} />
+      <EducationQuestions />
     </>;
   }
+}
+
+function EducationQuestions() {
+  return (
+    <section className="container" aria-labelledby="education-questions" style={{ maxWidth: '75rem', padding: '0 1rem 2.5rem' }}>
+      <h2 id="education-questions">Questions fréquentes sur les cours</h2>
+      <dl>
+        <dt><strong>Comment savoir si un cours accepte les débutants ?</strong></dt>
+        <dd style={{ margin: '0.35rem 0 1.15rem' }}>Ouvre la fiche et regarde le niveau ou le public indiqué. Si le niveau n’est pas précisé, demande confirmation à l’institut avant de t’inscrire.</dd>
+        <dt><strong>Où trouver les cours à distance ?</strong></dt>
+        <dd style={{ margin: '0.35rem 0 1.15rem' }}><Link href="/education?format=en-ligne">Voir les cours et instituts en ligne</Link>. Pour une formation à date fixe, regarde aussi les <Link href="/education?vue=stages">stages et formations à venir</Link>.</dd>
+        <dt><strong>Où vérifier le prix et les inscriptions ?</strong></dt>
+        <dd style={{ margin: '0.35rem 0 0' }}>La fiche affiche le tarif quand l’organisme l’a communiqué. Vérifie auprès de lui que les inscriptions sont encore ouvertes avant de payer ou de te déplacer.</dd>
+      </dl>
+    </section>
+  );
 }
