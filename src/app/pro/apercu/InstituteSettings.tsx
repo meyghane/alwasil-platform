@@ -34,8 +34,8 @@ function parseWeekly(data:FormData){
  return slots;
 }
 const key='aw-pro-preview-catalog-v1';
-type Catalog={teachers:DemoTeacher[];courses:DemoCourse[];promos:string[];rooms:string[];studyGroups:StudyGroup[];roomCapacities:Record<string,number>};
-const initial:Catalog={teachers:demoTeachers,courses:demoCourses,promos:['2026-2027','Janvier 2027'],rooms:['A1','B2'],studyGroups:initialGroups.map((g,i)=>({...g,promotion:'2026-2027',room:i%2===0?'A1':'B2',capacity:g.year===2?20:undefined})),roomCapacities:{A1:25,B2:18}};
+type Catalog={teachers:DemoTeacher[];courses:DemoCourse[];promos:string[];rooms:string[];studyGroups:StudyGroup[];roomCapacities:Record<string,number>;promotionAliases:Record<string,string>};
+const initial:Catalog={teachers:demoTeachers,courses:demoCourses,promos:['2026-2027','Janvier 2027'],rooms:['A1','B2'],studyGroups:initialGroups.map((g,i)=>({...g,promotion:'2026-2027',room:i%2===0?'A1':'B2',capacity:g.year===2?20:undefined})),roomCapacities:{A1:25,B2:18},promotionAliases:{}};
 function valueIsText(v:unknown){return typeof v==='string'&&v.trim().length>0&&v.length<=120;}
 function read():Catalog{
  try {
@@ -51,7 +51,7 @@ function read():Catalog{
   const groupData=Array.isArray(p.studyGroups)?p.studyGroups.slice(0,100):initial.studyGroups;
   const studyGroups=groupData.filter(g=>g&&valueIsText(g.id)&&valueIsText(g.name)&&[1,2,3].includes(g.year)&&weekdays.includes(g.day)&&Number.isInteger(g.start)&&Number.isInteger(g.end)&&g.start>=0&&g.end<1440&&g.start<g.end);
   const roomCapacities=Object.fromEntries(Object.entries(p.roomCapacities??initial.roomCapacities).filter(([,n])=>Number.isInteger(n)&&n>0&&n<=1000));
-  return {teachers,courses,promos:options(p.promos,initial.promos,courses.map(c=>c.promo)),rooms:options(p.rooms,initial.rooms,courses.map(c=>c.room)),studyGroups,roomCapacities};
+  return {teachers,courses,promos:options(p.promos,initial.promos,courses.map(c=>c.promo)),rooms:options(p.rooms,initial.rooms,courses.map(c=>c.room)),studyGroups,roomCapacities,promotionAliases:Object.fromEntries(Object.entries(p.promotionAliases??{}).filter(([k,v])=>valueIsText(k)&&valueIsText(v)&&k!==v))};
  }catch{return initial;}
 }
 export function useDemoCatalog(){
@@ -87,13 +87,14 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const [message,setMessage]=useState('');
  const [generation,setGeneration]=useState(0);
  const [showAddRoom,setShowAddRoom]=useState(false);
+ const [promoAction,setPromoAction]=useState<{name:string;kind:'rename'|'remove'}|null>(null);
  const [roomAction,setRoomAction]=useState<{room:string;kind:'edit'|'remove'}|null>(null);
  const [teacherAction,setTeacherAction]=useState<{id:string;action:'assign'|'availability'}|null>(null);
  function openTeacherAction(id:string,action:'assign'|'availability'){
   setTeacherAction(old=>old?.id===id&&old.action===action?null:{id,action});
  }
  const textButton={minHeight:36,border:0,background:'transparent',padding:'0 .2rem',color:'#503184',fontWeight:750,textDecoration:'underline',textUnderlineOffset:3,cursor:'pointer'};
- function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
+ function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setPromoAction(null);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
  const tabs=<nav className="aw-pro-config-tabs" aria-label="Configuration pédagogique" style={{display:'flex',flexWrap:'wrap',gap:6}}>
   {([['promotions','Promotions'],['groupes','Groupes'],['cours','Matières'],['professeurs','Professeurs'],['salles','Salles']] as const).map(([id,title])=><button type="button" key={id} aria-pressed={view===id} style={{...fieldControl,background:view===id?'#efff71':'white',fontWeight:800}} onClick={()=>navigate(id)}>{title}</button>)}
  </nav>;
@@ -127,58 +128,62 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  }
  const control={minHeight:44,border:'1px solid #dcd5e6',borderRadius:7,padding:'.45rem .65rem',width:'100%'};
  const label={display:'grid',gap:4,fontWeight:700};
- function manageLabel(field:'promos'|'rooms',oldName:string,action:'rename'|'remove'|'move',newName=''){
-  const groupKey=field==='promos'?'promo':'room';
-  const other=field==='promos'?'rooms':'promos';
-  const linked=catalog.courses.filter(course=>course[groupKey]===oldName).length + catalog.studyGroups.filter(group=>field==='promos'?group.promotion===oldName:group.room===oldName).length;
-  if(!catalog[field].includes(oldName))return;
-  if(action!=='rename'&&linked){setMessage('Ce libellé est utilisé par '+linked+' cours ou groupes. Change leur rattachement avant de le retirer.');return;}
-  if(action==='rename'){
-   const name=newName.trim();
-   if(!valueIsText(name)){setMessage('Saisis un nouveau nom.');return;}
-   if(name===oldName){setMessage('Le nom est inchangé.');return;}
-   if(catalog[field].some(x=>x!==oldName&&x.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){setMessage('Ce libellé existe déjà.');return;}
-   const remapped=field==='rooms'?Object.fromEntries(Object.entries(catalog.roomCapacities).map(([k,v])=>[k===oldName?name:k,v])):catalog.roomCapacities;
-   const ok=save({...catalog,[field]:catalog[field].map(x=>x===oldName?name:x),courses:catalog.courses.map(course=>course[groupKey]===oldName?{...course,[groupKey]:name}:course),studyGroups:catalog.studyGroups.map(group=>field==='promos'&&group.promotion===oldName?{...group,promotion:name}:field==='rooms'&&group.room===oldName?{...group,room:name}:group),roomCapacities:remapped});
-   setMessage(ok?'Libellé renommé'+(linked?' et mis à jour dans les cours associés.':'.'):'Libellé renommé ici, sans sauvegarde dans l’onglet.');
-   return;
-  }
-  if(action==='move'&&catalog[other].some(x=>x.toLocaleLowerCase('fr')===oldName.toLocaleLowerCase('fr'))){setMessage('Ce libellé existe déjà dans l’autre liste.');return;}
-  if(action==='move'&&catalog[other].length>=100){setMessage('Capacité de la démonstration atteinte.');return;}
-  const ok=save({...catalog,[field]:catalog[field].filter(x=>x!==oldName),[other]:action==='move'?[...catalog[other],oldName]:catalog[other]});
-  setMessage(ok?(action==='move'?'Libellé déplacé vers '+(other==='rooms'?'Classes.':'Promotions.'):'Libellé supprimé.'):'Modification locale, sans sauvegarde dans l’onglet.');
- }
- function labels(field:'promos'|'rooms'){
-  const title=field==='promos'?'Promotions':'Noms des salles';
-  
-  const courseField=field==='promos'?'promo':'room';
-  const values=[...catalog[field]].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
-  return <details className="aw-pro-section">
-   <summary style={{cursor:'pointer',minHeight:39,fontWeight:850}}>{title} ({values.length})</summary>
-   {!values.length&&<p>Aucun libellé dans cette liste.</p>}
+ function promoteList(){
+  const values=[...catalog.promos].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
+  return <section className="aw-pro-promo-list"><h2>Promotions ({values.length})</h2>
+   <style>{roomStyles}</style>
+   {!values.length&&<p>Aucune promotion pour l’instant.</p>}
+   <ul className="aw-room-list" aria-label="Promotions">
    {values.map(name=>{
-    const linked=catalog.courses.filter(c=>c[courseField]===name).length;
-    return <details key={name} style={{padding:'.5rem 0',borderTop:'1px solid #e8e1ee'}}>
-     <summary style={{cursor:'pointer',minHeight:34}}><strong>{name}</strong>{linked?' · '+linked+' cours associé'+(linked>1?'s':''):''}</summary>
-     <form onSubmit={e=>{e.preventDefault();const value=String(new FormData(e.currentTarget).get('rename')??'');manageLabel(field,name,'rename',value);}} style={{display:'flex',flexWrap:'wrap',alignItems:'end',gap:6,marginBottom:8}}>
-      <label>Nouveau nom <input aria-label={'Nouveau nom pour '+name} name="rename" defaultValue={name} required maxLength={100} style={fieldControl}/></label>
-      <button type="submit" style={fieldControl}>Renommer</button>
-     </form>
-     {linked?<p>Ce libellé est utilisé. Tu peux le renommer, mais pas le déplacer ni le supprimer tant qu’il est lié à un cours.</p>:<>
-      
-      <details style={{marginTop:6}}><summary style={{cursor:'pointer'}}>Supprimer</summary>
-       <p>Retirer « {name} » de {title.toLowerCase()} ?</p>
-       <button type="button" style={fieldControl} onClick={()=>manageLabel(field,name,'remove')}>Confirmer la suppression</button>
-      </details>
-     </>}
-    </details>;
+    const groups=catalog.studyGroups.filter(group=>group.promotion===name);
+    const courses=catalog.courses.filter(course=>course.promo===name);
+    const linked=groups.length+courses.length;
+    const editing=promoAction?.name===name&&promoAction.kind==='rename';
+    return <li key={name} className="aw-room-item">
+     {editing ? <form className="aw-room-form aw-promo-edit" onSubmit={event=>{
+      event.preventDefault();
+      const nextName=String(new FormData(event.currentTarget).get('name')??'').trim();
+      if(!valueIsText(nextName)){setMessage('Indique le nouveau nom.');return;}
+      if(nextName===name){setPromoAction(null);setMessage('Le nom est inchangé.');return;}
+      if(catalog.promos.some(p=>p!==name&&p.toLocaleLowerCase('fr')===nextName.toLocaleLowerCase('fr'))){setMessage('Ce nom est déjà utilisé par une autre promotion.');return;}
+      const promotionAliases=Object.fromEntries([...Object.entries(catalog.promotionAliases).map(([k,v])=>[k,v===name?nextName:v] as const),[name,nextName] as const].filter(([k,v])=>k!==v));
+      const ok=save({...catalog,promos:catalog.promos.map(p=>p===name?nextName:p),
+       courses:catalog.courses.map(course=>course.promo===name?{...course,promo:nextName}:course),
+       studyGroups:catalog.studyGroups.map(group=>group.promotion===name?{...group,promotion:nextName}:group),promotionAliases});
+      setPromoAction(null);setMessage(ok?'Promotion renommée : '+nextName+'.':'Promotion renommée ici, sans sauvegarde dans l’onglet.');
+     }}>
+      <input name="name" aria-label={'Nouveau nom de '+name} autoFocus defaultValue={name} required maxLength={100} onFocus={e=>e.currentTarget.select()} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();setPromoAction(null);}}}/>
+      <button type="submit">Valider</button><button type="button" onClick={()=>setPromoAction(null)}>Annuler</button>
+     </form>:<div className="aw-room-row aw-promo-row">
+      <strong>{name}</strong><div className="aw-room-actions">
+       <button type="button" title="Renommer" aria-label={'Renommer '+name} onClick={()=>{setPromoAction({name,kind:'rename'});setMessage('');}}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 6 3 3m-12 9 1-4L17 4a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L10 17l-4 1Z"/></svg>
+       </button>
+       <button type="button" title="Supprimer" aria-label={'Supprimer '+name} aria-expanded={promoAction?.name===name&&promoAction.kind==='remove'} onClick={()=>{setPromoAction(promoAction?.name===name&&promoAction.kind==='remove'?null:{name,kind:'remove'});setMessage('');}}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m2 0-.8 13H7.8L7 7m3 4v5m4-5v5"/></svg>
+       </button>
+      </div>
+     </div>}
+     {promoAction?.name===name&&promoAction.kind==='remove'&&<div className="aw-room-inline">
+       <p><strong>Confirmer la suppression de « {name} » ?</strong></p>
+       <p>{groups.length} {groups.length===1?'classe rattachée':'classes rattachées'} · {courses.length} {courses.length===1?'cours rattaché':'cours rattachés'}</p>
+       {linked>0?<p>Réaffecte d’abord les classes et cours liés : aucun ne sera supprimé automatiquement.</p>:<>
+        <button type="button" onClick={()=>{if(catalog.courses.some(course=>course.promo===name)||catalog.studyGroups.some(group=>group.promotion===name))return;
+         const ok=save({...catalog,promos:catalog.promos.filter(p=>p!==name)});
+         setPromoAction(null);setMessage(ok?'Promotion supprimée.':'Promotion retirée ici, sans sauvegarde dans l’onglet.');
+        }}>Confirmer la suppression</button>
+       </>}
+       <button type="button" onClick={()=>setPromoAction(null)}>{linked>0?'Fermer':'Annuler'}</button>
+     </div>}
+    </li>;
    })}
-  </details>;
+   </ul>
+  </section>;
  }
  if(view==='promotions')return <div className="aw-pro-sections">{tabs}
    <section className="aw-pro-section"><h2>Ajouter une promotion</h2>
    <form onSubmit={add} style={{display:'grid',gap:9,maxWidth:560}}><input type="hidden" name="kind" value="promo"/><label style={label}>Libellé<input name="name" required maxLength={100} style={control}/></label><button type="submit" style={fieldControl}>Ajouter la promotion</button></form></section>
-   <p role="status">{message}</p>{labels('promos')}
+   <p role="status">{message}</p>{promoteList()}
  </div>;
  if(view==='groupes')return <div className="aw-pro-sections">{tabs}
   <section className="aw-pro-section"><h2>Groupes par promotion et année</h2>
@@ -361,6 +366,7 @@ const roomStyles=`
 .aw-room-form input{width:min(100%,13rem)}.aw-room-form input[type=number]{width:6.5rem}
 .aw-room-list button,.aw-room-form button{cursor:pointer;font-size:.83rem;font-weight:750}.aw-room-form button[type=submit]{background:#efff71}
 .aw-room-inline,.aw-room-add form{padding:.6rem;background:#f8f5fb;border-radius:.45rem;margin:.25rem 0 .45rem}.aw-room-inline p{margin:0 0 .35rem}
+.aw-promo-row{grid-template-columns:minmax(0,1fr) auto}.aw-promo-edit{padding:.35rem 0}.aw-promo-row button svg{display:block}.aw-pro-promo-list h2{margin:.25rem 0;font-size:1.04rem}
 .aw-room-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:500px){.aw-room-row{grid-template-columns:1fr 1fr}.aw-room-actions{grid-column:1/-1}.aw-room-row>span{text-align:right}}
+@media(max-width:500px){.aw-room-row{grid-template-columns:1fr 1fr}.aw-room-actions{grid-column:1/-1}.aw-promo-row .aw-room-actions{grid-column:2}.aw-room-row>span{text-align:right}}
 `;

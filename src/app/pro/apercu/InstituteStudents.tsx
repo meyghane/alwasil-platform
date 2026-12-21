@@ -71,7 +71,11 @@ function updateRegister(change: (previous: Student[]) => Student[]) {
   listeners.forEach(listener => listener());
 }
 export function useInstituteRegister() {
-  return useSyncExternalStore(subscribeRegister, getRegister, getServerRegister);
+  const records = useSyncExternalStore(subscribeRegister, getRegister, getServerRegister);
+  const {catalog} = useDemoCatalog();
+  if (!Object.keys(catalog.promotionAliases).length) return records;
+  return records.map(student => Object.hasOwn(catalog.promotionAliases, student.promo)
+    ? { ...student, promo: catalog.promotionAliases[student.promo] } : student);
 }
 export function countStudyGroup(students: readonly Student[], group: StudyGroup, promotion?: string) {
   return students.filter(student => student.studyGroupId
@@ -188,7 +192,8 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
   const [message, setMessage] = useState('');
   const [year, setYear] = useState<StudyGroup['year'] | ''>('');
   const [groupId, setGroupId] = useState('');
-  const [intakePromotion, setIntakePromotion] = useState('2026-2027');
+  const [intakePromotionChoice, setIntakePromotion] = useState('');
+  const intakePromotion = catalog.promos.includes(intakePromotionChoice) ? intakePromotionChoice : catalog.promos[0] ?? '';
   const [intakeTotal, setIntakeTotal] = useState('');
   const [intakeCount, setIntakeCount] = useState(1);
   const [intakeFirst, setIntakeFirst] = useState('2027-01-01');
