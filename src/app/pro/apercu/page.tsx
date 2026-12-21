@@ -37,10 +37,10 @@ function LinkList({role,active}:{role:Role;active:string}){
   </section>)}</>;
 }
 const nextSections=[
-  {id:'planning',title:'Planning des cours',body:'Retrouve les créneaux, les enseignants et les cours à venir dans un vrai calendrier.',action:'Ouvrir le planning'},
-  {id:'eleves',title:'Élèves et paiements',body:'Retrouve une inscription et filtre les dossiers par cours, promo, classe ou statut de paiement.',action:'Ouvrir le registre'},
-  {id:'cours',title:'Cours et groupes',body:'Retrouve les cours auxquels rattacher les groupes et les séances.',action:'Configurer les cours'},
-  {id:'professeurs',title:'Professeurs et disponibilités',body:'Repère qui intervient sur chaque cours et les créneaux indisponibles.',action:'Voir les professeurs'},
+  {id:'planning',title:'Planning des cours'},
+  {id:'eleves',title:'Élèves et paiements'},
+  {id:'cours',title:'Cours et groupes'},
+  {id:'professeurs',title:'Professeurs et disponibilités'},
 ] as const;
 export default async function ProPreview({searchParams}:{searchParams:Params}){
   const params=await searchParams;
@@ -72,9 +72,9 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
         {role==='mosquee'&&(['ecran','horaires','agenda'].includes(tab)
           ? <MosqueWorkspace view={tab==='ecran'?'screen':tab==='horaires'?'prayers':'calendar'} />
           : <section className="aw-pro-section"><h2>Rôles de la mosquée</h2><p>Responsable des horaires, gestion de l’agenda et équipe accueil. Les accès réels ne sont pas activés.</p></section>)}
-        {role==='institut'&&tab==='vue'&&<><InstituteOverview/><InstituteEvents summary/><div className="aw-pro-sections">{nextSections.map(section=><section className="aw-pro-section" key={section.id}>
-          <h2>{section.title}</h2><p>{section.body}</p><Link href={path(role,section.id)}>{section.action} <span aria-hidden="true">↗</span></Link>
-        </section>)}</div></>}
+        {role==='institut'&&tab==='vue'&&<><InstituteOverview/><InstituteEvents summary/>
+          <nav className="aw-pro-quick" aria-label="Raccourcis Institut">{nextSections.map(section=><Link key={section.id} href={path(role,section.id)}>{section.title}<span aria-hidden="true">↗</span></Link>)}</nav>
+        </>}
         {role==='institut'&&tab==='evenements'&&<InstituteEvents/>}
         {role==='institut'&&tab==='parametres'&&<InstituteStripeSettings/>}
         {role==='institut'&&tab==='planning'&&<InstitutePlanner initialCourse={typeof params.cours==='string'?params.cours:undefined}/>}
@@ -115,6 +115,7 @@ body:has(.aw-pro-preview)>header:has(nav[aria-label="Navigation principale"]),bo
 .aw-pro-disclaimer{margin:.85rem clamp(1rem,3vw,2rem);color:#595065;font-size:.9rem}
 .aw-pro-sections{display:grid;gap:.85rem}.aw-pro-section{background:#fff;border:1px solid #e8e1ee;border-left:4px solid #7652ca;border-radius:.5rem;padding:clamp(.85rem,2vw,1.3rem)}
 .aw-pro-section h2{font-size:1.16rem;margin:0 0 .4rem}.aw-pro-section p{color:#584d64;margin:0 0 .45rem}.aw-pro-section a{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;color:#503184;font-weight:800}
+.aw-pro-quick{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;margin:.45rem 0 0}.aw-pro-quick a{display:inline-flex;align-items:center;gap:.36rem;min-height:44px;padding:.25rem .55rem;border:1px solid #e1d7ec;border-radius:.35rem;color:#432a73;background:#fff;text-decoration:none;font-size:.81rem;font-weight:760}.aw-pro-quick a:hover{background:#f1e8fa}.aw-pro-quick a span{font-size:.77rem}
 .aw-pro-mobile{display:none}
 @media(max-width:720px){.aw-pro-preview{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:'title' 'menu' 'content'}.aw-pro-side{border-right:0;border-bottom:1px solid #2a2730}.aw-pro-side-inner{position:static;max-height:none;overflow:visible;padding:.65rem 1rem}.aw-pro-brand,.aw-pro-org{margin-bottom:.55rem}.aw-pro-desktop{display:none}.aw-pro-mobile{display:block}.aw-pro-mobile summary{cursor:pointer;min-height:44px;padding:.65rem 0;color:var(--accent);font-weight:800}.aw-pro-switch{justify-content:flex-start}}
 `;
