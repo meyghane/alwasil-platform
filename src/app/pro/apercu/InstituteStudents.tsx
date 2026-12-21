@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useDemoCatalog } from './InstituteSettings';
 
 const courses = ['Arabe débutant', 'Lecture du Coran', 'Tajwid', 'Sciences islamiques'] as const;
@@ -9,6 +9,7 @@ const classes = ['Groupe A', 'Groupe B', 'Groupe C', 'Groupe D'] as const;
 const payments = ['Payé', 'Partiel', 'À payer', 'En retard'] as const;
 const attendanceOptions = ['Présent', 'Absent', 'Excusé', 'Non renseigné'] as const;
 
+type Installment = { date: string; cents: number };
 type Student = {
   id: string;
   first: string;
@@ -21,6 +22,7 @@ type Student = {
   paid: number;
   due: number;
   nextDue: string | null;
+  plan?: Installment[];
   attendance: (typeof attendanceOptions)[number];
   lastSession: string | null;
 };
@@ -41,7 +43,32 @@ const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR'
 const frenchDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const formatDate = (iso: string) => frenchDate.format(new Date(iso + 'T00:00:00Z'));
 const balance = (student: Student) => Math.max(0, Math.round((student.total - student.paid) * 100) / 100);
-const arrears = (student: Student) => Math.max(0, Math.round((student.due - student.paid) * 100) / 100);
+const inCents = (euros: number) => Math.round(euros * 100);
+const planTotal = (plan: readonly Installment[]) => plan.reduce((sum, line) => sum + line.cents, 0);
+const validDate = (date: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(date + 'T00:00:00Z');
+  return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === date;
+};
+function remainingToSchedule(student: Student) {
+  return Math.max(0, inCents(student.total) - Math.max(inCents(student.paid), inCents(student.due)));
+}
+function monthlyPlan(cents: number, count: number, first: string, day: number): Installment[] {
+  if (!validDate(first) || first <= demoDate || day < 1 || day > 31 || !Number.isInteger(day) || ![1, 4, 10].includes(count) || cents < count) return [];
+  const [year, month] = first.split('-').map(Number);
+  const base = Math.floor(cents / count);
+  const remainder = cents % count;
+  return Array.from({ length: count }, (_, index) => {
+    const maxDay = new Date(Date.UTC(year, month + index, 0)).getUTCDate();
+    const date = index === 0 ? first : new Date(Date.UTC(year, month + index - 1, Math.min(day, maxDay))).toISOString().slice(0, 10);
+    return { date, cents: base + Number(index >= count - remainder) };
+  });
+}
+function planIsValid(plan: readonly Installment[], expected: number) {
+  return plan.length > 0 && planTotal(plan) === expected && plan.every((line, i) =>
+    Number.isInteger(line.cents) && line.cents > 0 && validDate(line.date) && line.date > demoDate && (i === 0 || line.date > plan[i - 1].date));
+}
+const arrears = (student: Student) => Math.max(0, inCents(student.due) - inCents(student.paid)) / 100;
 function paymentStatus(student: Student): (typeof payments)[number] {
   return balance(student) === 0 ? 'Payé' : arrears(student) > 0 ? 'En retard' : student.paid > 0 ? 'Partiel' : 'À payer';
 }
@@ -118,6 +145,15 @@ export default function InstituteStudents() {
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [sort, setSort] = useState<Sort>(defaultSort);
   const [showAttendance, setShowAttendance] = useState(false);
+  const [billingId, setBillingId] = useState<string | null>(null);
+  const [planCount, setPlanCount] = useState(4);
+  const [planStart, setPlanStart] = useState('2027-01-01');
+  const [planDay, setPlanDay] = useState(1);
+  const [planDraft, setPlanDraft] = useState<Installment[]>([]);
+  const [planMessage, setPlanMessage] = useState('');
+  const panel = useRef<HTMLHeadingElement>(null);
+  const billingStudent = records.find(student => student.id === billingId);
+  useEffect(() => { if (billingId) panel.current?.focus(); }, [billingId]);
   const titleId = useId();
   const searchId = useId();
   const hintId = useId();
@@ -133,6 +169,37 @@ export default function InstituteStudents() {
   const lateOnly = filters.payment.length === 1 && filters.payment[0] === 'En retard';
   const hasFilters = Object.values(filters).some(values => values.length > 0) || Boolean(query.trim());
 
+  function openBilling(student: Student) {
+    setBillingId(student.id);
+    setPlanCount(4);
+    setPlanStart('2027-01-01');
+    setPlanDay(1);
+    setPlanDraft(student.plan?.map(line => ({ ...line })) ?? []);
+    setPlanMessage('');
+  }
+  function generatePlan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!billingStudent) return;
+    const plan = monthlyPlan(remainingToSchedule(billingStudent), planCount, planStart, planDay);
+    if (!plan.length) {
+      setPlanMessage('Vérifie la première date, le jour du mois et le montant à planifier.');
+      return;
+    }
+    setPlanDraft(plan);
+    setPlanMessage('Échéancier calculé. Tu peux modifier chaque date et montant avant de l’enregistrer.');
+  }
+  function savePlan() {
+    if (!billingStudent) return;
+    const expected = remainingToSchedule(billingStudent);
+    if (!planIsValid(planDraft, expected)) {
+      setPlanMessage('Utilise des dates futures dans l’ordre, des montants positifs et un total égal à ' + euro.format(expected / 100) + '.');
+      return;
+    }
+    setRecords(previous => previous.map(student => student.id === billingStudent.id
+      ? { ...student, plan: planDraft.map(line => ({ ...line })), nextDue: planDraft[0].date }
+      : student));
+    setPlanMessage('Échéancier enregistré dans la démo. Le payé et les retards n’ont pas changé.');
+  }
   function addStudent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -244,6 +311,39 @@ export default function InstituteStudents() {
           <p className="aw-inst-form-message" role="status">{message}</p>
         </form>
       </details>
+      {billingStudent && <section className="aw-inst-billing" aria-label="Profil de facturation">
+        <header><h3 ref={panel} tabIndex={-1}>Facturation : {billingStudent.first} {billingStudent.last}</h3>
+          <button type="button" className="aw-inst-reset" onClick={() => setBillingId(null)}>Fermer</button></header>
+        <p><strong>{euro.format(remainingToSchedule(billingStudent) / 100)}</strong> à répartir sur les échéances futures. {euro.format(billingStudent.paid)} déjà payés et {euro.format(arrears(billingStudent))} en retard restent inchangés.</p>
+        {remainingToSchedule(billingStudent) > 0 ? <>
+          <form onSubmit={generatePlan} className="aw-inst-form-grid">
+            <label>Nombre d’échéances <select value={planCount} onChange={event => setPlanCount(Number(event.target.value))}>
+              <option value="1">En 1 fois</option><option value="4">En 4 fois</option><option value="10">En 10 fois</option>
+            </select></label>
+            <label>Première échéance <input type="date" min="2026-12-22" value={planStart} required onChange={event => setPlanStart(event.target.value)} /></label>
+            <label>Jour des suivantes <input type="number" min="1" max="31" step="1" required value={planDay} onChange={event => setPlanDay(Number(event.target.value))} /></label>
+            <button type="submit" className="aw-inst-reset">Préparer l’échéancier</button>
+          </form>
+          <p>Pour payer chaque 1er du mois, choisis une première date un 1er et mets « 1 » pour les suivantes. Si le mois n’a pas le jour choisi, la date tombe à la fin du mois.</p>
+          {planDraft.length > 0 && <div>
+            <ol className="aw-inst-plan-lines">
+              {planDraft.map((line, index) => <li key={index}><span>{index + 1}</span>
+                <label>Date <input aria-label={'Date de l’échéance ' + (index + 1)} type="date" min="2026-12-22" value={line.date} onChange={event => {
+                  const value = event.target.value;
+                  setPlanDraft(previous => previous.map((entry, i) => i === index ? { ...entry, date: value } : entry));
+                }} /></label>
+                <label>Montant (€) <input aria-label={'Montant de l’échéance ' + (index + 1)} type="number" min="0.01" step="0.01" value={line.cents / 100} onChange={event => {
+                  const value = inCents(Number(event.target.value));
+                  setPlanDraft(previous => previous.map((entry, i) => i === index ? { ...entry, cents: value } : entry));
+                }} /></label>
+              </li>)}
+            </ol>
+            <p>Total : <strong>{euro.format(planTotal(planDraft) / 100)}</strong> sur {euro.format(remainingToSchedule(billingStudent) / 100)} à planifier.</p>
+            <button type="button" className="aw-inst-reset" onClick={savePlan}>Enregistrer l’échéancier</button>
+          </div>}
+        </> : <p>Aucune échéance future à répartir.</p>}
+        <p role="status">{planMessage}</p>
+      </section>}
       <div className="aw-inst-toolbar">
         <div className="aw-inst-search">
           <label htmlFor={searchId}>Rechercher un élève</label>
@@ -286,6 +386,7 @@ export default function InstituteStudents() {
                 <progress value={student.total === 0 ? 100 : donut(student.paid, student.total)} max={100} aria-label={'Part payée pour ' + student.first + ' ' + student.last} />
                 <small>{euro.format(balance(student))} restants{arrears(student) > 0 && ' · ' + euro.format(arrears(student)) + ' en retard'}</small>
                 <span className={'aw-inst-payment ' + (arrears(student) > 0 ? 'aw-inst-late' : '')}>{paymentStatus(student)}</span>
+                <button type="button" className="aw-inst-reset aw-inst-open-billing" aria-label={'Facturation : ' + student.first + ' ' + student.last} aria-expanded={billingId === student.id} onClick={() => openBilling(student)}>Facturation</button>
               </td>
               {showAttendance && <td>{student.attendance}</td>}
               {showAttendance && <td>{student.lastSession ?? 'Non renseignée'}</td>}
@@ -325,6 +426,9 @@ const styles = `
 .aw-inst-metric-late{flex-wrap:wrap;justify-content:space-between}.aw-inst-metric-late button[aria-pressed=true]{background:var(--is-violet);color:white}
 .aw-inst-snapshot{margin:.16rem clamp(.8rem,2.4vw,1.35rem) .45rem;font-size:.81rem;color:#514663}
 .aw-inst-payment-cell{min-width:10.1rem}.aw-inst-payment-cell strong,.aw-inst-payment-cell small{display:block;margin:0 0 .24rem}.aw-inst-payment-cell strong{font-variant-numeric:tabular-nums;white-space:nowrap}.aw-inst-payment-cell progress{display:block;width:100%;height:.55rem;margin:.25rem 0 .36rem;accent-color:var(--is-violet);border:0}.aw-inst-payment-cell progress::-webkit-progress-bar{background:#e8dff1;border-radius:3rem}.aw-inst-payment-cell progress::-webkit-progress-value{background:var(--is-violet);border-radius:3rem}
+.aw-inst-billing{margin:1rem clamp(.8rem,2.4vw,1.35rem) .35rem;padding:.75rem;border:1px solid var(--is-line);background:#fcfaff;border-radius:.65rem}
+.aw-inst-billing header{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap}.aw-inst-billing h3,.aw-inst-billing p{margin:.35rem 0}.aw-inst-billing .aw-inst-form-grid{align-items:end;margin-top:.7rem}.aw-inst-billing .aw-inst-form-grid button{align-self:end}
+.aw-inst-plan-lines{display:grid;gap:.45rem;padding:0;list-style:none;margin:.7rem 0}.aw-inst-plan-lines li{display:grid;grid-template-columns:1.6rem minmax(0,1.35fr) minmax(0,1fr);gap:.45rem;align-items:end;max-width:29rem}.aw-inst-plan-lines li>span{padding:.63rem .15rem;font-weight:800}.aw-inst-plan-lines label{display:grid;gap:.22rem;font-size:.82rem;font-weight:700;min-width:0}.aw-inst-plan-lines input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;background:white;color:var(--is-ink);padding:.35rem;border:1px solid #816d99;border-radius:.4rem;font:inherit}.aw-inst-open-billing{display:block;margin:.35rem 0 0;font-size:.8rem}
 .aw-inst-scroll{overflow:auto;max-width:100%;border-radius:0 0 .75rem .75rem;scrollbar-color:#ad9cb9 #f8f2fb}
 .aw-inst-students table{min-width:55rem;width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-size:.88rem}
 .aw-inst-students th,.aw-inst-students td{padding:.55rem .65rem;border-bottom:1px solid var(--is-line);border-right:1px solid var(--is-line);vertical-align:top}
