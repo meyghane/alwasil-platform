@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useDemoCatalog } from './InstituteSettings';
 
 const courses = ['Arabe débutant', 'Lecture du Coran', 'Tajwid', 'Sciences islamiques'] as const;
@@ -38,6 +38,35 @@ const students: Student[] = [
   { id: 'DEMO-08', first: 'Lina', last: 'Rivière', courses: ['Sciences islamiques', 'Tajwid'], promo: '2026-2027', group: 'Groupe D', enrolledAt: '2026-09-28', total: 420, paid: 420, due: 210, nextDue: null, attendance: 'Excusé', lastSession: '11 déc. 2026' },
 ];
 
+const registerKey = 'alwasil-pro:institut:registre-demo-v2';
+let snapshotRecords = students;
+let snapshotRaw: string | null = null;
+const listeners = new Set<() => void>();
+function subscribeRegister(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+function getServerRegister() { return students; }
+function getRegister() {
+  try {
+    const raw = sessionStorage.getItem(registerKey);
+    if (raw !== snapshotRaw) {
+      snapshotRaw = raw;
+      snapshotRecords = raw ? JSON.parse(raw) as Student[] : students;
+      if (!Array.isArray(snapshotRecords)) snapshotRecords = students;
+    }
+  } catch { /* The demo can still operate in memory if storage is unavailable. */ }
+  return snapshotRecords;
+}
+function updateRegister(change: (previous: Student[]) => Student[]) {
+  snapshotRecords = change(getRegister());
+  try {
+    const nextRaw = JSON.stringify(snapshotRecords);
+    sessionStorage.setItem(registerKey, nextRaw);
+    snapshotRaw = nextRaw;
+  } catch { /* In-memory fallback. */ }
+  listeners.forEach(listener => listener());
+}
 const demoDate = '2026-12-21';
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2, minimumFractionDigits: 0 });
 const frenchDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -133,13 +162,13 @@ const requiredColumns = [
   { key: 'promo', label: 'Promotion', options: promos },
 ] as const;
 
-export default function InstituteStudents() {
+export default function InstituteStudents({ mode = 'register' }: { mode?: 'register' | 'enrollment' }) {
   const { catalog } = useDemoCatalog();
   const courseOptions = [...new Set([...courses, ...catalog.courses.map(course=>course.name)])];
   const promoOptions = [...new Set([...promos, ...catalog.promos])];
   const groupOptions = [...new Set([...classes, ...catalog.rooms])];
   const columnOptions = { courses:courseOptions,promo:promoOptions,group:groupOptions };
-  const [records, setRecords] = useState(students);
+  const records = useSyncExternalStore(subscribeRegister, getRegister, getServerRegister);
   const [message, setMessage] = useState('');
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Filters>(emptyFilters);
@@ -195,7 +224,7 @@ export default function InstituteStudents() {
       setPlanMessage('Utilise des dates futures dans l’ordre, des montants positifs et un total égal à ' + euro.format(expected / 100) + '.');
       return;
     }
-    setRecords(previous => previous.map(student => student.id === billingStudent.id
+    updateRegister(previous => previous.map(student => student.id === billingStudent.id
       ? { ...student, plan: planDraft.map(line => ({ ...line })), nextDue: planDraft[0].date }
       : student));
     setPlanMessage('Échéancier enregistré dans la démo. Le payé et les retards n’ont pas changé.');
@@ -224,13 +253,13 @@ export default function InstituteStudents() {
       setMessage('Le payé et l’exigible ne peuvent pas dépasser le tarif annuel. La prochaine échéance doit être après le 21 décembre.');
       return;
     }
-    setRecords(previous => [...previous, {
+    updateRegister(previous => [...previous, {
       id: 'DEMO-' + (previous.length + 1), first, last, promo, group, enrolledAt, total, paid, due, nextDue,
       courses: selectedCourses, attendance: 'Non renseigné', lastSession: null,
     }]);
     setQuery('');
     setFilters(emptyFilters());
-    setMessage(first + ' ' + last + ' a été ajouté au tableau de cette démo.');
+    setMessage(first + ' ' + last + ' est inscrit. Son dossier est dans « Élèves et paiements ».');
     form.reset();
   }
 
@@ -255,6 +284,46 @@ export default function InstituteStudents() {
       <FilterMenu label={label} options={options} selected={filters[key]} onToggle={value => toggle(key, value)} onClear={() => clear(key)} />
     </th>;
   }
+
+  if (mode === 'enrollment') return (
+    <section className="aw-inst-students" aria-labelledby={titleId}>
+      <style>{styles}</style>
+      <header className="aw-inst-top">
+        <p className="aw-inst-demo">DÉMONSTRATION</p>
+        <h2 id={titleId}>Inscrire un élève</h2>
+        <p>Crée son inscription ici, puis retrouve son dossier et son échéancier dans le registre.</p>
+      </header>
+      <details className="aw-inst-add" open>
+        <summary>Nouvelle inscription</summary>
+        <form onSubmit={addStudent}>
+          <p>Utilise uniquement des noms fictifs. L’inscription est conservée dans cet onglet de démo.</p>
+          <div className="aw-inst-form-grid">
+            <label>Prénom <input name="first" autoComplete="off" maxLength={60} required /></label>
+            <label>Nom <input name="last" autoComplete="off" maxLength={60} required /></label>
+            <label>Promotion <select name="promo" defaultValue="" required>
+              <option value="" disabled>Choisir une promotion</option>
+              {promoOptions.map(promo => <option key={promo}>{promo}</option>)}
+            </select></label>
+            <label>Classe <select name="group" defaultValue="" required>
+              <option value="" disabled>Choisir une classe</option>
+              {groupOptions.map(group => <option key={group}>{group}</option>)}
+            </select></label>
+            <label>Date d’inscription <input type="date" name="enrolledAt" defaultValue={demoDate} max={demoDate} required /></label>
+            <label>Tarif annuel (€) <input type="number" name="total" min="0" step="0.01" required /></label>
+            <label>Déjà payé (€) <input type="number" name="paid" min="0" step="0.01" defaultValue="0" required /></label>
+            <label>Exigible avant le 21 décembre (€) <input type="number" name="due" min="0" step="0.01" defaultValue="0" required /></label>
+            <label>Prochaine échéance <input type="date" name="nextDue" min="2026-12-22" /></label>
+          </div>
+          <fieldset><legend>Cours <span>(au moins un)</span></legend>
+            {courseOptions.map(course => <label key={course}><input type="checkbox" name="course" value={course} /> {course}</label>)}
+          </fieldset>
+          <button type="submit">Inscrire l’élève</button>
+          <p className="aw-inst-form-message" role="status">{message}</p>
+        </form>
+      </details>
+      <p className="aw-inst-snapshot"><a href="/pro/apercu?organisme=institut&rubrique=eleves">Voir Élèves et paiements</a></p>
+    </section>
+  );
 
   return (
     <section className="aw-inst-students" aria-labelledby={titleId}>
@@ -283,34 +352,6 @@ export default function InstituteStudents() {
         </article>
       </div>
       <p className="aw-inst-snapshot">Chiffres du tableau affiché, au {formatDate(demoDate)} (démonstration).</p>
-      <details className="aw-inst-add">
-        <summary>Ajouter un élève</summary>
-        <form onSubmit={addStudent}>
-          <p>Cette démo ne conserve rien après rechargement. Utilise uniquement des noms fictifs.</p>
-          <div className="aw-inst-form-grid">
-            <label>Prénom <input name="first" autoComplete="off" maxLength={60} required /></label>
-            <label>Nom <input name="last" autoComplete="off" maxLength={60} required /></label>
-            <label>Promotion <select name="promo" defaultValue="" required>
-              <option value="" disabled>Choisir une promotion</option>
-              {promoOptions.map(promo => <option key={promo}>{promo}</option>)}
-            </select></label>
-            <label>Classe <select name="group" defaultValue="" required>
-              <option value="" disabled>Choisir une classe</option>
-              {groupOptions.map(group => <option key={group}>{group}</option>)}
-            </select></label>
-            <label>Date d’inscription <input type="date" name="enrolledAt" defaultValue={demoDate} max={demoDate} required /></label>
-            <label>Tarif annuel (€) <input type="number" name="total" min="0" step="0.01" required /></label>
-            <label>Déjà payé (€) <input type="number" name="paid" min="0" step="0.01" defaultValue="0" required /></label>
-            <label>Exigible avant le 21 décembre (€) <input type="number" name="due" min="0" step="0.01" defaultValue="0" required /></label>
-            <label>Prochaine échéance <input type="date" name="nextDue" min="2026-12-22" /></label>
-          </div>
-          <fieldset><legend>Cours <span>(au moins un)</span></legend>
-            {courseOptions.map(course => <label key={course}><input type="checkbox" name="course" value={course} /> {course}</label>)}
-          </fieldset>
-          <button type="submit">Ajouter au tableau</button>
-          <p className="aw-inst-form-message" role="status">{message}</p>
-        </form>
-      </details>
       {billingStudent && <section className="aw-inst-billing" aria-label="Profil de facturation">
         <header><h3 ref={panel} tabIndex={-1}>Facturation : {billingStudent.first} {billingStudent.last}</h3>
           <button type="button" className="aw-inst-reset" onClick={() => setBillingId(null)}>Fermer</button></header>
