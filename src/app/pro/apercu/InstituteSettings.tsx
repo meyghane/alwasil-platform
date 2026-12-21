@@ -86,12 +86,14 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const [view,setView]=useState<SetupView>(initialView);
  const [message,setMessage]=useState('');
  const [generation,setGeneration]=useState(0);
+ const [showAddRoom,setShowAddRoom]=useState(false);
+ const [roomAction,setRoomAction]=useState<{room:string;kind:'edit'|'remove'}|null>(null);
  const [teacherAction,setTeacherAction]=useState<{id:string;action:'assign'|'availability'}|null>(null);
  function openTeacherAction(id:string,action:'assign'|'availability'){
   setTeacherAction(old=>old?.id===id&&old.action===action?null:{id,action});
  }
  const textButton={minHeight:36,border:0,background:'transparent',padding:'0 .2rem',color:'#503184',fontWeight:750,textDecoration:'underline',textUnderlineOffset:3,cursor:'pointer'};
- function navigate(next:SetupView){setView(next);setTeacherAction(null);setMessage('');setGeneration(n=>n+1);}
+ function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
  const tabs=<nav className="aw-pro-section" aria-label="Configuration pédagogique" style={{display:'flex',flexWrap:'wrap',gap:6}}>
   {([['promotions','Promotions'],['groupes','Groupes'],['cours','Matières'],['professeurs','Professeurs'],['salles','Salles']] as const).map(([id,title])=><button type="button" key={id} aria-pressed={view===id} style={{...fieldControl,background:view===id?'#efff71':'white',fontWeight:800}} onClick={()=>navigate(id)}>{title}</button>)}
  </nav>;
@@ -211,24 +213,78 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
 
  <p role="status">{message}</p></div>;
  if(view==='salles')return <div className="aw-pro-sections">{tabs}
-  <section className="aw-pro-section"><h2>Salles et nombre de places</h2>
-  <p>Le maximum retenu est le plus petit entre le plafond du groupe et la capacité de sa salle.</p>
-  <form style={{display:'grid',gap:9,maxWidth:560}} onSubmit={e=>{e.preventDefault();const form=e.currentTarget,d=new FormData(form);const room=String(d.get('room')??'').trim(),n=Number(d.get('capacity'));
-   if(!valueIsText(room)||!Number.isInteger(n)||n<1||n>1000){setMessage('Indique le nom et un nombre de places valide.');return;}
-   if(catalog.rooms.some(r=>r.toLocaleLowerCase('fr')===room.toLocaleLowerCase('fr'))){setMessage('Cette salle existe déjà. Modifie sa capacité dans la liste.');return;}
-   if(catalog.rooms.length>=100){setMessage('Capacité de la démonstration atteinte.');return;}
-   const ok=save({...catalog,rooms:[...catalog.rooms,room],roomCapacities:{...catalog.roomCapacities,[room]:n}});setMessage(ok?'Salle ajoutée.':'Salle ajoutée ici, sans sauvegarde dans l’onglet.');form.reset();}}>
-   <label style={label}>Nom de la salle<input name="room" maxLength={100} required style={control}/></label>
-   <label style={label}>Nombre de places<input name="capacity" type="number" min="1" max="1000" step="1" required style={control}/></label>
-   <button type="submit" style={fieldControl}>Ajouter la salle</button>
-  </form></section>
-  <section className="aw-pro-section"><h2>Capacités des salles</h2>
-  {catalog.rooms.map(room=><form key={room} style={{display:'flex',flexWrap:'wrap',alignItems:'end',gap:8,marginBottom:10}} onSubmit={e=>{e.preventDefault();const n=Number(new FormData(e.currentTarget).get('capacity'));if(!Number.isInteger(n)||n<1||n>1000)return;
-    const ok=save({...catalog,roomCapacities:{...catalog.roomCapacities,[room]:n}});setMessage(ok?'Capacité mise à jour pour '+room+'.':'Capacité mise à jour ici, sans sauvegarde dans l’onglet.');}}>
-    <label style={label}>{room} <input aria-label={'Capacité de '+room} name="capacity" type="number" min="1" max="1000" step="1" required defaultValue={catalog.roomCapacities[room]??''} style={control}/></label>
-    <button type="submit" style={fieldControl}>Enregistrer</button>
-  </form>)}</section>
-  <p role="status">{message}</p>{labels('rooms')}
+  <section className="aw-pro-section"><h2>Salles et capacités</h2>
+   <style>{roomStyles}</style>
+   <p>Modifie le nom et le nombre de places au même endroit.</p>
+   <details className="aw-room-add" open={showAddRoom} onToggle={e=>setShowAddRoom(e.currentTarget.open)}>
+    <summary>Ajouter une salle</summary>
+    <form className="aw-room-form" onSubmit={e=>{e.preventDefault();const form=e.currentTarget,d=new FormData(form);const room=String(d.get('room')??'').trim(),n=Number(d.get('capacity'));
+     if(!valueIsText(room)||!Number.isInteger(n)||n<1||n>1000){setMessage('Indique le nom et un nombre de places valide.');return;}
+     if(catalog.rooms.some(r=>r.toLocaleLowerCase('fr')===room.toLocaleLowerCase('fr'))){setMessage('Cette salle existe déjà. Utilise Modifier dans sa ligne.');return;}
+     if(catalog.rooms.length>=100){setMessage('Capacité de la démonstration atteinte.');return;}
+     const ok=save({...catalog,rooms:[...catalog.rooms,room],roomCapacities:{...catalog.roomCapacities,[room]:n}});setMessage(ok?'Salle '+room+' ajoutée.':'Salle ajoutée ici, sans sauvegarde dans l’onglet.');form.reset();setShowAddRoom(false);}}>
+     <label>Nom <input name="room" maxLength={100} required /></label>
+     <label>Places <input name="capacity" type="number" min="1" max="1000" step="1" required /></label>
+     <button type="submit">Ajouter</button>
+    </form>
+   </details>
+   {catalog.rooms.length===0 && <p>Aucune salle configurée.</p>}
+   <ul className="aw-room-list" aria-label="Salles de l’institut">
+   {[...catalog.rooms].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true})).map(room=>{
+    const groups=catalog.studyGroups.filter(g=>g.room===room);
+    const courses=catalog.courses.filter(c=>c.room===room);
+    const used=groups.length+courses.length;
+    return <li key={room} className="aw-room-item">
+     <div className="aw-room-row"><strong>{room}</strong><span>{catalog.roomCapacities[room] ? catalog.roomCapacities[room]+' places' : 'Capacité à définir'}</span>
+      <div className="aw-room-actions">
+       <button type="button" aria-expanded={roomAction?.room===room&&roomAction.kind==='edit'} onClick={()=>{setRoomAction(roomAction?.room===room&&roomAction.kind==='edit'?null:{room,kind:'edit'});setMessage('');}}>Modifier<span className="aw-room-sr"> {room}</span></button>
+       <button type="button" aria-expanded={roomAction?.room===room&&roomAction.kind==='remove'} onClick={()=>{setRoomAction(roomAction?.room===room&&roomAction.kind==='remove'?null:{room,kind:'remove'});setMessage('');}}>Supprimer<span className="aw-room-sr"> {room}</span></button>
+      </div>
+     </div>
+     {roomAction?.room===room&&roomAction.kind==='edit'&&<form className="aw-room-form aw-room-inline" onSubmit={e=>{
+       e.preventDefault();const d=new FormData(e.currentTarget),name=String(d.get('name')??'').trim(),n=Number(d.get('capacity'));
+       if(!valueIsText(name)||!Number.isInteger(n)||n<1||n>1000){setMessage('Indique le nom et un nombre de places valide.');return;}
+       if(catalog.rooms.some(r=>r!==room&&r.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){setMessage('Ce nom est déjà utilisé par une autre salle.');return;}
+       const roomCapacities=Object.fromEntries(Object.entries(catalog.roomCapacities).filter(([label])=>label!==room));
+       const ok=save({...catalog,rooms:catalog.rooms.map(r=>r===room?name:r),roomCapacities:{...roomCapacities,[name]:n},
+        studyGroups:catalog.studyGroups.map(g=>g.room===room?{...g,room:name}:g),courses:catalog.courses.map(c=>c.room===room?{...c,room:name}:c)});
+       setMessage(ok?'Salle '+name+' mise à jour : '+n+' places.':'Salle modifiée ici, sans sauvegarde dans l’onglet.');setRoomAction(null);
+     }}>
+       <label>Nom <input name="name" defaultValue={room} maxLength={100} required /></label>
+       <label>Places <input name="capacity" type="number" min="1" max="1000" step="1" defaultValue={catalog.roomCapacities[room]??''} required /></label>
+       <button type="submit">Enregistrer</button><button type="button" onClick={()=>setRoomAction(null)}>Annuler</button>
+     </form>}
+     {roomAction?.room===room&&roomAction.kind==='remove'&&<div className="aw-room-inline">
+       {used?<><p>Cette salle est utilisée par : {[...groups.map(g=>g.name),...courses.map(c=>c.name)].join(', ')}.</p>
+         {catalog.rooms.some(r=>r!==room)&&<form className="aw-room-form" onSubmit={e=>{e.preventDefault();
+          const target=String(new FormData(e.currentTarget).get('target')??'');
+          if(target===room||!catalog.rooms.includes(target)){setMessage('Choisis la salle de remplacement.');return;}
+          if(!catalog.roomCapacities[target]){setMessage('Renseigne d’abord la capacité de la salle de remplacement.');return;}
+          if(catalog.roomCapacities[room]&&catalog.roomCapacities[target]<catalog.roomCapacities[room]){setMessage('La salle de remplacement doit offrir au moins autant de places pour ce déplacement groupé.');return;}
+          if(groups.some(g=>catalog.studyGroups.some(o=>o.room===target&&o.day===g.day&&g.start<o.end&&o.start<g.end))){setMessage('Au moins un créneau est déjà occupé dans la salle de remplacement.');return;}
+          const roomCapacities=Object.fromEntries(Object.entries(catalog.roomCapacities).filter(([label])=>label!==room));
+          const ok=save({...catalog,rooms:catalog.rooms.filter(r=>r!==room),roomCapacities,
+           studyGroups:catalog.studyGroups.map(g=>g.room===room?{...g,room:target}:g),courses:catalog.courses.map(c=>c.room===room?{...c,room:target}:c)});
+          setRoomAction(null);setMessage(ok?'Rattachements déplacés vers '+target+' ; salle '+room+' supprimée.':'Modifications appliquées ici, sans sauvegarde dans l’onglet.');
+         }}>
+          <label>Salle de remplacement <select name="target" required><option value="">Choisir</option>{catalog.rooms.filter(r=>r!==room).map(r=><option key={r}>{r}</option>)}</select></label>
+          <button type="submit">Réaffecter et supprimer</button>
+         </form>}
+       </>:<>
+        <p>Supprimer « {room} » de la démo ?</p>
+        <button type="button" onClick={()=>{
+         if(catalog.studyGroups.some(g=>g.room===room)||catalog.courses.some(c=>c.room===room))return;
+         const roomCapacities=Object.fromEntries(Object.entries(catalog.roomCapacities).filter(([label])=>label!==room));
+         const ok=save({...catalog,rooms:catalog.rooms.filter(r=>r!==room),roomCapacities});
+         setRoomAction(null);setMessage(ok?'Salle '+room+' supprimée.':'Salle retirée ici, sans sauvegarde dans l’onglet.');
+        }}>Confirmer la suppression</button>
+       </>}
+       <button type="button" onClick={()=>setRoomAction(null)}>{used?'Fermer':'Annuler'}</button>
+     </div>}
+    </li>;
+   })}
+   </ul><p role="status">{message}</p>
+  </section>
  </div>;
  return <div className="aw-pro-sections">{tabs}
   <section className="aw-pro-section"><h2>{view==='professeurs'?'Ajouter un professeur':'Ajouter un cours'}</h2><p>Utilise uniquement des exemples fictifs. Ils restent dans cet onglet et alimentent le planning de démonstration.</p>
@@ -294,3 +350,17 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   </section>
  </div>;
 }
+
+const roomStyles=`
+.aw-room-add{margin:.65rem 0}.aw-room-add summary{display:list-item;cursor:pointer;width:fit-content;padding:.55rem .7rem;border-radius:.38rem;background:#efff71;font-weight:800;min-height:44px}
+.aw-room-list{list-style:none;padding:0;margin:.5rem 0}.aw-room-item{border-top:1px solid #e8e1ee}
+.aw-room-row{display:grid;grid-template-columns:minmax(5rem,1fr) minmax(7rem,1fr) minmax(0,auto);align-items:center;gap:.45rem;padding:.3rem 0}
+.aw-room-actions,.aw-room-form{display:flex;align-items:end;gap:.45rem;flex-wrap:wrap}
+.aw-room-form label{display:grid;gap:.18rem;min-width:0;font-size:.86rem;font-weight:700}
+.aw-room-form input,.aw-room-form select,.aw-room-list button,.aw-room-form button{font:inherit;min-height:44px;border:1px solid #dcd5e6;border-radius:.38rem;padding:.3rem .6rem;color:#211832;background:#fff}
+.aw-room-form input{width:min(100%,13rem)}.aw-room-form input[type=number]{width:6.5rem}
+.aw-room-list button,.aw-room-form button{cursor:pointer;font-size:.83rem;font-weight:750}.aw-room-form button[type=submit]{background:#efff71}
+.aw-room-inline,.aw-room-add form{padding:.6rem;background:#f8f5fb;border-radius:.45rem;margin:.25rem 0 .45rem}.aw-room-inline p{margin:0 0 .35rem}
+.aw-room-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:500px){.aw-room-row{grid-template-columns:1fr 1fr}.aw-room-actions{grid-column:1/-1}.aw-room-row>span{text-align:right}}
+`;
