@@ -1,3 +1,4 @@
+import HijabiFriendlyNav from '@/components/HijabiFriendlyNav';
 import EmergencyCatalog from '@/components/EmergencyCatalog';
 import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import { getNearbyLocations } from '@/lib/public-nearby';
@@ -16,10 +17,12 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 export default async function PiscinesPage() {
-  try { return await livePage(); } catch (error) {
+  let content;
+  try { content = await livePage(); } catch (error) {
     if (!isCatalogQuotaError(error)) throw error;
-    return <EmergencyCatalog category="pool" />;
+    content = <EmergencyCatalog category="pool" />;
   }
+  return <><HijabiFriendlyNav active="piscines" />{content}</>;
 }
 async function livePage() {
   const piscines = await getPublicPools(true);

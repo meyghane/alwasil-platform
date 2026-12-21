@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import SiteSearch from '@/components/SiteSearch';
 const links=[['/events','Événements'],['/solidarity','Solidarité'],['/education','Apprentissage'],['/hajj','Hajj & Omra']];
 const homeLink = ['/', 'Accueil'] as const;
-const services=[['/sante','Santé'],['/justice','Droit & justice'],['/librairies','Librairies'],['/piscines','Piscines'],['/convertis','Convertis'],['/lieux-priere','Mosquées']];
+const services=[['/sante','Santé'],['/justice','Droit & justice'],['/librairies','Librairies'],['/hijabi-friendly','Espace Hijabi friendly'],['/convertis','Convertis'],['/lieux-priere','Mosquées']];
 export default function Navigation(){
  const pathname = usePathname();
  const showHome = pathname !== '/';
