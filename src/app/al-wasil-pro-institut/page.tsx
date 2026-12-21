@@ -39,7 +39,7 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
   const params=await searchParams;
   const raw=typeof params.rubrique==='string'?params.rubrique:'vue';
   const item=groups.flatMap(group=>[...group.links] as ReadonlyArray<readonly [string,string]>).find(([key])=>key===raw);
-  const legacy=(['cours','professeurs','promotions'] as const).find(id=>id===raw);
+  const legacy=(['cours','professeurs','promotions','groupes'] as const).find(id=>id===raw);
   const tab=item?.[0]??(legacy?'configuration':'vue');
   const title=item?.[1]??(legacy?'Configuration pédagogique':'Vue d’ensemble');
   const scope='Institut';

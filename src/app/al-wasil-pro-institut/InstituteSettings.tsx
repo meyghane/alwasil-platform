@@ -6,6 +6,10 @@ import { useRawInstituteRegister, resolveStudentPromotion, linkedStudyGroup, upd
 export type WeeklySlot={day:number;start:number;end:number};
 export type DemoTeacher={id:string;name:string;blockedDay:number;blockedStart:number;blockedEnd:number;weekly?:WeeklySlot[]};
 export type StudyGroup={id:string;year:1|2|3|4|5;name:string;day:number;start:number;end:number;promotion?:string;room?:string;capacity?:number;scheduled?:boolean};
+type GroupSlot=Pick<StudyGroup,'day'|'start'|'end'|'room'>;
+export function overlappingGroups(groups:StudyGroup[],id:string,slot:GroupSlot){
+ return groups.filter(other=>other.id!==id&&other.scheduled!==false&&other.day===slot.day&&slot.start<other.end&&other.start<slot.end);
+}
 export function effectiveGroupCapacity(group:StudyGroup, roomCapacity:number|undefined) {
  const limits=[group.capacity,roomCapacity].filter((n):n is number=>typeof n==='number'&&Number.isInteger(n)&&n>0);
  return limits.length?Math.min(...limits):null;
@@ -97,6 +101,12 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const [showAddRoom,setShowAddRoom]=useState(false);
  const [editingGroup,setEditingGroup]=useState<string|null>(null);
  const [scheduleGroupId,setScheduleGroupId]=useState<string|null>(null);
+ const [pendingSchedule,setPendingSchedule]=useState<{id:string;slot:GroupSlot}|null>(null);
+ const scheduleDialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{const dialog=scheduleDialog.current;if(pendingSchedule&&dialog&&!dialog.open)dialog.showModal();},[pendingSchedule]);
+ const pendingGroup=pendingSchedule?catalog.studyGroups.find(group=>group.id===pendingSchedule.id):undefined;
+ const pendingConflicts=pendingSchedule?overlappingGroups(catalog.studyGroups,pendingSchedule.id,pendingSchedule.slot):[];
+ const clearScheduleDialog=()=>setPendingSchedule(null);
 
  const [removeGroupId,setRemoveGroupId]=useState<string|null>(null);
  const groupDialog=useRef<HTMLDialogElement>(null);
@@ -120,7 +130,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   setTeacherAction(old=>old?.id===id&&old.action===action?null:{id,action});
  }
  const textButton={minHeight:36,border:0,background:'transparent',padding:'0 .2rem',color:'#503184',fontWeight:750,textDecoration:'underline',textUnderlineOffset:3,cursor:'pointer'};
- function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setPromoAction(null);setEditingGroup(null);setScheduleGroupId(null);setRemoveGroupId(null);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
+ function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setPromoAction(null);setEditingGroup(null);setScheduleGroupId(null);setPendingSchedule(null);setRemoveGroupId(null);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
  const tabs=<nav className="aw-pro-config-tabs" aria-label="Configuration pédagogique" style={{display:'flex',flexWrap:'wrap',gap:6}}>
   {([['promotions','Promotions'],['groupes','Groupes'],['professeurs','Professeurs'],['salles','Salles'],['cours','Matières']] as const).map(([id,title])=><button type="button" key={id} aria-pressed={view===id} style={{...fieldControl,background:view===id?'#efff71':'white',fontWeight:800}} onClick={()=>navigate(id)}>{title}</button>)}
  </nav>;
@@ -260,14 +270,22 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
   event.preventDefault();const d=new FormData(event.currentTarget);
   const day=Number(d.get('day')),start=timeValue(d.get('start')),end=timeValue(d.get('end')),room=String(d.get('room')??'');
   if(!weekdays.includes(day)||!Number.isFinite(start)||!Number.isFinite(end)||start>=end||!catalog.rooms.includes(room)){setMessage('Choisis une salle et un créneau valide.');return;}
-  if(catalog.studyGroups.some(other=>other.id!==group.id&&other.scheduled!==false&&other.room===room&&other.day===day&&start<other.end&&other.start<end)){setMessage('Cette salle est déjà réservée sur ce créneau.');return;}
-  const stored=save({...catalog,studyGroups:catalog.studyGroups.map(other=>other.id===group.id?{...other,day,start,end,room,scheduled:true}:other)});
-  setScheduleGroupId(null);setMessage(stored?'Horaires enregistrés.':'Horaires modifiés ici, sans sauvegarde dans ce navigateur.');
+  const slot={day,start,end,room};
+  if(overlappingGroups(catalog.studyGroups,group.id,slot).length){setPendingSchedule({id:group.id,slot});return;}
+  commitSchedule(group.id,slot);
+ }
+ function commitSchedule(id:string,slot:GroupSlot){
+  const overlapping=overlappingGroups(catalog.studyGroups,id,slot).length>0;
+  const stored=save({...catalog,studyGroups:catalog.studyGroups.map(other=>other.id===id?{...other,...slot,scheduled:true}:other)});
+  setPendingSchedule(null);setScheduleGroupId(null);
+  setMessage(stored?(overlapping?'Horaires enregistrés avec un chevauchement.':'Horaires enregistrés.'):'Horaires modifiés ici, sans sauvegarde dans ce navigateur.');
  }
  function groupRows(groups:StudyGroup[]){
   return [...groups].sort((a,b)=>a.year-b.year||a.name.localeCompare(b.name,'fr')).map(group=>{
     const ref=group.promotion&&catalog.promos.includes(group.promotion);
     const count=groupPupils(group.id);
+    const overlaps=group.scheduled===false?[]:overlappingGroups(catalog.studyGroups,group.id,group);
+    const sharedRoom=Boolean(group.room&&overlaps.some(other=>other.room===group.room));
     return <li key={group.id} className="aw-room-item">
      <div className="aw-room-row aw-promo-row">
       <div><strong>{group.name}</strong><small className="aw-promo-counts">{!ref&&<><strong style={{color:'#922735'}}>À réaffecter : promotion manquante</strong> · </>}{count} {count===1?'élève':'élèves'}{group.capacity?' · '+group.capacity+' élèves max.':' · Maximum non renseigné'}</small></div>
@@ -277,7 +295,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
       </div>
      </div>
      <div className="aw-group-slot">
-      <small><strong>Horaires :</strong> {group.scheduled===false?'Pas encore définis':days[group.day]+' · '+clock(group.start)+' à '+clock(group.end)}{group.scheduled!==false&&group.room?' · '+group.room:''}</small>
+      <small><strong>Horaires :</strong> {group.scheduled===false?'Pas encore définis':days[group.day]+' · '+clock(group.start)+' à '+clock(group.end)}{group.scheduled!==false&&group.room?' · '+group.room:''}{overlaps.length>0&&<span className="aw-group-conflict" title={overlaps.map(other=>other.name+(other.promotion?' · '+other.promotion:'')).join(', ')}><span aria-hidden="true">⚠</span> {sharedRoom?'Salle en double':'Chevauchement'}</span>}</small>
       <button type="button" aria-label={(group.scheduled===false?'Régler les horaires de ':'Modifier les horaires de ')+group.name} aria-expanded={scheduleGroupId===group.id} onClick={()=>{setScheduleGroupId(scheduleGroupId===group.id?null:group.id);setEditingGroup(null);setMessage('');}}>{group.scheduled===false?'Régler les horaires':'Modifier les horaires'}</button>
      </div>
      {scheduleGroupId===group.id&&<form key={group.id} className="aw-room-form aw-promo-edit" aria-label={'Horaires de '+group.name} onSubmit={event=>saveSchedule(event,group)}>
@@ -309,6 +327,13 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     })}
    </div>
    {unlinkedGroups.length>0&&<div className="aw-pro-promo-list"><h3>Groupes à réaffecter ({unlinkedGroups.length})</h3><ul className="aw-room-list" aria-label="Groupes à réaffecter">{groupRows(unlinkedGroups)}</ul></div>}
+   {pendingSchedule&&pendingGroup&&<dialog ref={scheduleDialog} className="aw-promo-dialog" aria-labelledby="aw-schedule-conflict-title" onCancel={event=>{event.preventDefault();clearScheduleDialog();}}>
+    <h3 id="aw-schedule-conflict-title">Attention : des groupes se chevauchent</h3>
+    <p>{pendingGroup.name}{pendingGroup.promotion?' · '+pendingGroup.promotion:''} : {days[pendingSchedule.slot.day]}, de {clock(pendingSchedule.slot.start)} à {clock(pendingSchedule.slot.end)}.</p>
+    <ul>{pendingConflicts.map(other=><li key={other.id}>{other.name}{other.promotion?' · '+other.promotion:''}, de {clock(other.start)} à {clock(other.end)}{other.room&&other.room===pendingSchedule.slot.room?' (même salle : '+other.room+')':other.room?' · Salle '+other.room:''}</li>)}</ul>
+    <p>Si tu confirmes, une alerte restera visible tant que les horaires se chevauchent.</p>
+    <form onSubmit={event=>{event.preventDefault();commitSchedule(pendingSchedule.id,pendingSchedule.slot);}}><div><button type="button" autoFocus onClick={clearScheduleDialog}>Annuler</button><button type="submit" className="aw-promo-danger">Confirmer le créneau</button></div></form>
+   </dialog>}
    {removalGroup&&<dialog ref={groupDialog} className="aw-promo-dialog" aria-labelledby="aw-group-delete-title" onCancel={()=>setRemoveGroupId(null)} onClose={()=>{if(removalGroup)setRemoveGroupId(null);}}>
     <h3 id="aw-group-delete-title">Supprimer « {removalGroup.name} » ?</h3>
     <p>{groupPupils(removalGroup.id)} élève(s) dans ce groupe. Aucun dossier élève ne sera supprimé.</p>
@@ -490,7 +515,7 @@ const roomStyles=`
 .aw-room-inline,.aw-room-add form{padding:.6rem;background:#f8f5fb;border-radius:.45rem;margin:.25rem 0 .45rem}.aw-room-inline p{margin:0 0 .35rem}
 .aw-promo-counts{display:block;color:#544962;font-size:.81rem;margin-top:.17rem}.aw-promo-row{grid-template-columns:minmax(0,1fr) auto}.aw-promo-edit{padding:.35rem 0}.aw-promo-row button svg{display:block}.aw-pro-promo-list h2{margin:.25rem 0;font-size:1.04rem}
  .aw-promo-dialog{position:fixed;top:50%;left:50%;right:auto;bottom:auto;margin:0;transform:translate(-50%,-50%);max-height:calc(100dvh - 1.5rem);overflow:auto;width:min(28rem,calc(100% - 1.5rem));border:1px solid #e6deee;border-radius:.65rem;background:#fff;color:#18141e;padding:clamp(.65rem,3vw,1.15rem);box-shadow:0 12px 40px #0005}.aw-promo-dialog::backdrop{background:#0007}.aw-promo-dialog h3{margin:0 0 .45rem}.aw-promo-dialog p{color:#514663;margin:.25rem 0 .55rem}.aw-promo-dialog label{display:grid;gap:.22rem;font-size:.83rem;font-weight:720} .aw-promo-dialog fieldset{margin:.65rem 0 0;padding:.3rem .6rem;border:1px solid #e6deee;border-radius:.35rem}.aw-promo-dialog legend{font-size:.82rem;font-weight:800}.aw-promo-dialog label.aw-promo-radio{display:flex;align-items:center;gap:.45rem;min-height:44px}.aw-promo-dialog .aw-promo-radio input{accent-color:#62448e}.aw-promo-dialog form>div{display:flex;flex-wrap:wrap;justify-content:end;gap:.42rem;margin:.75rem 0 0}.aw-promo-dialog :is(select,button){min-height:44px;background:white;border:1px solid #d6cadf;border-radius:.38rem;padding:.3rem .6rem;color:#211832;font:inherit}.aw-promo-dialog .aw-promo-danger{background:#a51e2e;border-color:#a51e2e;color:white;font-weight:800}
-.aw-pro-compact-add{background:none;border:0;padding:0;box-shadow:none}.aw-pro-compact-add h2{margin:.25rem 0;font-size:1.04rem}.aw-pro-compact-add .aw-promo-edit{margin:0}.aw-pro-group-overview h2{margin:.25rem 0 .45rem;font-size:1.04rem}.aw-pro-group-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.8rem;align-items:start}.aw-pro-promotion-card{min-width:0;border:1px solid #e8e1ee;border-radius:.9rem;overflow:hidden;background:#fcfaf7}.aw-pro-promotion-card>header{display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.8rem .9rem;background:#1a1621;color:#fff}.aw-pro-promotion-card>header h3{margin:0;color:#fff;font-size:1.04rem;overflow-wrap:anywhere}.aw-pro-promotion-card>header span{background:#efff71;color:#221c2a;border-radius:1rem;padding:.2rem .55rem;font-size:.78rem;font-weight:750}.aw-pro-promotion-card>p,.aw-pro-promotion-card>.aw-room-list{margin:.5rem .85rem}.aw-pro-promotion-card .aw-room-item:first-child{border-top:0}.aw-group-slot{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;margin:0 0 .45rem}.aw-group-slot small{color:#544962}.aw-group-slot button{min-height:44px;background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;color:#503184;padding:.15rem .2rem}
+.aw-pro-compact-add{background:none;border:0;padding:0;box-shadow:none}.aw-pro-compact-add h2{margin:.25rem 0;font-size:1.04rem}.aw-pro-compact-add .aw-promo-edit{margin:0}.aw-pro-group-overview h2{margin:.25rem 0 .45rem;font-size:1.04rem}.aw-pro-group-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.8rem;align-items:start}.aw-pro-promotion-card{min-width:0;border:1px solid #e8e1ee;border-radius:.9rem;overflow:hidden;background:#fcfaf7}.aw-pro-promotion-card>header{display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.8rem .9rem;background:#1a1621;color:#fff}.aw-pro-promotion-card>header h3{margin:0;color:#fff;font-size:1.04rem;overflow-wrap:anywhere}.aw-pro-promotion-card>header span{background:#efff71;color:#221c2a;border-radius:1rem;padding:.2rem .55rem;font-size:.78rem;font-weight:750}.aw-pro-promotion-card>p,.aw-pro-promotion-card>.aw-room-list{margin:.5rem .85rem}.aw-pro-promotion-card .aw-room-item:first-child{border-top:0}.aw-group-slot{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;margin:0 0 .45rem}.aw-group-slot small{color:#544962}.aw-group-conflict{display:inline-block;margin-left:.35rem;padding:.12rem .45rem;border-radius:.5rem;background:#fbe9e9;color:#9a2034;font-weight:750}.aw-group-slot button{min-height:44px;background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;color:#503184;padding:.15rem .2rem}
 .aw-room-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:500px){.aw-room-row{grid-template-columns:1fr 1fr}.aw-room-actions{grid-column:1/-1}.aw-promo-row .aw-room-actions{grid-column:2}.aw-room-row>span{text-align:right}}
 `;
