@@ -190,3 +190,9 @@ Stack technique :
                                                                                                          
   Emails : Resend API → al-wasil@hotmail.com                                                             
   Apps Script projet : AlWasil_Routing (routing formulaire
+
+## Skills projet : référencement, audience et contenu
+
+- SEO technique, indexation, sitemap ou maillage : lire [alwasil-seo-technique](.agents/skills/alwasil-seo-technique/SKILL.md).
+- Requêtes, visibilité IA, contenu et liens externes : lire [alwasil-seo-editorial](.agents/skills/alwasil-seo-editorial/SKILL.md).
+- Mesure du parcours, acquisition et Reels : lire [alwasil-audience-contenu](.agents/skills/alwasil-audience-contenu/SKILL.md).

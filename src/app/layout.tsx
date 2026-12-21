@@ -14,10 +14,10 @@ export const metadata: Metadata = {
  default: 'Al-Wasil - La plateforme de la communauté musulmane en France',
  template: '%s | Al-Wasil',
  },
- description: 'Librairies islamiques, piscines burkini, Hajj & Omra, psychologues, hijama, roqya, événements et solidarité. La plateforme de référence pour les musulmans de France.',
+ description: 'Librairies islamiques, piscines burkini, Hajj & Omra, psychologues, hijama, événements et solidarité. La plateforme de référence pour les musulmans de France.',
  keywords: [
  'librairie islamique Paris', 'piscine burkini Île-de-France',
- 'hijama certifié Paris', 'psychologue musulman', 'roqya char\'iyya France',
+ 'hijama certifié Paris', 'psychologue musulman',
  'Hajj 2027 France', 'Omra 2026-2027', 'offres Hajj Omra vérifiées',
  'cagnotte islamique', 'événements islamiques France', 'cours arabe Paris',
  'solidarité musulmane', 'plateforme communauté musulmane France', 'Al-Wasil',
