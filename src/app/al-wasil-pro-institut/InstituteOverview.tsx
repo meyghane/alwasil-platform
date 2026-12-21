@@ -34,7 +34,7 @@ export default function InstituteOverview() {
  const full=groups.filter(item=>item.cap!==null&&item.filled>=item.cap);
  const noRoom=groups.filter(item=>!item.group.room||!catalog.rooms.includes(item.group.room));
  const needsCapacity=groups.filter(item=>item.group.room&&catalog.rooms.includes(item.group.room)&&!catalog.roomCapacities[item.group.room]);
- const collisions=catalog.studyGroups.flatMap((first,index)=>catalog.studyGroups.slice(index+1).filter(second=>first.room&&second.room===first.room&&first.day===second.day&&first.start<second.end&&second.start<first.end).map(second=>({first,second})));
+ const collisions=catalog.studyGroups.flatMap((first,index)=>catalog.studyGroups.slice(index+1).filter(second=>first.scheduled!==false&&second.scheduled!==false&&first.room&&second.room===first.room&&first.day===second.day&&first.start<second.end&&second.start<first.end).map(second=>({first,second})));
  return <section className="aw-over" aria-label="Tableau de bord de l’institut">
   <style>{styles}</style>
   <div className="aw-over-charts">

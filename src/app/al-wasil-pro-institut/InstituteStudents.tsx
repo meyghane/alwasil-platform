@@ -226,6 +226,7 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
       setMessage('Renseigne l’identité, l’année, un groupe de cette année et au moins une matière.');
       return;
     }
+    if (group.scheduled===false) {setMessage('Règle d’abord les horaires de ce groupe dans Configuration pédagogique.');return;}
     if (isFull(group)) {setMessage('Ce groupe est complet. Choisis un autre créneau.');return;}
     if (!intakeTotal.trim() || !Number.isSafeInteger(intakeCents) || intakeCents < 0 || (intakeCents > 0 && !planIsValid(intakePlan, intakeCents))) {
       setMessage('Vérifie le tarif et les dates : elles doivent être futures, distinctes et dans l’ordre.');
@@ -296,7 +297,7 @@ export default function InstituteStudents({ mode = 'register' }: { mode?: 'regis
               </select></label>
               <label>Groupe et créneau <select value={groupId} required disabled={!year || !yearGroups.length} onChange={event=>setGroupId(event.target.value)}>
                 <option value="">{year?'Choisir le groupe':'Choisir d’abord une année'}</option>
-                {yearGroups.map(group => {const cap=capFor(group);return <option key={group.id} value={group.id} disabled={isFull(group)}>{studyGroupLabel(group)}{group.room?' · '+group.room:''}{cap!==null?' · '+(isFull(group)?'Complet':(cap-seatCount(group))+' places libres'):''}</option>;})}
+                {yearGroups.map(group => {const cap=capFor(group);return <option key={group.id} value={group.id} disabled={isFull(group)||group.scheduled===false}>{studyGroupLabel(group)}{group.room?' · '+group.room:''}{cap!==null?' · '+(isFull(group)?'Complet':(cap-seatCount(group))+' places libres'):''}</option>;})}
               </select></label>
             </div>
             {year && !yearGroups.length && <p>Aucun groupe pour cette année. Ajoute-en dans la configuration pédagogique.</p>}
