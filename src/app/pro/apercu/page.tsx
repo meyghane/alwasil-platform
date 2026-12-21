@@ -20,9 +20,9 @@ const groups = {
   ],
   institut: [
     { title:'Pilotage', links:[['vue','Vue d’ensemble'],['planning','Planning des cours']] },
-    { title:'Vie de l’institut', links:[['evenements','Événements']] },
     { title:'Pédagogie', links:[['configuration','Configuration pédagogique']] },
     { title:'Dossiers élèves', links:[['eleves','Élèves et paiements'],['presences','Feuille de présence'],['inscriptions','Inscriptions']] },
+    { title:'Vie de l’institut', links:[['evenements','Événements']] },
     { title:'Administration', links:[['tresorerie','Trésorerie'],['parametres','Paramètres'],['equipe','Équipe']] },
   ],
 } as const;
