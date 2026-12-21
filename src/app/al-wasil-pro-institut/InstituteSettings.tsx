@@ -273,7 +273,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
     const count=groupPupils(group.id);
     return <li key={group.id} className="aw-room-item">
      <div className="aw-room-row aw-promo-row">
-      <div><strong>{group.name}</strong><small className="aw-promo-counts">{studyYears[group.year]} · {ref?group.promotion:<strong style={{color:'#922735'}}>À réaffecter : promotion manquante</strong>} · {count} {count===1?'élève':'élèves'}{group.capacity?' · '+group.capacity+' élèves max.':' · Maximum non renseigné'}{group.scheduled===false?' · horaires à régler':''}</small></div>
+      <div><strong>{group.name}</strong><small className="aw-promo-counts">{!ref&&<><strong style={{color:'#922735'}}>À réaffecter : promotion manquante</strong> · </>}{count} {count===1?'élève':'élèves'}{group.capacity?' · '+group.capacity+' élèves max.':' · Maximum non renseigné'}{group.scheduled===false?' · horaires à régler':''}</small></div>
       <div className="aw-room-actions">
        <button type="button" title="Modifier" aria-label={'Modifier '+group.name} aria-expanded={editingGroup===group.id} onClick={()=>{setEditingGroup(editingGroup===group.id?null:group.id);setMessage('');}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 6 3 3m-12 9 1-4L17 4a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L10 17l-4 1Z"/></svg></button>
        <button type="button" title="Supprimer" aria-label={'Supprimer '+group.name} onClick={()=>{setRemoveGroupId(group.id);setMessage('');}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m2 0-.8 13H7.8L7 7m3 4v5m4-5v5"/></svg></button>
