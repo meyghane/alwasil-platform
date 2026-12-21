@@ -128,7 +128,7 @@ export default function InstituteSettings({view:initialView}:{view:SetupView}){
  const textButton={minHeight:36,border:0,background:'transparent',padding:'0 .2rem',color:'#503184',fontWeight:750,textDecoration:'underline',textUnderlineOffset:3,cursor:'pointer'};
  function navigate(next:SetupView){setView(next);setTeacherAction(null);setRoomAction(null);setPromoAction(null);setEditingGroup(null);setAddingGroup(false);setNewGroupName('');setScheduleGroupId(null);setPromotionFilter('');setRemoveGroupId(null);setShowAddRoom(false);setMessage('');setGeneration(n=>n+1);}
  const tabs=<nav className="aw-pro-config-tabs" aria-label="Configuration pédagogique" style={{display:'flex',flexWrap:'wrap',gap:6}}>
-  {([['promotions','Promotions'],['groupes','Groupes'],['cours','Matières'],['professeurs','Professeurs'],['salles','Salles']] as const).map(([id,title])=><button type="button" key={id} aria-pressed={view===id} style={{...fieldControl,background:view===id?'#efff71':'white',fontWeight:800}} onClick={()=>navigate(id)}>{title}</button>)}
+  {([['promotions','Promotions'],['groupes','Groupes'],['professeurs','Professeurs'],['salles','Salles'],['cours','Matières']] as const).map(([id,title])=><button type="button" key={id} aria-pressed={view===id} style={{...fieldControl,background:view===id?'#efff71':'white',fontWeight:800}} onClick={()=>navigate(id)}>{title}</button>)}
  </nav>;
  function add(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
