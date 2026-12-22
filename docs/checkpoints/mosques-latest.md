@@ -1,3 +1,6 @@
+# MOS-MONTIGNY-20261222-1209
+Receipt docs/checkpoints/mosques-2026-12-22-1209.md, commit 5dac29341d852abbf17ab671c63881e24efe337a. 10 Sheet cells readback passed. Existing canonical ID confirmed, update-only Mawaqit candidate transmitted. Next ready row 268; unresolved cursor 251 retained. No new public release. Prior lots remain open.
+
 # MOS-CERGY-20261222-0209
 Receipt docs/checkpoints/mosques-2026-12-22-0209.md, commit 66fa1b54a8ef17b1cbdbcad58ad915385d581d71. 13 Sheet cells readback passed. Existing canonical ID confirmed, Mawaqit link absent, update-only candidate transmitted to technical lane. Next ready row 267; unresolved earlier cursor 251 retained. No new public release. Prior lots remain open.
 
