@@ -1,3 +1,6 @@
+# MOS-RUEIL-20261222-1311
+Receipt docs/checkpoints/mosques-2026-12-22-1311.md, commit db5dcab0f5d29408c62fdd022b76c90488356212. 13 Sheet cells readback passed. Existing public ID confirmed, Mawaqit already present; official website and course enrichment transmitted update-only. Next ready row 269 (Massy reconciliation only), unresolved cursor 251 retained. No new public release. Prior lots remain open.
+
 # MOS-MONTIGNY-20261222-1209
 Receipt docs/checkpoints/mosques-2026-12-22-1209.md, commit 5dac29341d852abbf17ab671c63881e24efe337a. 10 Sheet cells readback passed. Existing canonical ID confirmed, update-only Mawaqit candidate transmitted. Next ready row 268; unresolved cursor 251 retained. No new public release. Prior lots remain open.
 
