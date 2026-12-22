@@ -34,6 +34,286 @@ export type Article = {
 };
 
 export const articles: Article[] = [
+{
+ "slug": "foie-gras-halal-certification-avs",
+ "title": "Foie gras et halal : pourquoi AVS ne le certifie pas ?",
+ "metaTitle": "Foie gras halal ? Pourquoi AVS ne le certifie pas",
+ "metaDescription": "Le foie gras est-il halal ? Comprendre la position d’AVS sur le gavage, le bien-être animal, le cadre français et les alternatives à vérifier.",
+ "category": "Alimentation halal",
+ "categoryColor": "#7652CA",
+ "date": "2026-12-22",
+ "lastUpdated": "2026-12-22",
+ "readTime": "5 min",
+ "excerpt": "AVS explique son refus de certifier le foie gras. Découvrez ce que cela signifie, les enjeux du gavage et les questions à poser avant d’acheter.",
+ "tags": [
+  "foie gras",
+  "halal",
+  "AVS",
+  "bien-être animal"
+ ],
+ "featured": true,
+ "blocks": [
+  {
+   "type": "intro",
+   "content": "Le foie gras peut-il être considéré comme halal ? AVS, un organisme français de certification, explique dans une publication de décembre 2026 pourquoi il ne certifie pas le foie gras. La question dépasse le seul mode d’abattage : elle porte aussi sur les conditions dans lesquelles l’animal est élevé et nourri. Al-Wasil vous propose de comprendre la position du certificateur et les éléments scientifiques et légaux, sans la transformer en avis unanime de tous les savants."
+  },
+  {
+   "type": "h2",
+   "content": "Pourquoi AVS ne certifie-t-il pas le foie gras ?"
+  },
+  {
+   "type": "p",
+   "content": "Dans sa publication officielle, AVS identifie le gavage et l’accumulation importante de graisse dans le foie de l’animal comme les éléments centraux de son refus. Dans sa présentation générale de la certification, l’association explique également qu’elle porte attention aux conditions d’élevage et au respect de l’animal. Il s’agit du choix de certification d’AVS, distinct d’une décision de l’ensemble des organismes."
+  },
+  {
+   "type": "h2",
+   "content": "Qu’est-ce que le gavage et comment produit-il le foie gras ?"
+  },
+  {
+   "type": "p",
+   "content": "Le foie gras traditionnel est produit en nourrissant intensivement des canards ou des oies pour obtenir un foie plus volumineux et riche en graisse. Le gavage impose à l’animal des quantités de nourriture au moyen d’un tube, à plusieurs reprises sur une courte période. Dans le Code rural français, l’article L654-27-1 définit le produit par cet engraissement particulier. Cette définition nationale ne règle pas à elle seule toutes les questions de dénomination en Europe."
+  },
+  {
+   "type": "h2",
+   "content": "Ce que disent les rapports scientifiques"
+  },
+  {
+   "type": "p",
+   "content": "Un rapport du comité scientifique européen sur la santé et le bien-être animal, publié en 1998, documente l’augmentation du volume du foie et les conséquences de la pratique sur les oiseaux. Il décrit notamment les risques de lésions associés à l’introduction du tube, les difficultés de comportement alimentaire et l’augmentation de la mortalité observée dans certaines conditions. Les résultats varient selon les méthodes, les animaux et les élevages."
+  },
+  {
+   "type": "p",
+   "content": "L’Autorité européenne de sécurité des aliments (EFSA) a publié en 2023 un avis sur le bien-être des canards, oies et cailles en élevage. Elle recommande notamment d’éviter les systèmes d’hébergement utilisés pendant la période d’alimentation intensive destinée à la production de foie gras, en raison de leurs conséquences sur le bien-être. Cet avis ne réévalue pas directement le processus de gavage lui-même. Il faut distinguer ces différents périmètres."
+  },
+  {
+   "type": "h2",
+   "content": "Le mot « halal » sur un produit suffit-il ?"
+  },
+  {
+   "type": "p",
+   "content": "Une mention halal ne prouve pas automatiquement qu’AVS a contrôlé le produit. Une certification concerne un organisme, un périmètre et des procédures précises. Si vous privilégiez la certification AVS, vous pouvez suivre la position qu’il annonce et consulter ses informations officielles, plutôt que vous fier à une étiquette générale."
+  },
+  {
+   "type": "callout",
+   "icon": "",
+   "title": "Certification et avis religieux : deux choses différentes",
+   "content": "Le refus de certifier un produit par AVS n’établit pas à lui seul un consensus religieux sur tous les produits ou toutes les méthodes alternatives. Pour une question de fiqh, consultez une personne qualifiée en lui décrivant le procédé réellement utilisé, les ingrédients et l’origine de la viande."
+  },
+  {
+   "type": "h2",
+   "content": "Quelles alternatives peut-on regarder ?"
+  },
+  {
+   "type": "ul",
+   "items": [
+    "Des tartinables végétaux à base de champignons, de légumineuses ou de noix. Vérifiez la présence d’alcool et les ingrédients.",
+    "Des terrines à base de viande ou de volaille dont la provenance, le mode de production et la certification répondent à vos critères.",
+    "Des produits désignés comme alternatives au foie gras. Examinez la méthode de production et les mentions réelles plutôt que le seul nom commercial."
+   ]
+  },
+  {
+   "type": "h2",
+   "content": "Comment vérifier une certification avant d’acheter ?"
+  },
+  {
+   "type": "p",
+   "content": "Si vous achetez dans une boucherie ou un restaurant, vérifiez l’établissement dans l’annuaire officiel AVS. Pour un produit emballé, consultez la marque et le certificateur sur l’étiquette, et vérifiez précisément ce que couvre le certificat. L’annuaire des établissements ne signifie pas que tout produit d’un fournisseur est automatiquement certifié."
+  },
+  {
+   "type": "faq",
+   "items": [
+    {
+     "q": "AVS certifie-t-il le foie gras ?",
+     "a": "Non, AVS a indiqué dans sa publication de décembre 2026 qu’il ne le certifie pas, en mettant en avant le gavage et ses effets sur le foie des oiseaux."
+    },
+    {
+     "q": "Le foie gras estampillé halal est-il forcément certifié par AVS ?",
+     "a": "Non. Identifiez l’organisme mentionné et vérifiez le produit et les conditions couvertes par sa certification."
+    },
+    {
+     "q": "Le foie gras est-il haram pour tous les musulmans ?",
+     "a": "L’information présentée explique le refus de certification d’AVS, pas un consensus universel. Un avis religieux dépend des critères retenus et des faits relatifs à la production."
+    },
+    {
+     "q": "Où vérifier une certification AVS ?",
+     "a": "Sur le site officiel d’AVS ; l’annuaire affiche les établissements agréés et permet de consulter leur référence. Pour un produit, demandez au certificateur si le doute persiste."
+    }
+   ]
+  },
+  {
+   "type": "resources",
+   "items": [
+    {
+     "title": "AVS France : communication du certificateur",
+     "href": "https://www.instagram.com/avs.france/",
+     "description": "Publication de décembre 2026 sur le foie gras, communiquée par capture. Le lien du post exact n’a pas été retrouvé."
+    },
+    {
+     "title": "AVS : présentation de la certification",
+     "href": "https://avs.fr/apropos/",
+     "description": "Présentation des engagements de l’organisme et de son périmètre."
+    },
+    {
+     "title": "Code rural français, article L654-27-1",
+     "href": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006584967",
+     "description": "Définition nationale du foie gras."
+    },
+    {
+     "title": "Comité scientifique européen : rapport sur la production de foie gras, 1998",
+     "href": "https://food.ec.europa.eu/system/files/2020-12/sci-com_scah_out17_en.pdf",
+     "description": "Rapport scientifique portant directement sur le gavage et le bien-être des canards et des oies."
+    },
+    {
+     "title": "EFSA : recommandations sur le bien-être en élevage, 2023",
+     "href": "https://www.efsa.europa.eu/en/news/efsa-better-housing-needed-dairy-cows-ducks-geese-and-quail-improve-welfare",
+     "description": "Recommandations sur les conditions d’hébergement. Le gavage en tant que procédé n’est pas évalué directement dans cet avis."
+    },
+    {
+     "title": "Annuaire officiel des établissements agréés AVS",
+     "href": "https://avs.fr/etablissements/",
+     "description": "Rechercher un commerce et vérifier son agrément."
+    }
+   ]
+  },
+  {
+   "type": "cta",
+   "label": "Trouver les établissements agréés AVS",
+   "href": "/blog/boucheries-restaurants-agrees-avs",
+   "desc": "Notre guide explique comment utiliser l’annuaire officiel sans se fier à un ancien logo."
+  },
+  {
+   "type": "cta",
+   "label": "Retrouver les ressources alimentation halal",
+   "href": "/vie-pratique#alimentation",
+   "desc": "Accès aux ressources officielles et aux guides Al-Wasil."
+  }
+ ]
+},
+{
+ "slug": "boucheries-restaurants-agrees-avs",
+ "title": "Boucheries et restaurants agréés AVS : comment les trouver et vérifier leur agrément ?",
+ "metaTitle": "Boucherie et restaurant AVS : vérifier l’agrément halal",
+ "metaDescription": "Cherchez une boucherie ou un restaurant agréé AVS près de chez vous et vérifiez son agrément dans l’annuaire officiel, même après une résiliation.",
+ "category": "Alimentation halal",
+ "categoryColor": "#7652CA",
+ "date": "2026-12-22",
+ "lastUpdated": "2026-12-22",
+ "readTime": "4 min",
+ "excerpt": "Trouver un commerce agréé près de chez soi, vérifier un numéro d’agrément et comprendre ce qui change lorsqu’un contrat AVS prend fin.",
+ "tags": [
+  "AVS",
+  "boucherie halal",
+  "restaurant halal",
+  "certification"
+ ],
+ "featured": true,
+ "blocks": [
+  {
+   "type": "intro",
+   "content": "Tu cherches une boucherie ou un restaurant agréé AVS en France ? Le réflexe le plus fiable est de consulter directement l’annuaire de l’organisme de certification au moment de ta recherche. Un logo sur une vitrine, une ancienne publication ou une adresse partagée par un proche ne prouvent pas à eux seuls que l’agrément est encore valable."
+  },
+  {
+   "type": "h2",
+   "content": "Où trouver un établissement agréé AVS près de chez soi ?"
+  },
+  {
+   "type": "p",
+   "content": "AVS propose un annuaire officiel qui permet de rechercher des établissements par nom, ville ou code postal, puis de distinguer les boucheries, restaurants et fournisseurs. Les fiches affichent notamment leur adresse et leur référence d’agrément lorsqu’elles sont présentes."
+  },
+  {
+   "type": "ol",
+   "items": [
+    "Ouvre l’annuaire officiel AVS depuis la rubrique Alimentation halal d’Al-Wasil.",
+    "Choisis la catégorie correspondant à ton besoin.",
+    "Recherche ta ville ou ton code postal, puis vérifie le nom et l’adresse exacte du commerce. Une même enseigne peut avoir plusieurs établissements.",
+    "Consulte la référence d’agrément et vérifie que le commerce apparaît toujours dans l’annuaire avant de t’y rendre."
+   ]
+  },
+  {
+   "type": "h2",
+   "content": "Qui est AVS et que signifie son agrément ?"
+  },
+  {
+   "type": "p",
+   "content": "AVS est une association française à but non lucratif créée en 1991. Elle décrit sa mission comme le contrôle et la certification halal. Sur son site, elle explique que les boucheries et restaurants sous contrat AVS s’engagent à proposer des produits carnés certifiés par cet organisme. Cela concerne son propre périmètre de certification ; Al-Wasil n’est ni un certificateur ni un partenaire déclaré d’AVS."
+  },
+  {
+   "type": "h2",
+   "content": "Que faire si un établissement perd son agrément ?"
+  },
+  {
+   "type": "p",
+   "content": "Un contrat peut prendre fin. Il est donc possible qu’un établissement ait été agréé dans le passé sans l’être aujourd’hui. Si tu vois une annonce de résiliation, vérifie sa date et l’établissement concerné sur les canaux officiels d’AVS. N’utilise pas d’ancienne capture d’écran comme preuve de statut actuel."
+  },
+  {
+   "type": "callout",
+   "icon": "",
+   "title": "Un agrément retiré ne permet pas de tirer toutes les conclusions",
+   "content": "L’absence d’un agrément AVS ne signifie pas automatiquement qu’un produit est non halal. Cela signifie que tu ne peux pas t’appuyer sur cet agrément pour cet établissement. Si le statut reste ambigu, vérifie auprès de l’organisme ou demande au commerce quelle certification s’applique aux produits concernés."
+  },
+  {
+   "type": "h2",
+   "content": "Pourquoi Al-Wasil renvoie à la liste officielle ?"
+  },
+  {
+   "type": "p",
+   "content": "Une liste recopiée peut rapidement devenir obsolète. Al-Wasil facilite l’accès aux ressources de la communauté, mais laisse l’organisme compétent indiquer l’état des agréments. Tu peux conserver la rubrique Alimentation halal dans tes favoris et repartir de la source à chaque recherche."
+  },
+  {
+   "type": "resources",
+   "items": [
+    {
+     "title": "Annuaire officiel des établissements agréés AVS",
+     "href": "https://avs.fr/etablissements/",
+     "description": "Rechercher les boucheries, restaurants ou fournisseurs par commune ou code postal."
+    },
+    {
+     "title": "À propos d’AVS",
+     "href": "https://avs.fr/apropos/",
+     "description": "Consulter la présentation de l’organisme et sa démarche de certification."
+    },
+    {
+     "title": "Contacter AVS",
+     "href": "https://avs.fr/contact/",
+     "description": "Demander une confirmation à l’organisme si un agrément paraît incertain."
+    }
+   ]
+  },
+  {
+   "type": "faq",
+   "items": [
+    {
+     "q": "Comment savoir si une boucherie est agréée AVS ?",
+     "a": "Recherche le nom et l’adresse exacte dans l’annuaire officiel AVS au moment de tes achats. Vérifie la référence d’agrément et contacte AVS si le statut est incertain."
+    },
+    {
+     "q": "Tous les restaurants halal sont-ils agréés AVS ?",
+     "a": "Non. AVS est un organisme parmi les démarches de certification. Une déclaration halal n’est pas à elle seule une preuve d’agrément AVS."
+    },
+    {
+     "q": "Pourquoi vérifier même quand le logo est affiché ?",
+     "a": "Un agrément peut être retiré ou un contrat résilié. Une affiche, un logo ou un ancien post ne suffit pas à démontrer qu’il est toujours valable."
+    },
+    {
+     "q": "L’annuaire Al-Wasil certifie-t-il les commerces ?",
+     "a": "Non. Al-Wasil renvoie vers l’annuaire officiel ; le statut des agréments reste du ressort d’AVS."
+    }
+   ]
+  },
+  {
+   "type": "cta",
+   "label": "Retrouver les ressources Alimentation halal",
+   "href": "/vie-pratique#alimentation",
+   "desc": "Accès direct à l’annuaire officiel, sans liste copiée."
+  },
+  {
+   "type": "cta",
+   "label": "Comprendre la position d’AVS sur le foie gras",
+   "href": "/blog/foie-gras-halal-certification-avs",
+   "desc": "Le gavage, le bien-être animal et les critères de certification."
+  }
+ ]
+},
 
  // ────────────────────────────────────────────────────────
  // ARTICLE 1 : Cours d'arabe en ligne

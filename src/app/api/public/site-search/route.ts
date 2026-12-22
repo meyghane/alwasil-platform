@@ -11,7 +11,7 @@ const sections: SearchEntry[] = [
   ['/sante', 'Santé et accompagnement'], ['/justice', 'Droit et justice'], ['/convertis', 'Premiers pas et convertis'],
   ['/hajj', 'Hajj et Omra'], ['/guide', 'Guide'], ['/blog', 'Blog'], ['/contact', 'Nous contacter'],
 ].map(([path, title]) => ({ path, title, context: 'Rubrique' }));
-const editorial = [...sections, { path: '/hijabi-friendly', title: 'Espace Hijabi friendly', context: 'Salons de coiffure, rideau, hijab, Atelier du Brush à Aulnay-sous-Bois, piscines et burkini' }, ...articles.map(({ slug, title, category }) => ({ path: '/blog/' + slug, title, context: 'Blog · ' + category }))];
+const editorial = [...sections, { path: '/vie-pratique#alimentation', title: 'Alimentation halal et établissements agréés AVS', context: 'Boucheries, restaurants, certification halal et annuaire AVS' }, { path: '/hijabi-friendly', title: 'Espace Hijabi friendly', context: 'Salons de coiffure, rideau, hijab, Atelier du Brush à Aulnay-sous-Bois, piscines et burkini' }, ...articles.map(({ slug, title, category }) => ({ path: '/blog/' + slug, title, context: 'Blog · ' + category }))];
 
 function displayEntries(entries: SearchEntry[]) {
   return entries.map(({ title, context, path }) => ({
