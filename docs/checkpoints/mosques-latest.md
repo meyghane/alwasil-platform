@@ -1,3 +1,6 @@
+# MOS-CERGY-20261222-0209
+Receipt docs/checkpoints/mosques-2026-12-22-0209.md, commit 66fa1b54a8ef17b1cbdbcad58ad915385d581d71. 13 Sheet cells readback passed. Existing canonical ID confirmed, Mawaqit link absent, update-only candidate transmitted to technical lane. Next ready row 267; unresolved earlier cursor 251 retained. No new public release. Prior lots remain open.
+
 # MOS-VILLEJUIF-20261221-1208
 Receipt docs/checkpoints/mosques-2026-12-21-1208.md, commit c84cf70b7360d59f92d4447bd68ebc55272582f4. Existing catalogue ID verified, HTTP 200 baseline lacks Mawaqit link. Update-only candidate transmitted to technical lane. Generic OSM coordinates differ from official address; do not assume identity. Sheet reconciliation pending, cursor 251. No new public release.
 
