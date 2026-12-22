@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import SiteSearch from '@/components/SiteSearch';
 const links=[['/events','Événements'],['/solidarity','Solidarité'],['/education','Apprentissage'],['/hajj','Hajj & Omra']];
 const homeLink = ['/', 'Accueil'] as const;
-const services=[['/sante','Santé'],['/justice','Droit & justice'],['/librairies','Librairies'],['/hijabi-friendly','Espace Hijabi friendly'],['/convertis','Convertis'],['/lieux-priere','Mosquées']];
+const services=[['/vie-pratique#alimentation','Alimentation halal'],['/sante','Santé'],['/justice','Droit & justice'],['/librairies','Librairies'],['/hijabi-friendly','Espace Hijabi friendly'],['/convertis','Convertis'],['/lieux-priere','Mosquées']];
 export default function Navigation(){
  const pathname = usePathname();
  const showHome = pathname !== '/';
@@ -19,7 +19,7 @@ export default function Navigation(){
  <nav aria-label="Navigation principale" style={{maxWidth:1600,margin:'auto',padding:'12px 22px',alignItems:'center',gap:16,minHeight:66,...(wide ? { display:'grid', gridTemplateColumns:'minmax(0, 1fr) max-content minmax(0, 1fr)' } : { display:'flex', justifyContent:'space-between' })}}>
  <Link href="/" aria-label="Al-Wasil, accueil" style={{justifySelf:'start',fontWeight:850,fontSize:21,letterSpacing:'-.06em',color:'#080808',textDecoration:'none',whiteSpace:'nowrap'}}>AL-WASIL</Link>
  {wide&&<div style={{display:'flex',alignItems:'center',gap:12,whiteSpace:'nowrap'}}>{mainLinks.map(([url,label])=><Link key={url} href={url} aria-current={pathname === url ? 'page' : undefined} style={style}>{label}</Link>)}
- <div style={{position:'relative'}}><button aria-expanded={open} aria-controls="services-menu" onClick={()=>setOpen(!open)} style={{...style,background:'none',border:0,cursor:'pointer',display:'flex',gap:5,alignItems:'center'}}>Services <ChevronDown size={14}/></button>
+ <div style={{position:'relative'}}><button aria-expanded={open} aria-controls="services-menu" onClick={()=>setOpen(!open)} style={{...style,background:'none',border:0,cursor:'pointer',display:'flex',gap:5,alignItems:'center'}}>Vie pratique <ChevronDown size={14}/></button>
  {open&&<div id="services-menu" style={{position:'absolute',top:'100%',left:0,width:240,padding:12,background:'white',border:'1px solid #ddd',borderRadius:18,boxShadow:'0 12px 28px #00000012',display:'grid'}}>{services.map(([url,label])=><Link key={url} href={url} aria-current={pathname === url ? 'page' : undefined} onClick={()=>setOpen(false)} style={style}>{label}</Link>)}</div>}</div>
  <Link href="/hajj" aria-current={pathname === '/hajj' ? 'page' : undefined} style={style}>Hajj & Omra</Link></div>}
  <div style={{display:'flex',alignItems:'center',gap:12,whiteSpace:'nowrap',minWidth:0,justifyContent:'flex-end'}}>{wide&&<SiteSearch compact />}<Link href="/contact" style={{background:'#080808',color:'white',textDecoration:'none',borderRadius:99,padding:'12px 18px',flexShrink:0,fontSize:12,fontWeight:600}}>Nous contacter</Link>
