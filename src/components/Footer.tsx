@@ -4,7 +4,7 @@ import { CookiePreferencesButton } from './CookieConsent';
 import { ArrowUpRight, BookOpen, CalendarDays, HeartHandshake, Users } from 'lucide-react';
 
 const sections = [
-  { title: 'Explorer', links: [['Événements', '/events'], ['Solidarité & cagnottes', '/solidarity'], ['Apprentissage - cours & instituts', '/education'], ['Librairies', '/librairies'], ['Hajj & Omra', '/hajj']] },
+  { title: 'Explorer', links: [['Événements', '/events'], ['Solidarité & cagnottes', '/solidarity'], ['Apprentissage - cours & instituts', '/education'], ['Librairies', '/librairies'], ['Hajj & Omra', '/hajj'], ['Voyages & séjours', '/voyages']] },
   { title: 'Services', links: [['Santé & accompagnement', '/sante'], ['Espace Hijabi friendly', '/hijabi-friendly'], ['Justice & droits', '/justice']] },
   { title: 'Participer', links: [['Proposer une fiche', '/contact?type=initiative'], ...(ADVERTISER_PAGE_PUBLIC ? [['Devenir annonceur', '/annonceurs']] : []), ['Nous contacter', '/contact']] },
   { title: 'Al-Wasil', links: [['Premiers pas', '/guide'], ['Le blog', '/blog'], ['Mentions légales', '/legal#mentions'], ['Confidentialité', '/legal#confidentialite'], ['Conditions générales d’utilisation', '/legal#cgu']] },

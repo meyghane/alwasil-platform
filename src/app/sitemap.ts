@@ -2,6 +2,7 @@ import { ADVERTISER_PAGE_PUBLIC } from '@/lib/public-features';
 import { MetadataRoute } from 'next';
 import { getHajjPackages } from '@/lib/db-queries';
 import { getPublicListingSitemapEntries } from '@/lib/public-listing-details';
+import { travelStays, travelPath } from '@/data/travel-stays';
 import { articles } from '@/data/blog-articles';
 import { agendaIssuePath, agendaPath, weeklyAgendas } from '@/data/weekly-agenda';
 
@@ -20,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
  { url: '/librairies', priority: 0.8, changeFrequency: 'monthly' as const },
  { url: '/hijabi-friendly', priority: 0.8, changeFrequency: 'monthly' as const },
  { url: '/piscines', priority: 0.8, changeFrequency: 'monthly' as const },
+ { url: '/voyages', priority: 0.8, changeFrequency: 'weekly' as const },
  { url: '/hajj', priority: 0.9, changeFrequency: 'weekly' as const },
  { url: '/lieux-priere', priority: 0.8, changeFrequency: 'weekly' as const },
  { url: '/guide', priority: 0.7, changeFrequency: 'monthly' as const },
@@ -43,7 +45,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: agendaPath, priority: 0.75, changeFrequency: 'weekly' as const, lastModified: weeklyAgendas[0]?.issued },
     ...weeklyAgendas.map(edition => ({ url: agendaIssuePath(edition.week), priority: 0.65, changeFrequency: 'monthly' as const, lastModified: edition.issued })),
   ];
-  const existingEntries = [...routes, ...blogRoutes, ...weeklyAgendaRoutes, ...offers.map(offer => ({ url: `/hajj/offres/${encodeURIComponent(offer.id)}`, priority: 0.75, changeFrequency: 'weekly' as const, lastModified: offer.lastVerifiedAt }))].map(route => {
+  const travelRoutes = travelStays.map(stay=>({url:travelPath(stay.slug),priority:0.65,changeFrequency:'monthly' as const,lastModified:stay.verified}));
+ const existingEntries = [...routes, ...travelRoutes, ...blogRoutes, ...weeklyAgendaRoutes, ...offers.map(offer => ({ url: `/hajj/offres/${encodeURIComponent(offer.id)}`, priority: 0.75, changeFrequency: 'weekly' as const, lastModified: offer.lastVerifiedAt }))].map(route => {
  const sitemapEntry = {
   url: `${BASE_URL}${route.url}`,
   changeFrequency: route.changeFrequency,
