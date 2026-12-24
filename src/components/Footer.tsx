@@ -1,7 +1,8 @@
 import { ADVERTISER_PAGE_PUBLIC } from '@/lib/public-features';
 import Link from 'next/link';
+import NewsletterPreview from './NewsletterPreview';
 import { CookiePreferencesButton } from './CookieConsent';
-import { ArrowUpRight, BookOpen, CalendarDays, HeartHandshake, Users } from 'lucide-react';
+import { BookOpen, CalendarDays, HeartHandshake, Users } from 'lucide-react';
 
 const sections = [
   { title: 'Explorer', links: [['Événements', '/events'], ['Solidarité & cagnottes', '/solidarity'], ['Apprentissage - cours & instituts', '/education'], ['Librairies', '/librairies'], ['Hajj & Omra', '/hajj'], ['Voyages & séjours', '/voyages']] },
@@ -36,12 +37,7 @@ export default function Footer() {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '36px 48px', paddingBottom: 40 }}>
           <div style={{ flex: '1.5 1 240px', maxWidth: 330 }}>
             <Link href="/" aria-label="Al-Wasil - Accueil" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 23, fontWeight: 800, letterSpacing: '-1px' }}>AL-WASIL</Link>
-            <h2 style={{ marginTop: 12, fontSize: 13, fontWeight: 600, textTransform: 'uppercase' }}>Gardons le lien</h2>
-            <p style={{ marginTop: 10, fontSize: 12, lineHeight: 1.8, color: '#505050', maxWidth: 275 }}>Les ressources de la communauté musulmane, à portée de main. Une question ou une initiative à partager ?</p>
-            <Link href="/contact" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #bcbcb8', marginTop: 18, maxWidth: 275, minHeight: 46, fontSize: 12 }}>
-              <span style={{ padding: '0 14px' }}>Écrivez-nous</span>
-              <span style={{ display: 'grid', placeItems: 'center', alignSelf: 'stretch', width: 46, background: '#ECFF58', color: '#080808' }}><ArrowUpRight size={19} aria-hidden="true" /></span>
-            </Link>
+            <NewsletterPreview />
           </div>
           {sections.map(section => (
             <nav key={section.title} aria-label={`Pied de page - ${section.title}`} style={{ flex: '1 1 140px' }}>

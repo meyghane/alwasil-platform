@@ -1,0 +1,16 @@
+.public,.pro{box-sizing:border-box;line-height:1.55}
+.public{max-width:275px;margin-top:12px}
+.pro{margin:1.5rem 0 0;padding:1.15rem 0 0;border-top:1px solid #e1d7ec;max-width:330px}
+.public h2,.pro h2{font-size:13px;font-weight:600;text-transform:uppercase;margin:0;letter-spacing:.015em;color:#171717}
+.public p,.pro p{margin:10px 0 13px;font-size:12px;line-height:1.65;color:#505050}
+.public label,.pro label{font-size:11px;line-height:1.45}
+.public input[type=email],.pro input[type=email]{display:block;width:100%;box-sizing:border-box;color:#171717;background:transparent;border:1px solid #bcbcb8;border-radius:0;padding:0 14px;min-height:44px;font:inherit;font-size:12px}
+.check{display:flex;gap:8px;align-items:flex-start;margin:9px 0 12px;min-height:24px;cursor:pointer;color:#505050}
+.check input{accent-color:#171717;flex:none;min-width:16px;min-height:16px;margin:1px 0 0}
+.public button,.pro button{display:flex;justify-content:space-between;align-items:center;width:100%;border:1px solid #bcbcb8;background:transparent;color:#171717;min-height:46px;padding:0;font:inherit;font-size:12px;cursor:pointer;text-align:left}
+.public button>span:first-child,.pro button>span:first-child{padding:0 14px}
+.arrow{display:grid;place-items:center;align-self:stretch;width:46px;flex:none;background:#ECFF58;color:#080808}
+.note{display:block;font-size:10px;color:#666;margin-top:8px}.note a{text-decoration:underline}
+.notice{font-weight:600}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.public :is(input,button,a):focus-visible,.pro :is(input,button,a):focus-visible{outline:2px solid #6643a3;outline-offset:3px}

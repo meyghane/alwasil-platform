@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import NewsletterPreview from '@/components/NewsletterPreview';
 import MosqueWorkspace from './MosqueWorkspace';
 
 export const metadata: Metadata = {
@@ -39,7 +40,7 @@ export default async function MosqueDemo({searchParams}:{searchParams:Params}){
   <div className="aw-pro-main"><p className="aw-pro-disclaimer">Démonstration publique. Horaires, agenda et données fictifs ; rien n’est envoyé ni publié.</p>
    <div className="aw-pro-content">{active==='equipe'
     ?<section className="aw-pro-section"><h2>Rôles de la mosquée</h2><p>Responsable des horaires, gestion de l’agenda et équipe accueil. Les accès réels ne sont pas activés.</p></section>
-    :<MosqueWorkspace view={active==='horaires'?'prayers':active==='agenda'?'calendar':'screen'}/>}</div>
+    :<MosqueWorkspace view={active==='horaires'?'prayers':active==='agenda'?'calendar':'screen'}/>} {active==='ecran'&&<NewsletterPreview audience="pro" organizationLabel="mosquée" />}</div>
   </div>
  </div>;
 }

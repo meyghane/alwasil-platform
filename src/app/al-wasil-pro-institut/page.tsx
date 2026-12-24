@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import NewsletterPreview from '@/components/NewsletterPreview';
 import InstitutePlanner from './InstitutePlanner';
 import InstituteGrades from './InstituteGrades';
 import InstituteAttendance from './InstituteAttendance';
@@ -63,6 +64,7 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
       <div className="aw-pro-content">
         {tab==='vue'&&<><InstituteOverview/><InstituteEvents summary/>
           <nav className="aw-pro-quick" aria-label="Raccourcis Institut">{nextSections.map(section=><Link key={section.id} href={path(section.id)}>{section.title}<span aria-hidden="true">↗</span></Link>)}</nav>
+          <NewsletterPreview audience="pro" organizationLabel="institut" />
         </>}
         {tab==='evenements'&&<InstituteEvents/>}
         {tab==='parametres'&&<InstituteStripeSettings/>}
