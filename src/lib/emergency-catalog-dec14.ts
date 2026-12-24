@@ -1486,6 +1486,12 @@ const rubric = {
   mosque: ['/lieux-priere','Lieux de prière','Mosquée','Voir les cours'],
   pool: ['/piscines','Piscines','Piscine','Consulter le studio'],
 } as const;
+// A dated event in the reviewed fallback can be known ended. A non-dated
+// record's end is only a verification deadline, not proof of withdrawal.
+export function isKnownExpiredEmergencyEvent(id: string): boolean {
+  const row = selection.find(entry => entry.id === id.toLowerCase());
+  return Boolean(row && section(row) === 'event' && row.date && row.end && row.end < parisDay());
+}
 export function emergencyListings(category?: EmergencySection): (PublicListingDetail & Pick<Entry, 'solidarityKind'>)[] {
   return selection.filter(row => (!row.end || row.end >= parisDay()) && (!category || category === section(row) || (category === 'institute' && section(row) === 'mosque'))).map(({date,end,kind,...row}) => {
     const key = kind ?? (date ? 'event' : 'solidarity');

@@ -1,5 +1,5 @@
 import 'server-only';
-import { emergencyListings, isCatalogQuotaError, lastPublishedListingPaths } from './emergency-catalog-dec14';
+import { emergencyListings, isCatalogQuotaError, isKnownExpiredEmergencyEvent, lastPublishedListingPaths } from './emergency-catalog-dec14';
 
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
@@ -237,7 +237,12 @@ export async function getPublicListingDetail(id: string): Promise<PublicListingD
   } catch (error) {
     if (!isCatalogQuotaError(error)) throw error;
     const fallback = emergencyListings().find(row => row.id === id.toLowerCase());
-    if (!fallback) throw error;
+    if (!fallback) {
+      // Do not turn a quota outage into a false 404 for an unknown or
+      // merely unverified record. Only a genuinely dated, ended event is known gone.
+      if (isKnownExpiredEmergencyEvent(id)) return null;
+      throw error;
+    }
     return withoutEmDashes(fallback);
   }
 }
