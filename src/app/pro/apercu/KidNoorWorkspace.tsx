@@ -1,7 +1,7 @@
 'use client';
 import {useState,useEffect,type FormEvent} from 'react';
 import Link from 'next/link';
-import {kidNoorWorkspace,kidNoorDraft,projectDraft,verifiedSitePrices,type DraftFields} from './InstituteWorkspaceModel';
+import {kidNoorWorkspace,kidNoorDraft,projectDraft,verifiedSitePrices,type DraftFields,type OfferType} from './InstituteWorkspaceModel';
 const fields:{key:keyof DraftFields;label:string;group:string}[]=[
  {key:'name',label:'Nom de l’institut',group:'Identité et coordonnées'},
  {key:'country',label:'Pays réel de l’organisme',group:'Identité et coordonnées'},
@@ -16,7 +16,10 @@ const fields:{key:keyof DraftFields;label:string;group:string}[]=[
  {key:'timings',label:'Durée et créneaux',group:'Offre pédagogique'},
  {key:'trial',label:'Essai gratuit',group:'Offres et conditions'},
  {key:'promotions',label:'Réductions et conditions',group:'Offres et conditions'},
- {key:'price',label:'Prix d’offre validé par l’institut',group:'Offres et conditions'},
+ {key:'price',label:'Prix total d’offre validé par l’institut',group:'Offres et conditions'},
+ {key:'offerType',label:'Type de formule',group:'Offres et conditions'},
+ {key:'frequency',label:'Fréquence (abonnement)',group:'Offres et conditions'},
+ {key:'terms',label:'Conditions et renouvellement',group:'Offres et conditions'},
  {key:'quota',label:'Quota de places confiées à Al-Wasil',group:'Offres et conditions'},
 ];
 const key='aw-pro-local-workspace:'+kidNoorWorkspace.listingId;
@@ -26,7 +29,7 @@ function readDraft(){
  try{
   const raw=sessionStorage.getItem(key);if(!raw)return kidNoorDraft;
   const value=JSON.parse(raw) as DraftFields;
-  if(fields.every(f=>typeof value[f.key]==='string'&&value[f.key].length<=1000)) return value;
+  if(fields.every(f=>typeof value[f.key]==='string'&&value[f.key].length<=1000)&&['subscription','oneoff','trial'].includes(value.offerType)) return value;
  }catch{/* Local draft only. */}
  return kidNoorDraft;
 }
@@ -47,9 +50,9 @@ export default function KidNoorWorkspace(){
   <main><header><span style={{display:'inline-block',background:'#efff71',color:'#251b35',padding:'5px 9px',borderRadius:5,fontWeight:750}}>PILOTE · NON ATTRIBUÉ</span><h1>KidNoor Global Online Academy</h1><p>Modèle de dossier préparé, aucun accès institut ni compte créé. Les corrections sont locales à cet aperçu et ne publient rien.</p></header>
    <section><h2>Association entre fiche et dossier</h2><p>Référence unique : {kidNoorWorkspace.listingId}</p><p>État : en attente d’attribution à un responsable vérifié. Aucun membre autorisé.</p><p><a href={'https://al-wasil.fr'+kidNoorWorkspace.source.publicPath} target="_blank" rel="noopener noreferrer">Voir la fiche publique actuelle ↗</a></p><p className="muted">Une seule fiche identifiée par son UUID. La prévisualisation ci-dessous provient du même brouillon éditable. Le véritable catalogue public n’est pas connecté à cette démonstration.</p></section>
    <div className="kw-grid" id="pilot"><section><h2>Modifier ma fiche (aperçu local)</h2><p className="muted">Corrections adaptées des trois demandes reçues les 17, 23 et 24 décembre. Informations complémentaires issues de la page officielle France. Ne saisissez aucune donnée personnelle.</p>
-    <form onSubmit={save}>{[...new Set(fields.map(f=>f.group))].map(group=><fieldset key={group}><legend>{group}</legend>{fields.filter(f=>f.group===group).map(field=><label key={field.key}>{field.label}<textarea rows={field.key==='subjects'||field.key==='promotions'?3:1} style={control} value={draft[field.key]} maxLength={1000} onChange={e=>setDraft(previous=>({...previous,[field.key]:e.target.value}))}/></label>)}</fieldset>)}
+    <form onSubmit={save}>{[...new Set(fields.map(f=>f.group))].map(group=><fieldset key={group}><legend>{group}</legend>{fields.filter(f=>f.group===group).map(field=><label key={field.key}>{field.label}{field.key==='offerType'?<select style={control} value={draft.offerType} onChange={e=>setDraft(previous=>({...previous,offerType:e.target.value as OfferType}))}><option value="subscription">Abonnement</option><option value="oneoff">Paiement unique</option><option value="trial">Essai gratuit</option></select>:<textarea rows={field.key==='subjects'||field.key==='promotions'?3:1} style={control} value={draft[field.key]} maxLength={1000} onChange={e=>setDraft(previous=>({...previous,[field.key]:e.target.value}))}/>}</label>)}</fieldset>)}
     <button type="submit">Enregistrer le brouillon local</button><p role="status" className="muted">{status|| (JSON.stringify(draft)!==JSON.stringify(saved)?'Modifications non enregistrées.':'Aucune modification non enregistrée.')}</p></form>
-   </section><section><h2>Aperçu de la future fiche</h2><p className="muted">Brouillon non publié · Le texte se met à jour depuis le formulaire, sans copie séparée.</p><h3>{projection.title}</h3><p>{projection.description}</p><dl>{[ ['Pays / localisation',projection.country+' : '+projection.location],['Public',projection.audience],['Format',projection.format],['Enseignants',projection.teacher],['Langues',projection.language],['Créneaux',projection.timings],['Essai',projection.trial],['Réductions',projection.promotions],['Prix d’offre',projection.price],['Places',projection.quota] ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><button disabled type="button">Réserver mes cours (indisponible)</button></section></div>
+   </section><section><h2>Aperçu de la future fiche</h2><p className="muted">Brouillon non publié · Le texte se met à jour depuis le formulaire, sans copie séparée.</p><h3>{projection.title}</h3><p>{projection.description}</p><dl>{[ ['Pays / localisation',projection.country+' : '+projection.location],['Public',projection.audience],['Format',projection.format],['Enseignants',projection.teacher],['Langues',projection.language],['Créneaux',projection.timings],['Essai',projection.trial],['Réductions',projection.promotions],['Prix total',projection.offerType==='trial'?'Gratuit':projection.price],['Fréquence',projection.offerType==='subscription'?projection.frequency:'Sans renouvellement automatique'],['Conditions',projection.terms],['Places',projection.quota] ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><button disabled type="button">{projection.cta} (indisponible)</button><p className="muted">2 cours d’essai gratuits annoncés, à réserver séparément. Aucun paiement ni abonnement activé.</p></section></div>
    <section id="offres"><h2>Offres annoncées sur le site France</h2><p>Prix publics relevés sur <a href="https://kidnooracademy.com/france/" target="_blank" rel="noopener noreferrer">KidNoor France ↗</a> le 24 décembre 2026. Ils ne figurent pas dans les trois formulaires reçus et restent à confirmer par l’institut pour Al-Wasil.</p><table><thead><tr><th>Cours par mois</th><th>Coran</th><th>Scolaire (par matière)</th></tr></thead><tbody>{verifiedSitePrices.map(row=><tr key={row.sessions}><td>{row.sessions}</td><td>{euro.format(row.coran)}</td><td>{euro.format(row.school)}</td></tr>)}</tbody></table><p>Quota de réservation : non communiqué. Réservations, paiements et disponibilité réels : non connectés.</p></section>
    <section id="stripe"><h2>Paiements et Stripe</h2><p><strong>Éligibilité à confirmer.</strong> L’établissement indique être basé au Pakistan. Ce pays n’est pas dans la liste standard des pays Stripe Payments ; une entité juridique dans un autre pays ne peut pas être présumée. Aucun compte Stripe créé, aucun envoi de lien.</p><button disabled type="button">Connecter Stripe (indisponible)</button><p className="muted"><a href="https://stripe.com/global" target="_blank" rel="noopener noreferrer">Disponibilité officielle Stripe ↗</a></p></section>
   </main>
