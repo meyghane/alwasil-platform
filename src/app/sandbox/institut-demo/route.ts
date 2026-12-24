@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual, randomBytes } from 'node:crypto';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +43,7 @@ const CANONICAL = 'https://alwasil-platform-git-feat-institut-paiement-sandbox-m
 function preview() {
   return process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === TEST_BRANCH;
 }
+function publishableTestKey() { const key=process.env.STRIPE_PUBLISHABLE_KEY || ''; return /^pk_test_[A-Za-z0-9]+$/.test(key) ? key : null; }
 function ready() {
   return /^sk_test_[A-Za-z0-9]+$/.test(process.env.STRIPE_SECRET_KEY || '') &&
     (process.env.AW_INSTITUTE_SANDBOX_OPERATOR_TOKEN || '').length >= 32;
@@ -128,15 +129,17 @@ export async function POST(req: Request) {
     let acct = await demoAccount();
     if(action==='create') {
       if(acct) return result('Compte fictif déjà présent : '+acct+'. Aucun doublon créé.');
-      const account = await stripe('/v2/core/accounts',{idem:'aw-institut-demo-account-v1',body:{
-        display_name:'Institut Démo Al-Wasil',
+      const token = form.get('account_token');
+      if (!publishableTestKey() || typeof token !== 'string' || !/^accttok_[A-Za-z0-9]{10,180}$/.test(token)) return result('Générez d’abord le jeton Stripe Test du compte fictif dans le navigateur.',400);
+      const account = await stripe('/v2/core/accounts',{idem:'aw-institut-demo-account-token-v1-'+token.slice(-16),body:{
+        account_token:token,
         identity:{country:'FR'},
         configuration:{merchant:{capabilities:{card_payments:{requested:true}}}},
         defaults:{responsibilities:{fees_collector:'stripe',losses_collector:'stripe'}},
         dashboard:'full',metadata:{aw_demo:MARKER},
         include:['configuration.merchant','identity','defaults']
       }});
-      if(account.livemode!==false||!/^acct_[A-Za-z0-9]+$/.test(account.id)||account.id===PLATFORM||account.metadata?.aw_demo!==MARKER||account.dashboard!=='full'||account.defaults?.responsibilities?.fees_collector!=='stripe'||account.defaults?.responsibilities?.losses_collector!=='stripe') throw new StripeFailure('account_response_not_verified');
+      if(account.livemode!==false||!/^acct_[A-Za-z0-9]+$/.test(account.id)||account.id===PLATFORM||account.display_name!=='Institut Démo Al-Wasil'||account.metadata?.aw_demo!==MARKER||account.dashboard!=='full'||account.defaults?.responsibilities?.fees_collector!=='stripe'||account.defaults?.responsibilities?.losses_collector!=='stripe') throw new StripeFailure('account_response_not_verified');
       return result('Compte fictif Stripe Test créé : '+account.id+'. Retournez à la fiche, puis ouvrez l’inscription Stripe.');
     }
     if(!acct) return result('Créez d’abord le compte Institut Démo.',409);
@@ -169,9 +172,12 @@ export async function POST(req: Request) {
 
 export function GET() {
   if (!preview()) return result('Introuvable',404);
+  const nonce = randomBytes(18).toString('base64');
+  const pk = publishableTestKey();
   const checkout = ready()
-    ? '<form method="post" action="/sandbox/institut-demo"><p class="muted">Accès opérateur privé. Aucun débit réel. Utilisez les données et la carte de test Stripe uniquement.</p><label for="operator">Code opérateur de test (pas la clé Stripe)</label><input id="operator" name="operator" type="password" required autocomplete="off" minlength="32"><button class="button" name="action" value="verify">Vérifier la connexion</button><button class="button" name="action" value="create">Créer le compte démo</button><button class="button" name="action" value="onboard">Ouvrir l’inscription Stripe Test</button><button class="button" name="action" value="checkout">Réserver mes cours (Stripe Test)</button></form>'
+    ? '<form method="post" action="/sandbox/institut-demo"><p class="muted">Accès opérateur privé. Aucun débit réel. Utilisez les données et la carte de test Stripe uniquement.</p><label for="operator">Code opérateur de test (pas la clé Stripe)</label><input id="operator" name="operator" type="password" required autocomplete="off" minlength="32"><button class="button" name="action" value="verify">Vérifier la connexion</button><input type="hidden" name="account_token" value=""><button class="button" name="action" value="create">Créer le compte démo (token Stripe Test)</button><p id="token-status" class="muted" role="status">Le jeton ne contient que le nom de démonstration ; aucune identité légale ou acceptation de contrat n’est renseignée ici.</p><button class="button" name="action" value="onboard">Ouvrir l’inscription Stripe Test</button><button class="button" name="action" value="checkout">Réserver mes cours (Stripe Test)</button></form>'
     : '<button class="button" disabled>Réserver mes cours (test indisponible)</button><p class="muted">La configuration Stripe Test et le code opérateur ne sont pas complets. Aucun paiement ne peut être lancé.</p>';
+  const tokenScript = ready() && pk ? `<script nonce="${nonce}">(() => {const form=document.querySelector('form'), button=form?.querySelector('button[value=create]'), status=document.getElementById('token-status'), token=form?.querySelector('[name=account_token]'); if(!form||!button||!status||!token)return;form.addEventListener('submit',async e=>{if(e.submitter!==button||token.value)return;e.preventDefault();button.disabled=true;status.textContent='Génération du token Stripe Test…';try{const response=await fetch('https://api.stripe.com/v2/core/account_tokens',{method:'POST',headers:{Authorization:'Bearer '+${JSON.stringify(pk)},'Stripe-Version':'2026-12-16.endive','Content-Type':'application/json'},body:JSON.stringify({display_name:'Institut Démo Al-Wasil'}),credentials:'omit',cache:'no-store',redirect:'error'});const data=await response.json();if(!response.ok||data.livemode!==false||data.used!==false||!/^accttok_[A-Za-z0-9]{10,180}$/.test(data.id))throw Error();token.value=data.id;button.disabled=false;form.requestSubmit(button);}catch{token.value='';status.textContent='Stripe n’a pas généré le jeton test. Aucun compte n’a été créé. Vérifiez la clé publique ou l’accès navigateur.';button.disabled=false;}});})();</script>` : ready() ? `<script nonce="${nonce}">(()=>{const b=document.querySelector('button[value=create]');if(b)b.disabled=true;const s=document.getElementById('token-status');if(s)s.textContent='Clé publique Stripe Test absente : création du token indisponible.';})();</script>` : '';
   return new NextResponse(`<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>Institut Démo - test de paiement | Al-Wasil</title>
 <style>
@@ -179,5 +185,5 @@ export function GET() {
 </style></head><body><main><header class="banner"><span class="badge">AL-WASIL · ENVIRONNEMENT DE TEST</span><h1>Institut Démo - test de paiement</h1><p>Fiche et organisme entièrement fictifs. Aucun cours réel ne peut être acheté ici.</p></header>
 <div class="grid"><section><h2>Découvrir la formule</h2><h3>${OFFER.title}</h3><p>Parcours fictif de quatre séances en ligne, créé uniquement pour vérifier le paiement et la répartition.</p><ul><li>Inscription unique, sans renouvellement automatique</li><li>Adultes, niveau débutant</li><li>Durée indicative : quatre semaines</li></ul><p class="warning">Aucune inscription réelle, aucun compte élève, aucune notification envoyée.</p></section>
 <section><h2>Réserver mes cours</h2><p class="price">100,00 €</p><p>Décomposition attendue du paiement de test :</p><div class="breakdown"><span>Commission Al-Wasil (5 %)</span><strong>${(fee/100).toFixed(2).replace('.',',')} €</strong></div><div class="breakdown"><span>Part institut avant frais Stripe</span><strong>${(balance/100).toFixed(2).replace('.',',')} €</strong></div><div class="breakdown total"><span>Total</span><strong>100,00 €</strong></div><p class="muted">Montants théoriques. Frais Stripe distincts. Aucune répartition n’est encore attestée par cette page.</p>${checkout}</section></div>
-</main></body></html>`, { headers: { ...HEADERS, 'Content-Type': 'text/html; charset=utf-8' } });
+</main>${tokenScript}</body></html>`, { headers: { ...HEADERS, 'Content-Security-Policy': HEADERS['Content-Security-Policy'] + `; script-src 'nonce-${nonce}'; connect-src https://api.stripe.com`, 'Content-Type': 'text/html; charset=utf-8' } });
 }
