@@ -54,6 +54,33 @@ export const travelStays: TravelStay[] = [
     "detailsLabel": "Site MAP : programme et FAQ",
     "notes": "Informations été 2027 d’après l’annonce MAP du 21 décembre 2026. Le programme général est décrit sur le site officiel.",
     "verified": "2026-12-22"
+  },
+  {
+    "slug": "voyage-indonesie-bakka-tours-avril-2027",
+    "title": "Voyage en Indonésie avec Pr Mohamed El Mokadem",
+    "type": "Voyage culturel",
+    "destination": "Indonésie",
+    "organizer": "Bakka Tours",
+    "dates": "Du 24 avril au 7 mai 2027 · 14 jours / 13 nuits",
+    "startDate": "2027-04-24",
+    "endDate": "2027-05-07",
+    "price": "2 490 € par personne en chambre double",
+    "status": "Séjour annoncé, places à confirmer",
+    "public": "Conditions de participation à vérifier auprès de l’agence",
+    "intro": "Bakka Tours annonce un voyage en Indonésie accompagné par le Pr Mohamed El Mokadem. Le programme prévoit des visites et un départ de Paris-Charles-de-Gaulle.",
+    "program": [
+      "Circuit de découverte et visites selon le programme annoncé.",
+      "Voyage accompagné par le Pr Mohamed El Mokadem.",
+      "Visite d’un orphelinat, sous réserve de la confirmation de cette étape par l’agence."
+    ],
+    "included": "Vols au départ de Paris-CDG, petits déjeuners et visites annoncées. Vérifier la liste complète des prestations et exclusions.",
+    "conditions": "Tarif annoncé de 2 490 € par personne en chambre double, ou 3 140 € en chambre individuelle. Demander à l’agence les disponibilités, les conditions d’inscription et d’annulation ainsi que les formalités avant tout paiement.",
+    "source": "https://www.bakkatours.fr/voyages/indonesie-2027",
+    "sourceLabel": "Voir l’annonce officielle Bakka Tours",
+    "details": "https://www.diplomatie.gouv.fr/fr/information-par-pays/indonesie/conseils-aux-voyageurs-securite",
+    "detailsLabel": "Conseils aux voyageurs : Indonésie",
+    "notes": "Informations de l’annonce consultées le 24 décembre 2026. Aucune disponibilité de place n’est garantie. Ce voyage n’est pas présenté comme une mission humanitaire.",
+    "verified": "2026-12-24"
   }
 ];
 export const travelPath = (slug: string) => '/voyages/' + slug;
