@@ -13,7 +13,7 @@ function showField(k:keyof Offer, kind:OfferKind){
 function OfferCard({offer,settings,evidence=draftEvidence}:{offer:Offer;settings:TicketSettings;evidence?:Evidence}){
  const p=previewOffer(offer);
  const ticket=ticketDecision(offer.kind,settings,evidence);
- return <article className="offer-summary"><p className="muted">{p.kind} · {p.quota}</p><h4>{p.title}</h4><p>{p.subject||'Matière à préciser'} · {p.audience||'Public à préciser'}</p><p><strong>{p.amount}</strong> · {p.period}</p><p>{p.format||'Format à confirmer'} · {p.schedule||'Créneaux à confirmer'}</p><p className="muted">{p.terms||'Conditions à confirmer'}</p><button disabled type="button" aria-describedby={'reason-'+offer.id}>{ticket.kind==='none'?p.action:ticket.label}</button><p className="muted" id={'reason-'+offer.id}>{ticket.reason} · aperçu uniquement</p></article>;
+ return <article className="offer-summary"><p className="muted">{p.kind} · {p.quota}</p><h4>{p.title}</h4><p>{p.subject||'Matière à préciser'} · {p.audience||'Public à préciser'}</p><p><strong>{p.amount}</strong> · {p.period}</p><p>{p.format||'Format à confirmer'} · {p.schedule||'Créneaux à confirmer'}</p><p className="muted">{p.terms||'Conditions à confirmer'}</p>{ticket.kind!=='none'&&<button disabled type="button" aria-describedby={'reason-'+offer.id}>{ticket.label}</button>}<p className="muted" id={'reason-'+offer.id}>{ticket.reason} · aperçu uniquement</p></article>;
 }
 export default function MultiOfferWorkspace({ticketSettings}:{ticketSettings:TicketSettings}){
  const [offers,setOffers]=useState(kidNoorOffers),[selected,setSelected]=useState<string|null>('coran'),[status,setStatus]=useState('');

@@ -25,3 +25,13 @@ export function ticketDecision(kind:OfferKind,settings:TicketSettings,evidence:E
 // Preview intentionally supplies no verified live evidence or destination.
 export const draftEvidence:Evidence={offerPublished:false,open:false,seats:null,termsValidated:false};
 export function activationReady(settings:TicketSettings){return settings.enabled&&settings.stripe==='verified';}
+
+export type ToggleIntent='request'|'confirmOff'|'cancel';
+export type ToggleState={settings:TicketSettings;confirmingOff:boolean};
+export function ticketingState(settings:TicketSettings){return !settings.enabled?'off':settings.stripe==='verified'?'active':'pending';}
+export function transitionTicketToggle(state:ToggleState,action:ToggleIntent):ToggleState{
+ if(action==='request')return state.confirmingOff?state:state.settings.enabled?{...state,confirmingOff:true}:{settings:{...state.settings,enabled:true},confirmingOff:false};
+ if(action==='cancel')return {...state,confirmingOff:false};
+ if(action==='confirmOff'&&state.confirmingOff)return {settings:{...state.settings,enabled:false},confirmingOff:false};
+ return state;
+}
