@@ -45,7 +45,8 @@ for(const [label,instant] of [
     assert.equal(detail?.date,undefined);
     assert.equal(detail?.endDate,undefined);
     assert.ok(attempts>before);
-    await assert.rejects(getPublicListingDetail(expired),isCatalogQuotaError);
+    assert.equal(await getPublicListingDetail(expired),null,'known ended dated event must resolve not found');
+    await assert.rejects(getPublicListingDetail('00000000-0000-4000-8000-000000000001'),isCatalogQuotaError,'unknown record must not become false 404');
     assert.ok(!emergencyAgendaCards().events.some(row=>row.id===expired));
     assert.ok(emergencyAgendaCards().events.some(row=>row.id===janEvent));
     const entries=await getPublicListingSitemapEntries();
@@ -58,6 +59,7 @@ for(const [label,instant] of [
     if(label.startsWith('1 Jan')){
       assert.ok(!emergencyListings('mosque').some(row=>row.id===otherExpired));
       assert.ok(!entries.some(row=>row.url.includes(otherExpired)));
+      await assert.rejects(getPublicListingDetail(otherExpired),isCatalogQuotaError,'non-dated verification cutoff is not event expiry');
     }
   });
 }
