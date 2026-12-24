@@ -7,6 +7,7 @@ import InstituteEvents, { InstituteStripeSettings } from './InstituteEvents';
 import InstituteStudents from './InstituteStudents';
 import InstituteSettings from './InstituteSettings';
 import InstituteTreasury from './InstituteTreasury';
+import InstituteSeatQuotas from './InstituteSeatQuotas';
 
 export const metadata: Metadata = {
   title:'Al-Wasil Pro | Aperçu',
@@ -82,7 +83,7 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
         {role==='institut'&&tab==='tresorerie'&&<InstituteTreasury/>}
         {role==='institut'&&tab==='configuration'&&<InstituteSettings view={legacy||'cours'}/>}
         {role==='institut'&&tab==='presences'&&<section className="aw-pro-section"><h2>Appel par séance</h2><p>Optionnel. Dans l’aperçu, aucun appel n’est enregistré. Le registre élèves n’exige pas de statut de présence.</p><Link href={path(role,'planning')}>Retour au planning</Link></section>}
-        {role==='institut'&&tab==='inscriptions'&&<InstituteStudents mode="enrollment"/>}
+        {role==='institut'&&tab==='inscriptions'&&<><InstituteSeatQuotas/><InstituteStudents mode="enrollment"/></>}
         {role==='institut'&&tab==='equipe'&&<section className="aw-pro-section"><h2>Rôles de l’institut</h2><p>Administrateur, enseignants et gestion des inscriptions. Les droits réels ne sont pas activés.</p></section>}
       </div>
     </div>
