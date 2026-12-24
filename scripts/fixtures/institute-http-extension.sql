@@ -44,3 +44,21 @@ CREATE TABLE aw_pro_lab.stripe_capability (
  payouts_enabled boolean NOT NULL,
  verified_at timestamptz NOT NULL
 );
+
+-- Global explicit opt-in, OFF when workspace is provisioned. No auto-enrollment.
+ALTER TABLE aw_pro_lab.workspaces ADD COLUMN ticketing_enabled boolean NOT NULL DEFAULT false;
+ALTER TABLE aw_pro_lab.workspaces ADD COLUMN ticketing_revision integer NOT NULL DEFAULT 0 CHECK(ticketing_revision>=0);
+CREATE TABLE aw_pro_lab.ticketing_audit (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ listing_id uuid NOT NULL REFERENCES aw_pro_lab.workspaces(listing_id),
+ subject text NOT NULL,
+ previous_enabled boolean NOT NULL,
+ new_enabled boolean NOT NULL,
+ revision integer NOT NULL CHECK(revision>0),
+ occurred_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE(listing_id,revision)
+);
+-- External booking is a publicly visible source approved by editorial review,
+-- never a private contact or an invented URL.
+ALTER TABLE aw_pro_lab.public_offer_settings ADD COLUMN external_booking_url text;
+ALTER TABLE aw_pro_lab.public_offer_settings ADD COLUMN external_booking_verified_at timestamptz;

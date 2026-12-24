@@ -47,6 +47,15 @@ export function createInstituteWorkspaceHandlers(options:{repository?:InstituteW
     const data=await body(request);if(Object.keys(data).sort().join(',')!=='quota,revision'||typeof data.quota!=='number'||typeof data.revision!=='number')throw new WorkspaceAccessError('invalid');
     return response(200,await repository.setQuota(session,listingId,offerId,data.revision,data.quota));}catch(e){return errorResponse(e);}
   },
+  async getTicketing(request:Request,listingId:string){
+   try{if(request.method!=='GET')return response(405,{error:'method_not_allowed'});const {repository,session}=await principal(request);
+    return response(200,await repository.readTicketing(session,listingId));}catch(e){return errorResponse(e);}
+  },
+  async patchTicketing(request:Request,listingId:string){
+   try{if(request.method!=='PATCH')return response(405,{error:'method_not_allowed'});mutationOrigin(request);const {repository,session}=await principal(request);
+    const data=await body(request);if(Object.keys(data).sort().join(',')!=='enabled,revision'||typeof data.enabled!=='boolean'||typeof data.revision!=='number')throw new WorkspaceAccessError('invalid');
+    return response(200,await repository.setTicketing(session,listingId,data.revision,data.enabled));}catch(e){return errorResponse(e);}
+  },
   async capability(request:Request,listingId:string,offerId:string){
    try{if(request.method!=='GET')return response(405,{error:'method_not_allowed'});if(!options.enabled||!options.repository)throw new WorkspaceAccessError('unavailable');
     return response(200,await options.repository.publicOfferCapability(listingId,offerId));}
