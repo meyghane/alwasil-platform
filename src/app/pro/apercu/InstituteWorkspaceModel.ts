@@ -36,5 +36,5 @@ export const verifiedSitePrices = [
 export function projectDraft(f:DraftFields) {
  // Single projection for editor preview only. Prices and quotas are not bookable
  // until explicitly validated and persistent authenticated state is in place.
- return {title:f.name,website:f.website,description:f.subjects,audience:f.audience,format:f.format,country:f.country,location:f.location,teacher:f.teacher,trial:f.trial,language:f.language,timings:f.timings,promotions:f.promotions,price:f.price||'À confirmer',quota:f.quota||'Non défini',offerType:f.offerType,frequency:f.frequency,terms:f.terms,cta:offerCTA(f.offerType)};
+ return {title:f.name,website:f.website,contact:f.contact,description:f.subjects,audience:f.audience,format:f.format,country:f.country,location:f.location,teacher:f.teacher,trial:f.trial,language:f.language,timings:f.timings,promotions:f.promotions,price:f.price||'À confirmer',quota:f.quota||'Non défini',offerType:f.offerType,frequency:f.frequency,terms:f.terms,cta:offerCTA(f.offerType)};
 }
