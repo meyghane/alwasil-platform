@@ -40,6 +40,11 @@ function sessionOnly(session:VerifiedServerSession|null){
 }
 function reviewerOnly(session:VerifiedServerSession|null){const s=sessionOnly(session);if(s.role!=='reviewer')throw new WorkspaceAccessError('not_found');return s;}
 type Row={listing_id:string;draft:DraftFields;draft_version:number; lifecycle:string};
+type StripeReadiness={connected:boolean|null;details_submitted:boolean|null;charges_enabled:boolean|null;payouts_enabled:boolean|null;verified_at:Date|null};
+function stripeReady(row:StripeReadiness){
+ const checked=row.verified_at==null?NaN:new Date(row.verified_at).getTime();
+ return Number.isFinite(checked)&&checked<=Date.now()&&row.connected===true&&row.details_submitted===true&&row.charges_enabled===true&&row.payouts_enabled===true;
+}
 type Claim={listing_id:string;expected_email:string;role:'owner'|'editor';expires_at:Date;consumed_at:Date|null};
 export class InstituteWorkspaceLab {
  constructor(private readonly db:TxPort){}
@@ -155,26 +160,35 @@ export class InstituteWorkspaceLab {
    return {listingId:id,offerId,quota:changed.quota,revision:changed.revision,allocated,available:changed.quota-allocated};
   });
  }
+ private async ticketingState(tx:QueryPort,id:string){
+  const row=(await tx.query<StripeReadiness & {ticketing_enabled:boolean;ticketing_revision:number}>(`SELECT w.ticketing_enabled,w.ticketing_revision,s.connected,s.details_submitted,s.charges_enabled,s.payouts_enabled,s.verified_at
+   FROM aw_pro_lab.workspaces w LEFT JOIN aw_pro_lab.stripe_capability s USING(listing_id) WHERE w.listing_id=$1`,[id])).rows[0];
+  const ready=stripeReady(row);
+  return {listingId:id,enabled:row.ticketing_enabled,revision:row.ticketing_revision,
+   state:!row.ticketing_enabled?'off':ready?'active':'pending',stripeReady:ready};
+ }
  async readTicketing(session:VerifiedServerSession|null,listingId:string){
   const actor=sessionOnly(session),id=safeId(listingId);
   return this.db.transaction(async tx=>{
    await this.authorize(tx,id,actor.subject,true);
-   const row=(await tx.query<{ticketing_enabled:boolean;ticketing_revision:number}>('SELECT ticketing_enabled,ticketing_revision FROM aw_pro_lab.workspaces WHERE listing_id=$1',[id])).rows[0];
-   return {listingId:id,enabled:row.ticketing_enabled,revision:row.ticketing_revision};
+   return this.ticketingState(tx,id);
   });
  }
- async setTicketing(session:VerifiedServerSession|null,listingId:string,expectedRevision:number,enabled:boolean){
+ async setTicketing(session:VerifiedServerSession|null,listingId:string,expectedRevision:number,enabled:boolean,confirmOff=false){
   const actor=sessionOnly(session),id=safeId(listingId);
-  if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0||typeof enabled!=='boolean')throw new WorkspaceAccessError('invalid');
+  if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0||typeof enabled!=='boolean'||typeof confirmOff!=='boolean')throw new WorkspaceAccessError('invalid');
   return this.db.transaction(async tx=>{
    await this.authorize(tx,id,actor.subject,true,true);
    const old=(await tx.query<{ticketing_enabled:boolean;ticketing_revision:number}>('SELECT ticketing_enabled,ticketing_revision FROM aw_pro_lab.workspaces WHERE listing_id=$1',[id])).rows[0];
    if(old.ticketing_revision!==expectedRevision)throw new WorkspaceAccessError('conflict');
-   if(old.ticketing_enabled===enabled)return {listingId:id,enabled,revision:old.ticketing_revision};
+   if(old.ticketing_enabled===enabled)return this.ticketingState(tx,id);
+   // A change from intent ON (pending or active) to OFF is explicit.
+   // No update to seats, bookings, Stripe or prior payment state.
+   if(old.ticketing_enabled&&!enabled&&!confirmOff)throw new WorkspaceAccessError('invalid');
    const row=(await tx.query<{ticketing_enabled:boolean;ticketing_revision:number}>('UPDATE aw_pro_lab.workspaces SET ticketing_enabled=$2,ticketing_revision=ticketing_revision+1 WHERE listing_id=$1 AND ticketing_revision=$3 RETURNING ticketing_enabled,ticketing_revision',[id,enabled,expectedRevision])).rows[0];
    if(!row)throw new WorkspaceAccessError('conflict');
    await tx.query('INSERT INTO aw_pro_lab.ticketing_audit(listing_id,subject,previous_enabled,new_enabled,revision) VALUES($1,$2,$3,$4,$5)',[id,actor.subject,old.ticketing_enabled,enabled,row.ticketing_revision]);
-   return {listingId:id,enabled:row.ticketing_enabled,revision:row.ticketing_revision};
+   return this.ticketingState(tx,id);
   });
  }
  // Public capability is based on reviewed active offer, not a private draft.
@@ -191,8 +205,7 @@ export class InstituteWorkspaceLab {
      WHERE p.listing_id=$1 AND p.offer_id=$2 AND p.active AND w.lifecycle='active' FOR UPDATE OF w,o`,[id,offerId])).rows[0];
    if(!row)return {paid:false,freeTrial:false,contact:false,externalBooking:false};
    const available=row.quota>await this.allocated(tx,id,offerId);
-   const verified=row.verified_at!=null&&Number.isFinite(new Date(row.verified_at).getTime());
-   const paid=row.ticketing_enabled===true&&available&&row.payment_kind==='paid'&&verified&&row.connected===true&&row.details_submitted===true&&row.charges_enabled===true&&row.payouts_enabled===true;
+   const paid=row.ticketing_enabled===true&&available&&row.payment_kind==='paid'&&stripeReady(row);
    let externalBooking=false;
    if(!paid&&row.external_booking_url&&row.external_booking_verified_at&&Number.isFinite(new Date(row.external_booking_verified_at).getTime())){
     try{const u=new URL(row.external_booking_url);externalBooking=u.protocol==='https:'&&!u.username&&!u.password;}catch{/* invalid reviewed link remains unavailable */}

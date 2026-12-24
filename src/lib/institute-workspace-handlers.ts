@@ -53,8 +53,8 @@ export function createInstituteWorkspaceHandlers(options:{repository?:InstituteW
   },
   async patchTicketing(request:Request,listingId:string){
    try{if(request.method!=='PATCH')return response(405,{error:'method_not_allowed'});mutationOrigin(request);const {repository,session}=await principal(request);
-    const data=await body(request);if(Object.keys(data).sort().join(',')!=='enabled,revision'||typeof data.enabled!=='boolean'||typeof data.revision!=='number')throw new WorkspaceAccessError('invalid');
-    return response(200,await repository.setTicketing(session,listingId,data.revision,data.enabled));}catch(e){return errorResponse(e);}
+    const data=await body(request);const keys=Object.keys(data).sort().join(',');if(!['enabled,revision','confirmOff,enabled,revision'].includes(keys)||typeof data.enabled!=='boolean'||typeof data.revision!=='number'||('confirmOff' in data&&typeof data.confirmOff!=='boolean'))throw new WorkspaceAccessError('invalid');
+    return response(200,await repository.setTicketing(session,listingId,data.revision,data.enabled,data.confirmOff===true));}catch(e){return errorResponse(e);}
   },
   async capability(request:Request,listingId:string,offerId:string){
    try{if(request.method!=='GET')return response(405,{error:'method_not_allowed'});if(!options.enabled||!options.repository)throw new WorkspaceAccessError('unavailable');
