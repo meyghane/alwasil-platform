@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {registerHooks} from 'node:module';
+// Next's bundler handles server-only; provide an empty marker for this Node server test.
+registerHooks({resolve(specifier,context,nextResolve){if(specifier==='server-only')return {url:'data:text/javascript,export{}',shortCircuit:true};return nextResolve(specifier,context);}});
 
 // No credentials, no network: every attempted request must target the fake
 // Neon URL and receives the same quota response, not a seeded catalogue.
@@ -11,6 +14,9 @@ globalThis.fetch=async (input,init)=>{
   attempts++;
   return new Response('exceeded the quota',{status:402,statusText:'Payment Required'});
 };
+const {neonConfig}=await import('@neondatabase/serverless');
+neonConfig.fetchEndpoint='https://continuity-test.invalid/sql';
+neonConfig.fetchFunction=globalThis.fetch;
 const NativeDate=Date;
 let now=NativeDate.parse('2026-12-31T22:59:59Z');
 globalThis.Date=class extends NativeDate{
