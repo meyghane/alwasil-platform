@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ week: str
   const image = { ...edition.cover, url: new URL(edition.cover.src, origin) };
   return {
     title, description, alternates: { canonical: url },
-    openGraph: { type: 'article', title, description, url, publishedTime: edition.issued, modifiedTime: edition.issued, images: [image] },
+    openGraph: { type: 'article', title, description, url, publishedTime: edition.issued, modifiedTime: edition.updated ?? edition.issued, images: [image] },
     twitter: { card: 'summary_large_image', title, description, images: [image] },
   };
 }
@@ -59,7 +59,7 @@ export default async function WeeklyAgendaPage({ params }: { params: Promise<{ w
     headline: edition.title,
     description: edition.excerpt,
     datePublished: edition.issued,
-    dateModified: edition.issued,
+    dateModified: edition.updated ?? edition.issued,
     temporalCoverage: edition.week + '/' + edition.end,
     inLanguage: 'fr-FR',
     author: { '@type': 'Organization', name: 'Al-Wasil', url: origin },
@@ -75,7 +75,7 @@ export default async function WeeklyAgendaPage({ params }: { params: Promise<{ w
         <p className={styles.kicker}>Agenda Al-Wasil</p>
         <h1>{edition.title}</h1>
         <p className={styles.intro}>{edition.intro}</p>
-        <p className={styles.updated}>Sources vérifiées le <time dateTime={edition.issued}>{formatDate(edition.issued)}</time>. Cette sélection n’est pas exhaustive ; vérifie les places ou les changements auprès de l’organisateur.</p>
+        <p className={styles.updated}>Sources vérifiées le <time dateTime={edition.updated ?? edition.issued}>{formatDate(edition.updated ?? edition.issued)}</time>. Cette sélection n’est pas exhaustive ; vérifie les places ou les changements auprès de l’organisateur.</p>
       </header>
       <nav className={styles.jumps} aria-label="Sommaire de l’agenda">
         {groups.filter(({ key }) => edition.items.some(item => item.group === key)).map(({ key, label }) => <a key={key} href={'#' + key}>{label}</a>)}
