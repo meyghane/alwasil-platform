@@ -131,7 +131,7 @@ export async function POST(req: Request) {
       if(acct) return result('Compte fictif déjà présent : '+acct+'. Aucun doublon créé.');
       const token = form.get('account_token');
       if (!publishableTestKey() || typeof token !== 'string' || !/^accttok_[A-Za-z0-9]{10,180}$/.test(token)) return result('Générez d’abord le jeton Stripe Test du compte fictif dans le navigateur.',400);
-      const account = await stripe('/v2/core/accounts',{idem:'aw-institut-demo-account-token-v1-'+token.slice(-16),body:{
+      const account = await stripe('/v2/core/accounts',{idem:'aw-institut-demo-account-token-v1',body:{
         account_token:token,
         identity:{country:'FR'},
         configuration:{merchant:{capabilities:{card_payments:{requested:true}}}},
