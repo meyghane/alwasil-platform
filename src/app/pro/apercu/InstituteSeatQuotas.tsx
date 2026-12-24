@@ -175,7 +175,7 @@ export function InstituteBookingDemo(){
     <p>Utilisez uniquement des identités fictives. {audience==='Enfants'?'Renseignez le parent ou le responsable légal, aucune identité d’enfant.':'Aucune information saisie ne sera sauvegardée.'}</p>
     <label style={{display:'grid',gap:4}}>Prénom {audience==='Enfants'?'du parent ou tuteur':''}<input style={moneyControl} required name="first" maxLength={80} autoComplete="off"/></label>
     <label style={{display:'grid',gap:4}}>Nom {audience==='Enfants'?'du parent ou tuteur':''}<input style={moneyControl} required name="last" maxLength={80} autoComplete="off"/></label>
-    <p><strong>{course.name} · {euro.format(offers[course.id].price)}</strong><br/>Commission théorique de 5 % seulement si un futur paiement est confirmé. Aucun paiement réel ou compte n’est créé ici.</p>
+    <p><strong>{course.name} · {euro.format(offers[course.id].price)}</strong><br/>Prix total de la formule. Aucun paiement réel ou compte n’est créé ici.</p>
     <button type="submit" style={{...moneyControl,background:'#6543a1',color:'white',fontWeight:750}} disabled={!ready||seatCounts(state,course.id,now).remaining===0||state.bookings.length>=2000}>Réserver ma place (démo)</button>
    </form>}
    <p role="status" aria-live="polite" style={{marginTop:12}}>{message}</p>
