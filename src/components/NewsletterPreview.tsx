@@ -1,38 +1,31 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import {useId,useState,type FormEvent} from 'react';
+import {ArrowUpRight} from 'lucide-react';
 import Link from 'next/link';
 import styles from './newsletterPreview.module.css';
 
-export default function NewsletterPreview({ audience='public', organizationLabel }: {
-  audience?: 'public' | 'pro'; organizationLabel?: string
-}) {
+export default function NewsletterPreview({audience='public',organizationLabel}:{
+  audience?:'public'|'pro';organizationLabel?:string
+}){
   const id=useId();
-  const [consent,setConsent]=useState(false);
-  const [step,setStep]=useState<'form'|'pending'|'confirmed'|'unsubscribed'>('form');
+  const [notice,setNotice]=useState(false);
   const professional=audience==='pro';
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if (consent) setStep('pending');
+    setNotice(true);
+    event.currentTarget.reset();
   }
-  return <section className={styles.card} aria-labelledby={id+'-title'}>
-    <span className={styles.badge}>Aperçu sans inscription réelle</span>
+  return <section className={professional?styles.pro:styles.public} aria-labelledby={id+'-title'}>
     <h2 id={id+'-title'}>{professional?'Newsletter Al-Wasil Pro':'Newsletter Al-Wasil'}</h2>
-    <p>{professional?'Les nouveautés et fonctionnalités de votre espace '+(organizationLabel??'organisme')+'.':'Les dernières nouveautés, cours et événements de la communauté.'}</p>
-    <p className={styles.note}>La newsletter n’est pas encore ouverte. Cette simulation ne collecte aucune adresse, ne stocke rien et n’envoie aucun message.</p>
-    {step==='form'&&<form onSubmit={submit}>
-      <label htmlFor={id+'-email'}>Adresse fictive de démonstration</label>
-      <input id={id+'-email'} value="exemple@example.invalid" readOnly type="email"/>
-      <label className={styles.check}><input type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)} required/>
-        <span>Je souhaite recevoir {professional?'la newsletter Pro de mon organisme':'la newsletter Al-Wasil'}. Je peux me désabonner à tout moment.</span>
-      </label>
-      <button type="submit" disabled={!consent}>Simuler mon inscription</button>
-    </form>}
-    {step!=='form'&&<div role="status" aria-live="polite">
-      {step==='pending'&&<><p>Simulation : confirmation par e-mail nécessaire. Aucun e-mail envoyé.</p><button type="button" onClick={()=>setStep('confirmed')}>Simuler la confirmation</button></>}
-      {step==='confirmed'&&<><p>Simulation : préférence confirmée. Vous n’êtes pas réellement abonné.</p><button type="button" onClick={()=>setStep('unsubscribed')}>Simuler le désabonnement</button></>}
-      {step==='unsubscribed'&&<><p>Simulation : désabonnement de cette newsletter uniquement.</p><button type="button" onClick={()=>{setConsent(false);setStep('form')}}>Recommencer</button></>}
-    </div>}
-    <p className={styles.note}><Link href="/legal#confidentialite">Confidentialité</Link> · Deux listes distinctes : public et Pro. Aucune inscription automatique.</p>
+    <p>{professional?'Recevez les nouveautés et les fonctionnalités de votre espace '+(organizationLabel??'organisme')+'.':'Recevez les dernières nouveautés, cours et événements d’Al-Wasil.'}</p>
+    <form onSubmit={submit}>
+      <label className={styles.srOnly} htmlFor={id+'-email'}>Votre adresse e-mail</label>
+      <input id={id+'-email'} placeholder="Votre adresse e-mail" type="email" autoComplete="off" required/>
+      <label className={styles.check}><input type="checkbox" required/><span>J’accepte de recevoir cette newsletter. Désinscription à tout moment.</span></label>
+      <button type="submit"><span>S’inscrire à la newsletter</span><span className={styles.arrow}><ArrowUpRight size={19} aria-hidden="true"/></span></button>
+    </form>
+    <small className={styles.note}><Link href="/legal#confidentialite">Confidentialité</Link> · Inscription pas encore ouverte.</small>
+    {notice&&<p className={styles.notice} role="status">Aperçu : aucune adresse enregistrée ni aucun e-mail envoyé.</p>}
   </section>;
 }

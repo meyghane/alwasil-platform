@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const route='/al-wasil-pro-mosquee';
 const groups=[
  {title:'Écran et prière',items:[['ecran','Mon écran mosquée'],['horaires','Horaires de prière']]},
- {title:'Vie de la mosquée',items:[['agenda','Agenda de la mosquée'],['equipe','Équipe'],['newsletter','Newsletter']]},
+ {title:'Vie de la mosquée',items:[['agenda','Agenda de la mosquée'],['equipe','Équipe']]},
 ] as const;
 type Params=Promise<{rubrique?:string|string[]}>;
 function Menu({active}:{active:string}){
@@ -38,9 +38,9 @@ export default async function MosqueDemo({searchParams}:{searchParams:Params}){
    <details className="aw-pro-mobile"><summary>Menu mosquée</summary><nav className="aw-pro-nav" aria-label="Rubriques professionnelles sur mobile"><Menu active={active}/></nav></details>
   </div></aside>
   <div className="aw-pro-main"><p className="aw-pro-disclaimer">Démonstration publique. Horaires, agenda et données fictifs ; rien n’est envoyé ni publié.</p>
-   <div className="aw-pro-content">{active==='newsletter'?<NewsletterPreview audience="pro" organizationLabel="mosquée" />:active==='equipe'
+   <div className="aw-pro-content">{active==='equipe'
     ?<section className="aw-pro-section"><h2>Rôles de la mosquée</h2><p>Responsable des horaires, gestion de l’agenda et équipe accueil. Les accès réels ne sont pas activés.</p></section>
-    :<MosqueWorkspace view={active==='horaires'?'prayers':active==='agenda'?'calendar':'screen'}/>}</div>
+    :<MosqueWorkspace view={active==='horaires'?'prayers':active==='agenda'?'calendar':'screen'}/>} {active==='ecran'&&<NewsletterPreview audience="pro" organizationLabel="mosquée" />}</div>
   </div>
  </div>;
 }

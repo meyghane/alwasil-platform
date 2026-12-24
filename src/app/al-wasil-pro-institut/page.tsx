@@ -20,7 +20,7 @@ const groups = [
     { title:'Pédagogie', links:[['configuration','Configuration pédagogique']] },
     { title:'Dossiers élèves', links:[['eleves','Élèves et paiements'],['suivi','Suivi individuel'],['presences','Feuille de présence'],['inscriptions','Inscriptions']] },
     { title:'Vie de l’institut', links:[['evenements','Événements']] },
-    { title:'Administration', links:[['tresorerie','Trésorerie'],['parametres','Paramètres'],['newsletter','Newsletter'],['equipe','Équipe']] },
+    { title:'Administration', links:[['tresorerie','Trésorerie'],['parametres','Paramètres'],['equipe','Équipe']] },
 ] as const;
 type Params=Promise<{rubrique?:string|string[];cours?:string|string[]}>;
 function path(tab?:string){return '/al-wasil-pro-institut'+(tab?'?rubrique='+tab:'');}
@@ -64,10 +64,10 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
       <div className="aw-pro-content">
         {tab==='vue'&&<><InstituteOverview/><InstituteEvents summary/>
           <nav className="aw-pro-quick" aria-label="Raccourcis Institut">{nextSections.map(section=><Link key={section.id} href={path(section.id)}>{section.title}<span aria-hidden="true">↗</span></Link>)}</nav>
+          <NewsletterPreview audience="pro" organizationLabel="institut" />
         </>}
         {tab==='evenements'&&<InstituteEvents/>}
         {tab==='parametres'&&<InstituteStripeSettings/>}
-        {tab==='newsletter'&&<NewsletterPreview audience="pro" organizationLabel="institut" />}
         {tab==='planning'&&<InstitutePlanner initialCourse={typeof params.cours==='string'?params.cours:undefined}/>}
         {tab==='eleves'&&<InstituteStudents/>}
         {tab==='suivi'&&<InstituteGrades/>}
