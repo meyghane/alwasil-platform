@@ -81,7 +81,7 @@ const selection: Entry[] = [
     "source": "https://sif.org/nos-actions/missions-france/epicerie-solidaire",
     "registration": "https://sif.org/nos-actions/missions-france/epicerie-solidaire",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "price": "",
     "actionLabel": "Voir les modalités d’accès"
   },
@@ -529,7 +529,7 @@ const selection: Entry[] = [
     "source": "https://www.umh-montpellier.fr/contact",
     "registration": "https://www.umh-montpellier.fr/activities",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "price": "",
     "actionLabel": "Voir les activités de la mosquée"
   },
@@ -547,7 +547,7 @@ const selection: Entry[] = [
     "source": "https://www.centreaicha.com/contact/",
     "registration": "https://www.centreaicha.com/",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "price": "",
     "actionLabel": "Consulter le site de la mosquée"
   },
@@ -928,7 +928,7 @@ const selection: Entry[] = [
     "source": "https://www.mosquee-massy.fr/contact",
     "registration": "https://www.mosquee-massy.fr/convergence",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "timeStart": "",
     "timeEnd": "",
     "price": ""
@@ -947,7 +947,7 @@ const selection: Entry[] = [
     "source": "https://mosquee-as-salam-toulouse.fr/contact/",
     "registration": "https://mosquee-as-salam-toulouse.fr/cours-conferences/",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "timeStart": "",
     "timeEnd": "",
     "price": ""
@@ -1298,7 +1298,7 @@ const selection: Entry[] = [
     "source": "https://www.lyon.fr/lieu/culte-musulman/grande-mosquee-de-lyon",
     "registration": "https://mosquee-lyon.org/contact/",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "price": "",
     "actionLabel": "Contacter la mosquée"
   },
@@ -1316,7 +1316,7 @@ const selection: Entry[] = [
     "source": "https://www.islamguadeloupe.fr/enseignement-a-distance-.html",
     "registration": "https://www.islamguadeloupe.fr/enseignement-a-distance-.html",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "price": "",
     "actionLabel": "Voir les cours et le formulaire"
   },
@@ -1335,7 +1335,7 @@ const selection: Entry[] = [
     "registration": "https://darsunnah.fr/collections/librairie",
     "actionLabel": "Voir le catalogue de la librairie",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "price": ""
   },
   {
@@ -1353,7 +1353,7 @@ const selection: Entry[] = [
     "registration": "https://mawaqit.net/fr/ali-paris",
     "actionLabel": "Voir les horaires de prière",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "price": ""
   },
   {
@@ -1371,7 +1371,7 @@ const selection: Entry[] = [
     "registration": "https://mawaqit.net/fr/mosquee-dagen",
     "actionLabel": "Voir les horaires de prière",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "price": ""
   },
   {
@@ -1389,7 +1389,7 @@ const selection: Entry[] = [
     "registration": "https://mawaqit.net/fr/m/mosquee-errahma-paris",
     "actionLabel": "Voir les horaires de prière",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "price": ""
   },
   {
@@ -1426,7 +1426,7 @@ const selection: Entry[] = [
     "registration": "https://mawaqit.net/fr/ihssane-strasbourg",
     "actionLabel": "Voir les horaires de prière",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "price": ""
   },
   {
@@ -1444,7 +1444,7 @@ const selection: Entry[] = [
     "registration": "https://www.cisqy.com/",
     "actionLabel": "Voir les horaires et les activités",
     "date": "",
-    "end": "2026-12-31",
+    "end": "2027-01-02",
     "price": ""
   },
   {
