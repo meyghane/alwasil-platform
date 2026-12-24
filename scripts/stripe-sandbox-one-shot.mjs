@@ -1,7 +1,10 @@
 // One-shot isolated Stripe sandbox probe. Never run in production.
 const KEY=process.env.STRIPE_SECRET_KEY||'', PLATFORM='acct_1UqGK3BfOJQheInA',MARK='aw-institut-demo-v1';
-if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='feat/institut-paiement-sandbox'||process.env.AW_STRIPE_SANDBOX_RUN_ONCE!=='aw-diagnostic-20261224'||!/^sk_test_[A-Za-z0-9]+$/.test(KEY)){console.log('AW_STRIPE_PROBE_DISABLED');process.exit(0);}
+if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='feat/institut-paiement-sandbox'||process.env.AW_STRIPE_SANDBOX_RUN_ONCE!=='aw-account-token-20261224'||!/^sk_test_[A-Za-z0-9]+$/.test(KEY)){console.log('AW_STRIPE_PROBE_DISABLED');process.exit(0);}
 const version='2026-12-16.endive';
+const PK=process.env.STRIPE_PUBLISHABLE_KEY||'';
+if(!/^pk_test_[A-Za-z0-9]+$/.test(PK)){console.log('AW_STRIPE_PROBE blocked invalid_or_missing_publishable_test_key');process.exit(0);}
+async function createToken(){const r=await fetch('https://api.stripe.com/v2/core/account_tokens',{method:'POST',headers:{Authorization:'Bearer '+PK,'Stripe-Version':version,'Content-Type':'application/json'},body:JSON.stringify({display_name:'Institut Démo Al-Wasil'}),redirect:'error',signal:AbortSignal.timeout(15000)});const t=await r.json().catch(()=>null);if(!r.ok||!t){const code=t?.error?.code;console.log('AW_STRIPE_PROBE account_token code '+(typeof code==='string'&&/^[a-z0-9_]{1,100}$/.test(code)?code:'http_'+r.status));throw Error('account_token_creation_failed');}if(t.livemode!==false||t.used!==false||!/^accttok_[A-Za-z0-9]+$/.test(t.id))throw Error('account_token_unverified');console.log('AW_STRIPE_PROBE account token verified test mode');return t.id;}
 async function req(path,body,account,idem){
  const label=path.startsWith('/v2/core/accounts?')?'account_list':path==='/v2/core/accounts'?'account_create':path==='/v1/account'?'platform_account':path==='/v1/balance'?'platform_balance':'other';
  const headers={Authorization:'Bearer '+KEY,'Stripe-Version':version}; if(account)headers['Stripe-Account']=account;if(idem)headers['Idempotency-Key']=idem;
@@ -16,10 +19,10 @@ async function guard(){let a=await req('/v1/account'),b=await req('/v1/balance')
 function safeId(id,prefix){if(typeof id!=='string'||!new RegExp('^'+prefix+'[A-Za-z0-9]+$').test(id))throw Error('invalid_id');return id;}
 try{
  await guard();console.log('AW_STRIPE_PROBE platform verified livemode=false');
- let list;try{list=await req('/v2/core/accounts?limit=100&closed=false');console.log('AW_STRIPE_PROBE original list valid; prior error after list; no duplicate create attempted');process.exit(0);}catch(e){if(e.message!=='invalid_fields')throw e;console.log('AW_STRIPE_PROBE original list schema rejected; retry documented default closed and 20 limit');list=await req('/v2/core/accounts?limit=20');}if(!Array.isArray(list.data)||list.next_page_url||list.data.some(a=>a.livemode!==false))throw Error('account_list_unverified');
+ let list=await req('/v2/core/accounts?limit=20');if(!Array.isArray(list.data)||list.next_page_url||list.data.some(a=>a.livemode!==false))throw Error('account_list_unverified');
  let entries=list.data.filter(a=>a.metadata?.aw_demo===MARK);if(entries.length>1)throw Error('duplicate_demo_accounts');
  let acct=entries[0];
- if(!acct){await guard();acct=await req('/v2/core/accounts',{display_name:'Institut Démo Al-Wasil',identity:{country:'FR'},configuration:{merchant:{capabilities:{card_payments:{requested:true}}}},defaults:{responsibilities:{fees_collector:'stripe',losses_collector:'stripe'}},dashboard:'full',metadata:{aw_demo:MARK},include:['configuration.merchant','identity','defaults']},undefined,'aw-institut-demo-account-v1');}
+ if(!acct){await guard();const token=await createToken();await guard();acct=await req('/v2/core/accounts',{account_token:token,identity:{country:'FR'},configuration:{merchant:{capabilities:{card_payments:{requested:true}}}},defaults:{responsibilities:{fees_collector:'stripe',losses_collector:'stripe'}},dashboard:'full',metadata:{aw_demo:MARK},include:['configuration.merchant','identity','defaults']},undefined,'aw-institut-demo-account-token-v1');}
  let id=safeId(acct.id,'acct_');if(id===PLATFORM||acct.livemode!==false||acct.metadata?.aw_demo!==MARK)throw Error('demo_account_unverified');
  acct=await req('/v2/core/accounts/'+id+'?include[]=configuration.merchant&include[]=identity&include[]=defaults');
  if(acct.id!==id||acct.livemode!==false||acct.metadata?.aw_demo!==MARK||acct.identity?.country!=='FR'||acct.dashboard!=='full'||acct.defaults?.responsibilities?.fees_collector!=='stripe'||acct.defaults?.responsibilities?.losses_collector!=='stripe')throw Error('demo_account_unverified');
