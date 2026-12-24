@@ -94,7 +94,7 @@ async function identify() {
   if (balance.livemode !== false) throw new StripeFailure('sandbox_not_verified');
 }
 async function demoAccount() {
-  const list = await stripe('/v2/core/accounts?limit=100&closed=false');
+  const list = await stripe('/v2/core/accounts?limit=20');
   if (!Array.isArray(list.data) || list.next_page_url) throw new StripeFailure('account_list_not_complete');
   if (list.data.some((a: {livemode?:boolean})=>a.livemode!==false)) throw new StripeFailure('account_list_not_test');
   const matching = list.data.filter((a: {metadata?:Record<string,string>})=>a.metadata?.aw_demo === MARKER);
@@ -162,6 +162,7 @@ export async function POST(req: Request) {
     if(session.livemode!==false||!/^cs_test_[A-Za-z0-9]+$/.test(session.id)||session.amount_total!==OFFER.amount||session.currency!=='eur'||session.mode!=='payment'||session.status!=='open') throw new StripeFailure('checkout_response_not_verified');
     return redirectStripe(session.url,'checkout.stripe.com');
   } catch(e) {
+    if(e instanceof StripeFailure&&e.safeCode==='account_token_required')return result('Stripe exige un Account Token pour ce compte basé en France. Le parcours de collecte Stripe autorisé doit être raccordé avant de créer le compte connecté. Aucun paiement confirmé.',409);
     return result('Test bloqué : '+(e instanceof StripeFailure?e.safeCode:'unexpected_error')+'. Aucun paiement confirmé.',409);
   }
 }
