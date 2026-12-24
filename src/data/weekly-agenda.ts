@@ -10,7 +10,7 @@ export type AgendaItem = {
   desc: string; fee?: string; href: string; cta: string; listingHref?: string; image?: AgendaImage;
 };
 export type WeeklyAgenda = {
-  week: string; end: string; issued: string; range: string; title: string; excerpt: string;
+  week: string; end: string; issued: string; updated?: string; range: string; title: string; excerpt: string;
   intro: string; tags: string[]; featured: boolean; readTime: string; cover: AgendaImage; items: AgendaItem[];
 };
 

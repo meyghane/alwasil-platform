@@ -6,8 +6,8 @@ const edition: WeeklyAgenda = {
   "issued": "2026-12-21",
   "range": "du 21 au 27 décembre 2026",
   "title": "Événements musulmans du 21 au 27 décembre 2026 : l’agenda Al-Wasil",
-  "excerpt": "Cinq rendez-vous en Île-de-France : lecture et dessin, séminaire, récitation du Coran, week-end du livre et conférence sur l’humanitaire.",
-  "intro": "Les rendez-vous de cette semaine se concentrent du vendredi au dimanche. À Grigny, deux sorties mêlent lecture, dessin et découverte de livres. À L’Île-Saint-Denis, la Dawra Imam Mâlik se tient sur trois jours. À Corbeil-Essonnes et à Bagnolet, deux rencontres abordent la valeur du temps et l’engagement humanitaire. Retrouve les horaires, les conditions d’accès et les liens officiels ci-dessous. Les visuels sont des illustrations.",
+  "excerpt": "Sept rendez-vous du 25 au 27 décembre : lecture et dessin à Grigny, sport à Nantes, séminaires en Île-de-France et conférence humanitaire à Bagnolet.",
+  "intro": "Voici sept rendez-vous du vendredi au dimanche. À Nantes, une séance de sport adapté suit la prière de Subh. En Île-de-France, retrouve les sorties lecture de Grigny, la Dawra Imam Mâlik, une rencontre à Corbeil-Essonnes, la conférence humanitaire de Bagnolet et une assise à Trappes. Les horaires, les conditions d’accès et les liens officiels sont ci-dessous. Les visuels sont des illustrations.",
   "tags": [
     "agenda musulman",
     "sorties du week-end",
@@ -17,6 +17,20 @@ const edition: WeeklyAgenda = {
   "featured": true,
   "readTime": "4 min",
   "items": [
+    {
+      "group": "week",
+      "date": "2026-12-25",
+      "when": "Vendredi 25 décembre · après la prière de Subh",
+      "city": "Nantes (44)",
+      "title": "Séance de sport adapté à la Grande Mosquée de Nantes",
+      "by": "Grande Mosquée de Nantes / AIOF",
+      "place": "Salle de prière des hommes, 136 boulevard de Seattle",
+      "desc": "Activité physique adaptée, réservée aux hommes de tous âges et capacités. Le calendrier de la mosquée indique Fajr à 7 h 32 : la séance commence après la prière, sans horaire exact annoncé.",
+      "fee": "Gratuit · entrée libre",
+      "href": "https://www.instagram.com/grande_mosquee_nantes/",
+      "cta": "Voir les annonces de la mosquée",
+      "listingHref": "/fiches/ccf59e3e-0fdc-4a92-8e85-bb69942626d7/seance-de-sport-adapte-apres-subh-a-la-grande-mosquee-de-nantes"
+    },
     {
       "group": "week",
       "date": "2026-12-25",
@@ -100,6 +114,20 @@ const edition: WeeklyAgenda = {
       }
     },
     {
+      "group": "weekend",
+      "date": "2026-12-27",
+      "when": "Dimanche 27 décembre · 15 h à 17 h",
+      "city": "Trappes (78)",
+      "title": "Du cœur vers l’Ihsan",
+      "by": "Union des Musulmans de Trappes (CISQY) et AGMT",
+      "place": "Grande Mosquée de Trappes, 49 avenue Hector-Berlioz",
+      "desc": "Troisième rencontre du cycle, consacrée au lien avec le Coran, aux Noms d’Allah et à la mise en pratique des enseignements prophétiques. Réservée aux femmes à partir de 16 ans. Garderie annoncée pour les 3 à 6 ans, sans garantie de place.",
+      "fee": "Inscription obligatoire · tarif non communiqué",
+      "href": "https://forms.gle/7WYNd4UsNc9fWzmS8",
+      "cta": "Consulter le formulaire de l’organisateur",
+      "listingHref": "/fiches/6da49cac-fba7-4e16-bd97-eafe8d07d6ba/du-coeur-vers-l-ihsan-conference-a-la-grande-mosquee-de-trappes"
+    },
+    {
       "group": "solidarity",
       "date": "2026-12-26",
       "when": "Samedi 26 décembre · 19 h 30 à 21 h",
@@ -108,7 +136,7 @@ const edition: WeeklyAgenda = {
       "by": "Le Kouttâb / ECLAT",
       "place": "Le Kouttâb, rue Charles Delescluze (numéro non précisé)",
       "desc": "Une conférence en français sur les réalités de l’action humanitaire et la manière de s’y engager dans la durée, suivie d’un échange. Ouverte aux femmes et aux hommes.",
-      "fee": "5 € · tarif réduit ou bénévole à 2,50 € selon conditions",
+      "fee": "HelloAsso affiche des billets gratuits avec don facultatif ; le site du Kouttâb affiche 5 €. Vérifie la billetterie avant de te déplacer.",
       "href": "https://www.helloasso.com/associations/eclat-education-culture-langues-apprentissage-transmission/evenements/26-12-conference-l-humanitaire-t",
       "cta": "Consulter la billetterie",
       "listingHref": "/fiches/226acf27-da88-4b0c-b734-85bf87991d52/l-humanitaire-servir-l-humain-adorer-dieu-a-bagnolet",
@@ -127,7 +155,8 @@ const edition: WeeklyAgenda = {
     "width": 502,
     "height": 502,
     "bytes": 72700
-  }
+  },
+  "updated": "2026-12-24"
 };
 
 export default edition;
