@@ -5,14 +5,15 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-no-emdash.mjs && npm run test:events-schema && next build",
+    "build": "npm run test:newsletter-staging && node scripts/check-no-emdash.mjs && npm run test:events-schema && next build",
     "test:events-schema": "node --import tsx --test scripts/test-public-event-schema.mjs",
     "start": "next start",
     "lint": "next lint",
     "import": "npx tsx scripts/import.ts",
     "publish:prod": "bash scripts/publish-production.sh",
     "test": "node --import tsx --test scripts/*.test.ts",
-    "audit:hajj": "node --import tsx scripts/audit-hajj-offers.mjs"
+    "audit:hajj": "node --import tsx scripts/audit-hajj-offers.mjs",
+    "test:newsletter-staging": "node --import tsx --test scripts/newsletter-*.test.ts"
   },
   "keywords": [],
   "author": "",
