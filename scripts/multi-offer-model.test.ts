@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {blankOffer,changeKind,kidNoorOffers,offerMissing,previewOffer,removeOffer,sampleOffers,updateOffer,validOfferList} from '../src/app/pro/apercu/MultiOfferModel';
+test('KidNoor separate drafts, two trial lessons and no agreed price',()=>{assert.equal(kidNoorOffers.length,3);assert.equal(kidNoorOffers[2].trialSessions,'2');assert.equal(previewOffer(kidNoorOffers[2]).amount,'Gratuit');assert.equal(previewOffer(kidNoorOffers[0]).amount,'Tarif à confirmer');assert.ok(kidNoorOffers.every(o=>o.quota===''));});
+test('editing one offer leaves other objects untouched',()=>{const result=updateOffer(kidNoorOffers,{...kidNoorOffers[1],title:'Nouvelle matière'});assert.equal(result[0],kidNoorOffers[0]);assert.equal(result[2],kidNoorOffers[2]);assert.equal(result[1].title,'Nouvelle matière');});
+test('reject unknown ids',()=>assert.throws(()=>updateOffer(kidNoorOffers,blankOffer('unknown'))));
+test('remove only selected draft',()=>{const r=removeOffer(kidNoorOffers,'soutien');assert.deepEqual(r.map(o=>o.id),['coran','essai']);assert.equal(kidNoorOffers.length,3);});
+test('type switch clears incompatible terms',()=>{const o=changeKind(sampleOffers[0],'trial');assert.equal(o.amount,'');assert.equal(o.frequency,'');assert.equal(o.hours,'');assert.equal(o.trialSessions,'');assert.equal(previewOffer(o).amount,'Gratuit');});
+test('credits never imply subscription',()=>{const p=previewOffer(sampleOffers[0]);assert.equal(p.period,'10 heures');assert.notEqual(p.action,'Je m’abonne');});
+test('oneoff no auto renewal',()=>assert.equal(previewOffer(sampleOffers[1]).period,'Sans renouvellement automatique'));
+test('waitlist no payment or confirmed seats',()=>{const p=previewOffer(sampleOffers[2]);assert.equal(p.amount,'Pas de paiement à la demande');assert.equal(p.quota,'Demandes à examiner');assert.equal(p.action,'Rejoindre la liste d’attente');});
+test('trial hides money and cannot imply automatic conversion',()=>{const p=previewOffer({...sampleOffers[3],amount:'99'});assert.equal(p.amount,'Gratuit');assert.ok(p.period.includes('cours gratuits'));});
+test('recurring correct frequency and disabled until approved',()=>{const p=previewOffer(sampleOffers[4]);assert.equal(p.period,'Mensuelle');assert.equal(p.action,'Je m’abonne');assert.equal(p.disabled,true);});
+test('missing quota distinguish zero and unknown',()=>{assert.equal(previewOffer({...sampleOffers[0],quota:''}).quota,'Quota non communiqué');assert.equal(previewOffer({...sampleOffers[0],quota:'0'}).quota,'Complet');assert.equal(previewOffer({...sampleOffers[0],quota:'0'}).reason,'Complet');});
+test('invalid negative/non-integer quota and non-positive prices',()=>{for(const quota of ['-2','2.1','x','999999999999999999999'])assert.ok(offerMissing({...sampleOffers[0],quota}).includes('quota'));for(const amount of ['-5','0','0,0001','NaN'])assert.ok(offerMissing({...sampleOffers[0],amount}).includes('prix'));});
+test('draft or complete preview never allows actual action',()=>{for(const o of [...kidNoorOffers,...sampleOffers]){const p=previewOffer(o);assert.equal(p.disabled,true);assert.ok(!('commission' in p));assert.ok(!('payment' in p));}});
+test('reject malformed local storage and duplicated ids',()=>{assert.ok(validOfferList(kidNoorOffers));assert.equal(validOfferList([{},{}]),false);assert.equal(validOfferList([kidNoorOffers[0],kidNoorOffers[0]]),false);assert.equal(validOfferList([{...kidNoorOffers[0],kind:'constructor'}]),false);});

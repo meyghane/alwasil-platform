@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {defaultTicketSettings,transitionTicketToggle,ticketingState,type ToggleState} from '../src/app/pro/apercu/TicketingPreviewModel';
+const off:ToggleState={settings:defaultTicketSettings,confirmingOff:false};
+test('initial off',()=>assert.equal(ticketingState(off.settings),'off'));
+test('first activation requests Stripe without modal',()=>{const v=transitionTicketToggle(off,'request');assert.equal(v.confirmingOff,false);assert.equal(ticketingState(v.settings),'pending');});
+test('second activation directly active when Stripe verified',()=>{const v=transitionTicketToggle({...off,settings:{enabled:false,stripe:'verified'}},'request');assert.equal(v.confirmingOff,false);assert.equal(ticketingState(v.settings),'active');});
+test('off request while pending does not disable until confirm',()=>{const on=transitionTicketToggle(off,'request');const state=transitionTicketToggle(on,'request');assert.equal(state.settings.enabled,true);assert.equal(state.confirmingOff,true);});
+test('cancel restores previous preference',()=>{const on=transitionTicketToggle(off,'request');const v=transitionTicketToggle(transitionTicketToggle(on,'request'),'cancel');assert.deepEqual(v,on);});
+test('confirm off changes preference and keeps Stripe state intact',()=>{const on:ToggleState={settings:{enabled:true,stripe:'verified'},confirmingOff:false};const v=transitionTicketToggle(transitionTicketToggle(on,'request'),'confirmOff');assert.equal(ticketingState(v.settings),'off');assert.equal(v.settings.stripe,'verified');});
+test('confirm without modal cannot disable',()=>{const on=transitionTicketToggle(off,'request');assert.equal(transitionTicketToggle(on,'confirmOff'),on);});
+test('repeated switch while dialog open remains unchanged',()=>{const on=transitionTicketToggle(off,'request');const v=transitionTicketToggle(on,'request');assert.equal(transitionTicketToggle(v,'request'),v);});
+test('on but pending remains pending',()=>assert.equal(ticketingState({enabled:true,stripe:'pending'}),'pending'));
