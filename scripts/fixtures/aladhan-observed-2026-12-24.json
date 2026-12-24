@@ -1,0 +1,2971 @@
+[
+  {
+    "name": "paris-winter",
+    "source": "https://api.aladhan.com/v1/timings/15-01-2027?latitude=48.8566&longitude=2.3522&method=12&school=0&latitudeAdjustmentMethod=3&timezonestring=Europe%2FParis&calendarMethod=UAQ&iso8601=true&tune=0%2C0%2C0%2C0%2C0%2C0%2C0%2C0%2C0",
+    "data": {
+      "date": {
+        "gregorian": {
+          "date": "15-01-2027"
+        },
+        "hijri": {
+          "date": "07-08-1448",
+          "method": "UAQ",
+          "month": {
+            "number": 8
+          },
+          "year": "1448",
+          "day": "7"
+        }
+      },
+      "meta": {
+        "latitude": 48.8566,
+        "longitude": 2.3522,
+        "timezone": "Europe/Paris",
+        "method": {
+          "id": 12,
+          "params": {
+            "Fajr": 12,
+            "Isha": 12
+          }
+        },
+        "latitudeAdjustmentMethod": "ANGLE_BASED",
+        "school": "STANDARD",
+        "offset": {
+          "Imsak": 0,
+          "Fajr": 0,
+          "Sunrise": 0,
+          "Dhuhr": 0,
+          "Asr": 0,
+          "Maghrib": 0,
+          "Sunset": 0,
+          "Isha": 0,
+          "Midnight": 0
+        }
+      },
+      "timings": {
+        "Fajr": "2027-01-15T07:24:00+01:00",
+        "Sunrise": "2027-01-15T08:39:00+01:00",
+        "Dhuhr": "2027-01-15T13:00:00+01:00",
+        "Asr": "2027-01-15T15:00:00+01:00",
+        "Maghrib": "2027-01-15T17:21:00+01:00",
+        "Isha": "2027-01-15T18:37:00+01:00"
+      }
+    },
+    "observedDate": "2026-12-24"
+  },
+  {
+    "name": "paris-summer",
+    "source": "https://api.aladhan.com/v1/timings/15-07-2027?latitude=48.8566&longitude=2.3522&method=12&school=0&latitudeAdjustmentMethod=3&timezonestring=Europe%2FParis&calendarMethod=UAQ&iso8601=true&tune=0%2C0%2C0%2C0%2C0%2C0%2C0%2C0%2C0",
+    "data": {
+      "date": {
+        "gregorian": {
+          "date": "15-07-2027"
+        },
+        "hijri": {
+          "date": "11-02-1449",
+          "method": "UAQ",
+          "month": {
+            "number": 2
+          },
+          "year": "1449",
+          "day": "11"
+        }
+      },
+      "meta": {
+        "latitude": 48.8566,
+        "longitude": 2.3522,
+        "timezone": "Europe/Paris",
+        "method": {
+          "id": 12,
+          "params": {
+            "Fajr": 12,
+            "Isha": 12
+          }
+        },
+        "latitudeAdjustmentMethod": "ANGLE_BASED",
+        "school": "STANDARD",
+        "offset": {
+          "Imsak": 0,
+          "Fajr": 0,
+          "Sunrise": 0,
+          "Dhuhr": 0,
+          "Asr": 0,
+          "Maghrib": 0,
+          "Sunset": 0,
+          "Isha": 0,
+          "Midnight": 0
+        }
+      },
+      "timings": {
+        "Fajr": "2027-07-15T04:27:00+02:00",
+        "Sunrise": "2027-07-15T06:03:00+02:00",
+        "Dhuhr": "2027-07-15T13:57:00+02:00",
+        "Asr": "2027-07-15T18:10:00+02:00",
+        "Maghrib": "2027-07-15T21:50:00+02:00",
+        "Isha": "2027-07-15T23:25:00+02:00"
+      }
+    },
+    "observedDate": "2026-12-24"
+  },
+  {
+    "name": "oslo-summer",
+    "source": "https://api.aladhan.com/v1/timings/15-07-2027?latitude=59.9139&longitude=10.7522&method=3&school=0&latitudeAdjustmentMethod=3&timezonestring=Europe%2FOslo&calendarMethod=UAQ&iso8601=true&tune=0%2C0%2C0%2C0%2C0%2C0%2C0%2C0%2C0",
+    "data": {
+      "date": {
+        "gregorian": {
+          "date": "15-07-2027"
+        },
+        "hijri": {
+          "date": "11-02-1449",
+          "method": "UAQ",
+          "month": {
+            "number": 2
+          },
+          "year": "1449",
+          "day": "11"
+        }
+      },
+      "meta": {
+        "latitude": 59.9139,
+        "longitude": 10.7522,
+        "timezone": "Europe/Oslo",
+        "method": {
+          "id": 3,
+          "params": {
+            "Fajr": 18,
+            "Isha": 17
+          }
+        },
+        "latitudeAdjustmentMethod": "ANGLE_BASED",
+        "school": "STANDARD",
+        "offset": {
+          "Imsak": 0,
+          "Fajr": 0,
+          "Sunrise": 0,
+          "Dhuhr": 0,
+          "Asr": 0,
+          "Maghrib": 0,
+          "Sunset": 0,
+          "Isha": 0,
+          "Midnight": 0
+        }
+      },
+      "timings": {
+        "Fajr": "2027-07-15T02:34:00+02:00",
+        "Sunrise": "2027-07-15T04:21:00+02:00",
+        "Dhuhr": "2027-07-15T13:23:00+02:00",
+        "Asr": "2027-07-15T17:58:00+02:00",
+        "Maghrib": "2027-07-15T22:24:00+02:00",
+        "Isha": "2027-07-15T00:05:00+02:00"
+      }
+    },
+    "observedDate": "2026-12-24"
+  },
+  {
+    "name": "ramadan",
+    "source": "https://api.aladhan.com/v1/hijriCalendar/1448/9?latitude=48.8566&longitude=2.3522&method=12&school=0&latitudeAdjustmentMethod=3&timezonestring=Europe%2FParis&calendarMethod=UAQ&iso8601=true&tune=0%2C0%2C0%2C0%2C0%2C0%2C0%2C0%2C0",
+    "data": [
+      {
+        "date": {
+          "gregorian": {
+            "date": "08-02-2027"
+          },
+          "hijri": {
+            "date": "01-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "1"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-08T07:00:00+01:00",
+          "Sunrise": "2027-02-08T08:11:00+01:00",
+          "Dhuhr": "2027-02-08T13:05:00+01:00",
+          "Asr": "2027-02-08T15:31:00+01:00",
+          "Maghrib": "2027-02-08T17:59:00+01:00",
+          "Isha": "2027-02-08T19:10:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "09-02-2027"
+          },
+          "hijri": {
+            "date": "02-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "2"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-09T06:59:00+01:00",
+          "Sunrise": "2027-02-09T08:09:00+01:00",
+          "Dhuhr": "2027-02-09T13:05:00+01:00",
+          "Asr": "2027-02-09T15:33:00+01:00",
+          "Maghrib": "2027-02-09T18:01:00+01:00",
+          "Isha": "2027-02-09T19:11:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "10-02-2027"
+          },
+          "hijri": {
+            "date": "03-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "3"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-10T06:57:00+01:00",
+          "Sunrise": "2027-02-10T08:08:00+01:00",
+          "Dhuhr": "2027-02-10T13:05:00+01:00",
+          "Asr": "2027-02-10T15:34:00+01:00",
+          "Maghrib": "2027-02-10T18:03:00+01:00",
+          "Isha": "2027-02-10T19:13:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "11-02-2027"
+          },
+          "hijri": {
+            "date": "04-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "4"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-11T06:56:00+01:00",
+          "Sunrise": "2027-02-11T08:06:00+01:00",
+          "Dhuhr": "2027-02-11T13:05:00+01:00",
+          "Asr": "2027-02-11T15:35:00+01:00",
+          "Maghrib": "2027-02-11T18:04:00+01:00",
+          "Isha": "2027-02-11T19:14:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "12-02-2027"
+          },
+          "hijri": {
+            "date": "05-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "5"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-12T06:55:00+01:00",
+          "Sunrise": "2027-02-12T08:04:00+01:00",
+          "Dhuhr": "2027-02-12T13:05:00+01:00",
+          "Asr": "2027-02-12T15:37:00+01:00",
+          "Maghrib": "2027-02-12T18:06:00+01:00",
+          "Isha": "2027-02-12T19:16:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "13-02-2027"
+          },
+          "hijri": {
+            "date": "06-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "6"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-13T06:53:00+01:00",
+          "Sunrise": "2027-02-13T08:03:00+01:00",
+          "Dhuhr": "2027-02-13T13:05:00+01:00",
+          "Asr": "2027-02-13T15:38:00+01:00",
+          "Maghrib": "2027-02-13T18:08:00+01:00",
+          "Isha": "2027-02-13T19:17:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "14-02-2027"
+          },
+          "hijri": {
+            "date": "07-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "7"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-14T06:51:00+01:00",
+          "Sunrise": "2027-02-14T08:01:00+01:00",
+          "Dhuhr": "2027-02-14T13:05:00+01:00",
+          "Asr": "2027-02-14T15:39:00+01:00",
+          "Maghrib": "2027-02-14T18:09:00+01:00",
+          "Isha": "2027-02-14T19:19:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "15-02-2027"
+          },
+          "hijri": {
+            "date": "08-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "8"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-15T06:50:00+01:00",
+          "Sunrise": "2027-02-15T07:59:00+01:00",
+          "Dhuhr": "2027-02-15T13:05:00+01:00",
+          "Asr": "2027-02-15T15:41:00+01:00",
+          "Maghrib": "2027-02-15T18:11:00+01:00",
+          "Isha": "2027-02-15T19:20:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "16-02-2027"
+          },
+          "hijri": {
+            "date": "09-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "9"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-16T06:48:00+01:00",
+          "Sunrise": "2027-02-16T07:58:00+01:00",
+          "Dhuhr": "2027-02-16T13:05:00+01:00",
+          "Asr": "2027-02-16T15:42:00+01:00",
+          "Maghrib": "2027-02-16T18:13:00+01:00",
+          "Isha": "2027-02-16T19:22:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "17-02-2027"
+          },
+          "hijri": {
+            "date": "10-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "10"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-17T06:47:00+01:00",
+          "Sunrise": "2027-02-17T07:56:00+01:00",
+          "Dhuhr": "2027-02-17T13:05:00+01:00",
+          "Asr": "2027-02-17T15:43:00+01:00",
+          "Maghrib": "2027-02-17T18:14:00+01:00",
+          "Isha": "2027-02-17T19:23:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "18-02-2027"
+          },
+          "hijri": {
+            "date": "11-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "11"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-18T06:45:00+01:00",
+          "Sunrise": "2027-02-18T07:54:00+01:00",
+          "Dhuhr": "2027-02-18T13:04:00+01:00",
+          "Asr": "2027-02-18T15:44:00+01:00",
+          "Maghrib": "2027-02-18T18:16:00+01:00",
+          "Isha": "2027-02-18T19:25:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "19-02-2027"
+          },
+          "hijri": {
+            "date": "12-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "12"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-19T06:43:00+01:00",
+          "Sunrise": "2027-02-19T07:52:00+01:00",
+          "Dhuhr": "2027-02-19T13:04:00+01:00",
+          "Asr": "2027-02-19T15:46:00+01:00",
+          "Maghrib": "2027-02-19T18:17:00+01:00",
+          "Isha": "2027-02-19T19:26:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "20-02-2027"
+          },
+          "hijri": {
+            "date": "13-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "13"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-20T06:42:00+01:00",
+          "Sunrise": "2027-02-20T07:50:00+01:00",
+          "Dhuhr": "2027-02-20T13:04:00+01:00",
+          "Asr": "2027-02-20T15:47:00+01:00",
+          "Maghrib": "2027-02-20T18:19:00+01:00",
+          "Isha": "2027-02-20T19:28:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "21-02-2027"
+          },
+          "hijri": {
+            "date": "14-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "14"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-21T06:40:00+01:00",
+          "Sunrise": "2027-02-21T07:49:00+01:00",
+          "Dhuhr": "2027-02-21T13:04:00+01:00",
+          "Asr": "2027-02-21T15:48:00+01:00",
+          "Maghrib": "2027-02-21T18:21:00+01:00",
+          "Isha": "2027-02-21T19:29:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "22-02-2027"
+          },
+          "hijri": {
+            "date": "15-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "15"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-22T06:38:00+01:00",
+          "Sunrise": "2027-02-22T07:47:00+01:00",
+          "Dhuhr": "2027-02-22T13:04:00+01:00",
+          "Asr": "2027-02-22T15:49:00+01:00",
+          "Maghrib": "2027-02-22T18:22:00+01:00",
+          "Isha": "2027-02-22T19:31:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "23-02-2027"
+          },
+          "hijri": {
+            "date": "16-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "16"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-23T06:36:00+01:00",
+          "Sunrise": "2027-02-23T07:45:00+01:00",
+          "Dhuhr": "2027-02-23T13:04:00+01:00",
+          "Asr": "2027-02-23T15:50:00+01:00",
+          "Maghrib": "2027-02-23T18:24:00+01:00",
+          "Isha": "2027-02-23T19:33:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "24-02-2027"
+          },
+          "hijri": {
+            "date": "17-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "17"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-24T06:34:00+01:00",
+          "Sunrise": "2027-02-24T07:43:00+01:00",
+          "Dhuhr": "2027-02-24T13:04:00+01:00",
+          "Asr": "2027-02-24T15:52:00+01:00",
+          "Maghrib": "2027-02-24T18:26:00+01:00",
+          "Isha": "2027-02-24T19:34:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "25-02-2027"
+          },
+          "hijri": {
+            "date": "18-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "18"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-25T06:33:00+01:00",
+          "Sunrise": "2027-02-25T07:41:00+01:00",
+          "Dhuhr": "2027-02-25T13:04:00+01:00",
+          "Asr": "2027-02-25T15:53:00+01:00",
+          "Maghrib": "2027-02-25T18:27:00+01:00",
+          "Isha": "2027-02-25T19:36:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "26-02-2027"
+          },
+          "hijri": {
+            "date": "19-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "19"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-26T06:31:00+01:00",
+          "Sunrise": "2027-02-26T07:39:00+01:00",
+          "Dhuhr": "2027-02-26T13:03:00+01:00",
+          "Asr": "2027-02-26T15:54:00+01:00",
+          "Maghrib": "2027-02-26T18:29:00+01:00",
+          "Isha": "2027-02-26T19:37:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "27-02-2027"
+          },
+          "hijri": {
+            "date": "20-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "20"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-27T06:29:00+01:00",
+          "Sunrise": "2027-02-27T07:37:00+01:00",
+          "Dhuhr": "2027-02-27T13:03:00+01:00",
+          "Asr": "2027-02-27T15:55:00+01:00",
+          "Maghrib": "2027-02-27T18:30:00+01:00",
+          "Isha": "2027-02-27T19:39:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "28-02-2027"
+          },
+          "hijri": {
+            "date": "21-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "21"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-28T06:27:00+01:00",
+          "Sunrise": "2027-02-28T07:35:00+01:00",
+          "Dhuhr": "2027-02-28T13:03:00+01:00",
+          "Asr": "2027-02-28T15:56:00+01:00",
+          "Maghrib": "2027-02-28T18:32:00+01:00",
+          "Isha": "2027-02-28T19:40:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "01-03-2027"
+          },
+          "hijri": {
+            "date": "22-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "22"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-03-01T06:25:00+01:00",
+          "Sunrise": "2027-03-01T07:33:00+01:00",
+          "Dhuhr": "2027-03-01T13:03:00+01:00",
+          "Asr": "2027-03-01T15:57:00+01:00",
+          "Maghrib": "2027-03-01T18:34:00+01:00",
+          "Isha": "2027-03-01T19:42:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "02-03-2027"
+          },
+          "hijri": {
+            "date": "23-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "23"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-03-02T06:23:00+01:00",
+          "Sunrise": "2027-03-02T07:31:00+01:00",
+          "Dhuhr": "2027-03-02T13:03:00+01:00",
+          "Asr": "2027-03-02T15:59:00+01:00",
+          "Maghrib": "2027-03-02T18:35:00+01:00",
+          "Isha": "2027-03-02T19:43:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "03-03-2027"
+          },
+          "hijri": {
+            "date": "24-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "24"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-03-03T06:21:00+01:00",
+          "Sunrise": "2027-03-03T07:29:00+01:00",
+          "Dhuhr": "2027-03-03T13:03:00+01:00",
+          "Asr": "2027-03-03T16:00:00+01:00",
+          "Maghrib": "2027-03-03T18:37:00+01:00",
+          "Isha": "2027-03-03T19:45:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "04-03-2027"
+          },
+          "hijri": {
+            "date": "25-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "25"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-03-04T06:19:00+01:00",
+          "Sunrise": "2027-03-04T07:27:00+01:00",
+          "Dhuhr": "2027-03-04T13:02:00+01:00",
+          "Asr": "2027-03-04T16:01:00+01:00",
+          "Maghrib": "2027-03-04T18:38:00+01:00",
+          "Isha": "2027-03-04T19:46:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "05-03-2027"
+          },
+          "hijri": {
+            "date": "26-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "26"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-03-05T06:17:00+01:00",
+          "Sunrise": "2027-03-05T07:25:00+01:00",
+          "Dhuhr": "2027-03-05T13:02:00+01:00",
+          "Asr": "2027-03-05T16:02:00+01:00",
+          "Maghrib": "2027-03-05T18:40:00+01:00",
+          "Isha": "2027-03-05T19:48:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "06-03-2027"
+          },
+          "hijri": {
+            "date": "27-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "27"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-03-06T06:15:00+01:00",
+          "Sunrise": "2027-03-06T07:23:00+01:00",
+          "Dhuhr": "2027-03-06T13:02:00+01:00",
+          "Asr": "2027-03-06T16:03:00+01:00",
+          "Maghrib": "2027-03-06T18:41:00+01:00",
+          "Isha": "2027-03-06T19:49:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "07-03-2027"
+          },
+          "hijri": {
+            "date": "28-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "28"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-03-07T06:13:00+01:00",
+          "Sunrise": "2027-03-07T07:21:00+01:00",
+          "Dhuhr": "2027-03-07T13:02:00+01:00",
+          "Asr": "2027-03-07T16:04:00+01:00",
+          "Maghrib": "2027-03-07T18:43:00+01:00",
+          "Isha": "2027-03-07T19:51:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "08-03-2027"
+          },
+          "hijri": {
+            "date": "29-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "29"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-03-08T06:11:00+01:00",
+          "Sunrise": "2027-03-08T07:19:00+01:00",
+          "Dhuhr": "2027-03-08T13:01:00+01:00",
+          "Asr": "2027-03-08T16:05:00+01:00",
+          "Maghrib": "2027-03-08T18:45:00+01:00",
+          "Isha": "2027-03-08T19:53:00+01:00"
+        }
+      }
+    ],
+    "observedDate": "2026-12-24"
+  },
+  {
+    "name": "february",
+    "source": "https://api.aladhan.com/v1/calendar/2027/2?latitude=48.8566&longitude=2.3522&method=12&school=0&latitudeAdjustmentMethod=3&timezonestring=Europe%2FParis&calendarMethod=UAQ&iso8601=true&tune=0%2C0%2C0%2C0%2C0%2C0%2C0%2C0%2C0",
+    "data": [
+      {
+        "date": {
+          "gregorian": {
+            "date": "01-02-2027"
+          },
+          "hijri": {
+            "date": "24-08-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 8
+            },
+            "year": "1448",
+            "day": "24"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-01T07:09:00+01:00",
+          "Sunrise": "2027-02-01T08:21:00+01:00",
+          "Dhuhr": "2027-02-01T13:04:00+01:00",
+          "Asr": "2027-02-01T15:22:00+01:00",
+          "Maghrib": "2027-02-01T17:48:00+01:00",
+          "Isha": "2027-02-01T19:00:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "02-02-2027"
+          },
+          "hijri": {
+            "date": "25-08-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 8
+            },
+            "year": "1448",
+            "day": "25"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-02T07:08:00+01:00",
+          "Sunrise": "2027-02-02T08:20:00+01:00",
+          "Dhuhr": "2027-02-02T13:04:00+01:00",
+          "Asr": "2027-02-02T15:23:00+01:00",
+          "Maghrib": "2027-02-02T17:49:00+01:00",
+          "Isha": "2027-02-02T19:01:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "03-02-2027"
+          },
+          "hijri": {
+            "date": "26-08-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 8
+            },
+            "year": "1448",
+            "day": "26"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-03T07:07:00+01:00",
+          "Sunrise": "2027-02-03T08:18:00+01:00",
+          "Dhuhr": "2027-02-03T13:04:00+01:00",
+          "Asr": "2027-02-03T15:25:00+01:00",
+          "Maghrib": "2027-02-03T17:51:00+01:00",
+          "Isha": "2027-02-03T19:03:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "04-02-2027"
+          },
+          "hijri": {
+            "date": "27-08-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 8
+            },
+            "year": "1448",
+            "day": "27"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-04T07:06:00+01:00",
+          "Sunrise": "2027-02-04T08:17:00+01:00",
+          "Dhuhr": "2027-02-04T13:04:00+01:00",
+          "Asr": "2027-02-04T15:26:00+01:00",
+          "Maghrib": "2027-02-04T17:53:00+01:00",
+          "Isha": "2027-02-04T19:04:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "05-02-2027"
+          },
+          "hijri": {
+            "date": "28-08-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 8
+            },
+            "year": "1448",
+            "day": "28"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-05T07:04:00+01:00",
+          "Sunrise": "2027-02-05T08:16:00+01:00",
+          "Dhuhr": "2027-02-05T13:05:00+01:00",
+          "Asr": "2027-02-05T15:27:00+01:00",
+          "Maghrib": "2027-02-05T17:54:00+01:00",
+          "Isha": "2027-02-05T19:05:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "06-02-2027"
+          },
+          "hijri": {
+            "date": "29-08-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 8
+            },
+            "year": "1448",
+            "day": "29"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-06T07:03:00+01:00",
+          "Sunrise": "2027-02-06T08:14:00+01:00",
+          "Dhuhr": "2027-02-06T13:05:00+01:00",
+          "Asr": "2027-02-06T15:29:00+01:00",
+          "Maghrib": "2027-02-06T17:56:00+01:00",
+          "Isha": "2027-02-06T19:07:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "07-02-2027"
+          },
+          "hijri": {
+            "date": "30-08-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 8
+            },
+            "year": "1448",
+            "day": "30"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-07T07:02:00+01:00",
+          "Sunrise": "2027-02-07T08:12:00+01:00",
+          "Dhuhr": "2027-02-07T13:05:00+01:00",
+          "Asr": "2027-02-07T15:30:00+01:00",
+          "Maghrib": "2027-02-07T17:58:00+01:00",
+          "Isha": "2027-02-07T19:08:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "08-02-2027"
+          },
+          "hijri": {
+            "date": "01-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "1"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-08T07:00:00+01:00",
+          "Sunrise": "2027-02-08T08:11:00+01:00",
+          "Dhuhr": "2027-02-08T13:05:00+01:00",
+          "Asr": "2027-02-08T15:31:00+01:00",
+          "Maghrib": "2027-02-08T17:59:00+01:00",
+          "Isha": "2027-02-08T19:10:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "09-02-2027"
+          },
+          "hijri": {
+            "date": "02-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "2"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-09T06:59:00+01:00",
+          "Sunrise": "2027-02-09T08:09:00+01:00",
+          "Dhuhr": "2027-02-09T13:05:00+01:00",
+          "Asr": "2027-02-09T15:33:00+01:00",
+          "Maghrib": "2027-02-09T18:01:00+01:00",
+          "Isha": "2027-02-09T19:11:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "10-02-2027"
+          },
+          "hijri": {
+            "date": "03-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "3"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-10T06:57:00+01:00",
+          "Sunrise": "2027-02-10T08:08:00+01:00",
+          "Dhuhr": "2027-02-10T13:05:00+01:00",
+          "Asr": "2027-02-10T15:34:00+01:00",
+          "Maghrib": "2027-02-10T18:03:00+01:00",
+          "Isha": "2027-02-10T19:13:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "11-02-2027"
+          },
+          "hijri": {
+            "date": "04-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "4"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-11T06:56:00+01:00",
+          "Sunrise": "2027-02-11T08:06:00+01:00",
+          "Dhuhr": "2027-02-11T13:05:00+01:00",
+          "Asr": "2027-02-11T15:35:00+01:00",
+          "Maghrib": "2027-02-11T18:04:00+01:00",
+          "Isha": "2027-02-11T19:14:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "12-02-2027"
+          },
+          "hijri": {
+            "date": "05-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "5"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-12T06:55:00+01:00",
+          "Sunrise": "2027-02-12T08:04:00+01:00",
+          "Dhuhr": "2027-02-12T13:05:00+01:00",
+          "Asr": "2027-02-12T15:37:00+01:00",
+          "Maghrib": "2027-02-12T18:06:00+01:00",
+          "Isha": "2027-02-12T19:16:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "13-02-2027"
+          },
+          "hijri": {
+            "date": "06-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "6"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-13T06:53:00+01:00",
+          "Sunrise": "2027-02-13T08:03:00+01:00",
+          "Dhuhr": "2027-02-13T13:05:00+01:00",
+          "Asr": "2027-02-13T15:38:00+01:00",
+          "Maghrib": "2027-02-13T18:08:00+01:00",
+          "Isha": "2027-02-13T19:17:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "14-02-2027"
+          },
+          "hijri": {
+            "date": "07-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "7"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-14T06:51:00+01:00",
+          "Sunrise": "2027-02-14T08:01:00+01:00",
+          "Dhuhr": "2027-02-14T13:05:00+01:00",
+          "Asr": "2027-02-14T15:39:00+01:00",
+          "Maghrib": "2027-02-14T18:09:00+01:00",
+          "Isha": "2027-02-14T19:19:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "15-02-2027"
+          },
+          "hijri": {
+            "date": "08-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "8"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-15T06:50:00+01:00",
+          "Sunrise": "2027-02-15T07:59:00+01:00",
+          "Dhuhr": "2027-02-15T13:05:00+01:00",
+          "Asr": "2027-02-15T15:41:00+01:00",
+          "Maghrib": "2027-02-15T18:11:00+01:00",
+          "Isha": "2027-02-15T19:20:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "16-02-2027"
+          },
+          "hijri": {
+            "date": "09-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "9"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-16T06:48:00+01:00",
+          "Sunrise": "2027-02-16T07:58:00+01:00",
+          "Dhuhr": "2027-02-16T13:05:00+01:00",
+          "Asr": "2027-02-16T15:42:00+01:00",
+          "Maghrib": "2027-02-16T18:13:00+01:00",
+          "Isha": "2027-02-16T19:22:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "17-02-2027"
+          },
+          "hijri": {
+            "date": "10-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "10"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-17T06:47:00+01:00",
+          "Sunrise": "2027-02-17T07:56:00+01:00",
+          "Dhuhr": "2027-02-17T13:05:00+01:00",
+          "Asr": "2027-02-17T15:43:00+01:00",
+          "Maghrib": "2027-02-17T18:14:00+01:00",
+          "Isha": "2027-02-17T19:23:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "18-02-2027"
+          },
+          "hijri": {
+            "date": "11-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "11"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-18T06:45:00+01:00",
+          "Sunrise": "2027-02-18T07:54:00+01:00",
+          "Dhuhr": "2027-02-18T13:04:00+01:00",
+          "Asr": "2027-02-18T15:44:00+01:00",
+          "Maghrib": "2027-02-18T18:16:00+01:00",
+          "Isha": "2027-02-18T19:25:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "19-02-2027"
+          },
+          "hijri": {
+            "date": "12-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "12"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-19T06:43:00+01:00",
+          "Sunrise": "2027-02-19T07:52:00+01:00",
+          "Dhuhr": "2027-02-19T13:04:00+01:00",
+          "Asr": "2027-02-19T15:46:00+01:00",
+          "Maghrib": "2027-02-19T18:17:00+01:00",
+          "Isha": "2027-02-19T19:26:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "20-02-2027"
+          },
+          "hijri": {
+            "date": "13-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "13"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-20T06:42:00+01:00",
+          "Sunrise": "2027-02-20T07:50:00+01:00",
+          "Dhuhr": "2027-02-20T13:04:00+01:00",
+          "Asr": "2027-02-20T15:47:00+01:00",
+          "Maghrib": "2027-02-20T18:19:00+01:00",
+          "Isha": "2027-02-20T19:28:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "21-02-2027"
+          },
+          "hijri": {
+            "date": "14-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "14"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-21T06:40:00+01:00",
+          "Sunrise": "2027-02-21T07:49:00+01:00",
+          "Dhuhr": "2027-02-21T13:04:00+01:00",
+          "Asr": "2027-02-21T15:48:00+01:00",
+          "Maghrib": "2027-02-21T18:21:00+01:00",
+          "Isha": "2027-02-21T19:29:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "22-02-2027"
+          },
+          "hijri": {
+            "date": "15-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "15"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-22T06:38:00+01:00",
+          "Sunrise": "2027-02-22T07:47:00+01:00",
+          "Dhuhr": "2027-02-22T13:04:00+01:00",
+          "Asr": "2027-02-22T15:49:00+01:00",
+          "Maghrib": "2027-02-22T18:22:00+01:00",
+          "Isha": "2027-02-22T19:31:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "23-02-2027"
+          },
+          "hijri": {
+            "date": "16-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "16"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-23T06:36:00+01:00",
+          "Sunrise": "2027-02-23T07:45:00+01:00",
+          "Dhuhr": "2027-02-23T13:04:00+01:00",
+          "Asr": "2027-02-23T15:50:00+01:00",
+          "Maghrib": "2027-02-23T18:24:00+01:00",
+          "Isha": "2027-02-23T19:33:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "24-02-2027"
+          },
+          "hijri": {
+            "date": "17-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "17"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-24T06:34:00+01:00",
+          "Sunrise": "2027-02-24T07:43:00+01:00",
+          "Dhuhr": "2027-02-24T13:04:00+01:00",
+          "Asr": "2027-02-24T15:52:00+01:00",
+          "Maghrib": "2027-02-24T18:26:00+01:00",
+          "Isha": "2027-02-24T19:34:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "25-02-2027"
+          },
+          "hijri": {
+            "date": "18-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "18"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-25T06:33:00+01:00",
+          "Sunrise": "2027-02-25T07:41:00+01:00",
+          "Dhuhr": "2027-02-25T13:04:00+01:00",
+          "Asr": "2027-02-25T15:53:00+01:00",
+          "Maghrib": "2027-02-25T18:27:00+01:00",
+          "Isha": "2027-02-25T19:36:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "26-02-2027"
+          },
+          "hijri": {
+            "date": "19-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "19"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-26T06:31:00+01:00",
+          "Sunrise": "2027-02-26T07:39:00+01:00",
+          "Dhuhr": "2027-02-26T13:03:00+01:00",
+          "Asr": "2027-02-26T15:54:00+01:00",
+          "Maghrib": "2027-02-26T18:29:00+01:00",
+          "Isha": "2027-02-26T19:37:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "27-02-2027"
+          },
+          "hijri": {
+            "date": "20-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "20"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-27T06:29:00+01:00",
+          "Sunrise": "2027-02-27T07:37:00+01:00",
+          "Dhuhr": "2027-02-27T13:03:00+01:00",
+          "Asr": "2027-02-27T15:55:00+01:00",
+          "Maghrib": "2027-02-27T18:30:00+01:00",
+          "Isha": "2027-02-27T19:39:00+01:00"
+        }
+      },
+      {
+        "date": {
+          "gregorian": {
+            "date": "28-02-2027"
+          },
+          "hijri": {
+            "date": "21-09-1448",
+            "method": "UAQ",
+            "month": {
+              "number": 9
+            },
+            "year": "1448",
+            "day": "21"
+          }
+        },
+        "meta": {
+          "latitude": 48.8566,
+          "longitude": 2.3522,
+          "timezone": "Europe/Paris",
+          "method": {
+            "id": 12,
+            "params": {
+              "Fajr": 12,
+              "Isha": 12
+            }
+          },
+          "latitudeAdjustmentMethod": "ANGLE_BASED",
+          "school": "STANDARD",
+          "offset": {
+            "Imsak": 0,
+            "Fajr": 0,
+            "Sunrise": 0,
+            "Dhuhr": 0,
+            "Asr": 0,
+            "Maghrib": 0,
+            "Sunset": 0,
+            "Isha": 0,
+            "Midnight": 0
+          }
+        },
+        "timings": {
+          "Fajr": "2027-02-28T06:27:00+01:00",
+          "Sunrise": "2027-02-28T07:35:00+01:00",
+          "Dhuhr": "2027-02-28T13:03:00+01:00",
+          "Asr": "2027-02-28T15:56:00+01:00",
+          "Maghrib": "2027-02-28T18:32:00+01:00",
+          "Isha": "2027-02-28T19:40:00+01:00"
+        }
+      }
+    ],
+    "observedDate": "2026-12-24"
+  }
+]
