@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useDemoCatalog } from './InstituteSettings';
 
 export type SeatStatus = 'pending' | 'confirmed' | 'cancelled';
@@ -94,6 +95,7 @@ export default function InstituteSeatQuotas() {
   `}</style>
   <h2 id="aw-quota-title">Places réservées à Al-Wasil</h2>
   <p>Définissez le nombre maximal de places que l’institut accepte d’attribuer à Al-Wasil pour chaque offre de cours et promotion. Les inscriptions directes de l’institut ne sont pas comptées ici.</p>
+  <p><Link href="/pro/apercu/fiche-demo" style={{color:"#503184",fontWeight:700,textDecoration:"underline"}}>Ouvrir la fiche de réservation fictive ↗</Link></p>
   <p className="aw-quota-muted">Démonstration : les nombres sont fictifs, conservés dans cet onglet uniquement. Stripe et les inscriptions réelles ne sont pas connectés à ce registre. Une réservation de paiement bloque une place pendant 15 minutes, indépendamment des inscriptions confirmées.</p>
   <div className="aw-quota-grid">{catalog.courses.map(course=>{
    const counts=seatCounts(state,course.id,now), holds=state.bookings.filter(b=>b.courseId===course.id&&b.channel==='al-wasil'&&b.status==='pending'&&b.expiresAt!>now);
@@ -120,4 +122,65 @@ export default function InstituteSeatQuotas() {
   {!catalog.courses.length&&<p>Aucune offre de cours. Ajoutez d’abord une matière avec une promotion dans Configuration pédagogique.</p>}
   <p role="status" aria-live="polite" className="aw-quota-muted">{message}</p>
  </section>;
+}
+
+const audiences = ['Homme','Femme','Enfants'] as const;
+type Audience=typeof audiences[number];
+const offers: Record<string,{audiences:readonly Audience[];description:string;price:number}> = {
+ arabe:{audiences:['Homme','Femme'],description:'Quatre séances fictives d’arabe débutant, en ligne. Niveau initiation.',price:100},
+ coran:{audiences:['Femme','Enfants'],description:'Quatre séances fictives de lecture et tajwid avec un enseignant. Niveau initiation.',price:100},
+};
+const euro = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
+export function InstituteBookingDemo(){
+ const {catalog}=useDemoCatalog();
+ const [state,setState]=useState(initial);
+ const [ready,setReady]=useState(false);
+ const [now,setNow]=useState(0);
+ const [audience,setAudience]=useState<Audience>('Homme');
+ const [selected,setSelected]=useState('');
+ const [message,setMessage]=useState('');
+ const [reservation,setReservation]=useState('');
+ useEffect(()=>{setState(read());setNow(Date.now());setReady(true);const timer=window.setInterval(()=>{setNow(Date.now());setState(read());},15000);return ()=>window.clearInterval(timer);},[]);
+ const available = catalog.courses.filter(c=>offers[c.id]?.audiences.includes(audience));
+ const course=available.find(c=>c.id===selected);
+ function reserve(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();if(!course||!ready)return;
+  const form = new FormData(e.currentTarget);
+  // No identity fields are persisted or transmitted in this demonstration.
+  const first=String(form.get('first')??'').trim(), last=String(form.get('last')??'').trim();
+  if(!first||!last||first.length>80||last.length>80){setMessage('Renseignez un nom et un prénom fictifs.');return;}
+  try {
+   const timestamp=Date.now(),id=crypto.randomUUID(),next=holdSeat(read(),course.id,id,timestamp);
+   sessionStorage.setItem(KEY,JSON.stringify(next));setState(next);setNow(timestamp);setReservation(id);setMessage('Place fictive réservée en attente. Le paiement Stripe n’est pas connecté, aucune inscription confirmée.');
+   e.currentTarget.reset();
+  }catch(error){setMessage(error instanceof Error?error.message:'Réservation non enregistrée.');}
+ }
+ const active=state.bookings.find(b=>b.id===reservation);
+ return <div style={{maxWidth:'68rem',margin:'auto',padding:'24px 16px 48px',color:'#21172d'}}>
+  <header style={{background:'#251b35',color:'white',borderRadius:12,padding:'clamp(20px,5vw,46px)'}}><span style={{display:'inline-block',background:'#efff71',color:'#21172d',padding:'5px 10px',borderRadius:8,fontWeight:750,fontSize:'.8rem'}}>DÉMONSTRATION PRIVÉE</span><h1 style={{fontSize:'clamp(1.5rem,4vw,2.6rem)',margin:'14px 0 6px'}}>Institut Démo Al-Wasil</h1><p>Choisissez votre offre de cours fictive. Cet institut, son catalogue et ses tarifs sont inventés, ils ne représentent aucune école réelle.</p></header>
+  <p style={{margin:'1rem 0'}}><Link href="/pro/apercu?organisme=institut&rubrique=inscriptions" style={{fontWeight:750,color:'#503184',textDecoration:'underline'}}>Retour aux inscriptions et quotas ↗</Link></p>
+  <section style={{background:'#fff',border:'1px solid #dedbe4',borderRadius:12,padding:'1rem'}}>
+   <h2>1. Pour qui sont les cours ?</h2>
+   <div style={{display:'flex',gap:8,flexWrap:'wrap',margin:'10px 0 18px'}}>{audiences.map(value=><button key={value} type="button" aria-pressed={audience===value} style={{...moneyControl,fontWeight:750,cursor:'pointer',background:audience===value?'#efff71':'white'}} onClick={()=>{setAudience(value);setSelected('');setMessage('');}}>{value}</button>)}</div>
+   <h2>2. Choisir une formule</h2>
+   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:12,margin:'10px 0 18px'}}>
+    {available.map(item=>{const count=seatCounts(state,item.id,now);return <article key={item.id} style={{border:'1px solid #dedbe4',borderRadius:12,padding:'1rem',background:selected===item.id?'#f0ebfa':'white'}}>
+     <h3>{item.name}</h3><p>{offers[item.id].description}</p><p>Promotion {item.promo}</p><p style={{fontWeight:750}}>{euro.format(offers[item.id].price)} · {count.remaining} place(s) fictive(s) disponible(s)</p>
+     <button type="button" aria-pressed={selected===item.id} disabled={!ready||count.remaining===0} style={{...moneyControl,background:count.remaining?'#6543a1':'#e9e3ed',color:count.remaining?'white':'#61586b',fontWeight:750,marginTop:8,cursor:count.remaining?'pointer':'not-allowed'}} onClick={()=>{setSelected(item.id);setMessage('');}}>Choisir cette formule</button>
+    </article>;})}
+    {!available.length&&<p>Aucune offre fictive n’est proposée pour ce public.</p>}
+   </div>
+   {course&&<form onSubmit={reserve} style={{borderTop:'1px solid #dedbe4',paddingTop:14,display:'grid',gap:12,maxWidth:520}}>
+    <h2>3. Réserver ma place</h2>
+    <p>Utilisez uniquement des identités fictives. {audience==='Enfants'?'Renseignez le parent ou le responsable légal, aucune identité d’enfant.':'Aucune information saisie ne sera sauvegardée.'}</p>
+    <label style={{display:'grid',gap:4}}>Prénom {audience==='Enfants'?'du parent ou tuteur':''}<input style={moneyControl} required name="first" maxLength={80} autoComplete="off"/></label>
+    <label style={{display:'grid',gap:4}}>Nom {audience==='Enfants'?'du parent ou tuteur':''}<input style={moneyControl} required name="last" maxLength={80} autoComplete="off"/></label>
+    <p><strong>{course.name} · {euro.format(offers[course.id].price)}</strong><br/>Commission théorique de 5 % seulement si un futur paiement est confirmé. Aucun paiement réel ou compte n’est créé ici.</p>
+    <button type="submit" style={{...moneyControl,background:'#6543a1',color:'white',fontWeight:750}} disabled={!ready||seatCounts(state,course.id,now).remaining===0||state.bookings.length>=2000}>Réserver ma place (démo)</button>
+   </form>}
+   <p role="status" aria-live="polite" style={{marginTop:12}}>{message}</p>
+   {active?.status==='pending'&&active.expiresAt!>now&&<p>État : paiement en attente fictif. La place est temporairement bloquée, puis libérée à l’expiration. Consultez les quotas dans le même onglet.</p>}
+   {active?.status==='confirmed'&&<p>État : confirmation fictive effectuée dans la démonstration, sans aucun encaissement Stripe.</p>}
+  </section>
+ </div>;
 }
