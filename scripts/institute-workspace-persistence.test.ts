@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { randomBytes, createHash } from 'node:crypto';
+import { PGlite } from '@electric-sql/pglite';
+import { InstituteWorkspaceLab, publicFields, type TxPort, type VerifiedServerSession } from '../src/lib/institute-workspace-lab';
+import {createInstituteWorkspaceHandlers} from '../src/lib/institute-workspace-handlers';
+import type {DraftFields} from '../src/app/pro/apercu/InstituteWorkspaceModel';
+
+const A='11111111-2222-4333-8444-555555555555', B='11111111-2222-4333-8444-666666666666',C='11111111-2222-4333-8444-777777777777';
+const draft=(name:string):DraftFields=>({name,country:'France',location:'Test en ligne',website:'https://example.test',contact:'',format:'En ligne',audience:'Adultes',subjects:'Cours fictif',teacher:'',trial:'',language:'',timings:'',promotions:'',price:'45 €',quota:'10',offerType:'subscription',frequency:'Mensuelle',terms:'Conditions fictives'});
+const user=(id:string,verified=true):VerifiedServerSession=>({subject:id,email:id+'@example.test',emailVerified:verified,role:'member'});
+const reviewer:VerifiedServerSession={...user('reviewer'),role:'reviewer'};
+const origin='https://preview.example.test';
+const req=(method:string,payload?:unknown,remote=origin)=>new Request(origin+'/workspace',{method,headers:{origin:remote,'content-type':'application/json'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});
+test('isolated PGlite: full tenant lifecycle, authorization and reviewed projection',async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec(readFileSync(new URL('./fixtures/institute-workspace-lab.sql',import.meta.url),'utf8'));
+  const lab=new InstituteWorkspaceLab(db as unknown as TxPort);
+  for(const [id,name] of [[A,'Institut A'],[B,'Institut B'],[C,'Institut C']]){
+   await db.query("INSERT INTO aw_pro_lab.catalog(listing_id,category,published) VALUES($1,'institute',$2::jsonb)",[id,JSON.stringify(publicFields(draft(name)))]);
+   const result=await lab.provision(id,draft(name));assert.equal(result.lifecycle,'unclaimed');assert.equal(result.id,id);
+   assert.deepEqual(await lab.provision(id,draft('Ignored')),result);
+  }
+  assert.equal((await db.query('SELECT * FROM aw_pro_lab.memberships')).rows.length,0);
+  await assert.rejects(lab.readDraft(user('alice'),A),/not_found/);
+  const tokenA=randomBytes(32).toString('base64url'),tokenB=randomBytes(32).toString('base64url'),expired=randomBytes(32).toString('base64url');
+  await assert.rejects(lab.prepareClaim(user('alice'),A,'alice@example.test',tokenA,new Date(Date.now()+3600000)),/not_found/);
+  await lab.prepareClaim(reviewer,A,'alice@example.test',tokenA,new Date(Date.now()+3600000));
+  await lab.prepareClaim(reviewer,B,'bob@example.test',tokenB,new Date(Date.now()+3600000));
+  await assert.rejects(lab.prepareClaim(reviewer,A,'alice@example.test',randomBytes(32).toString('base64url'),new Date(Date.now()+3600000)),/conflict/);
+  const hashed=(await db.query<{token_hash:string}>('SELECT token_hash FROM aw_pro_lab.claims WHERE listing_id=$1',[A])).rows[0].token_hash;
+  assert.equal(hashed,createHash('sha256').update(tokenA).digest('hex'));assert.notEqual(hashed,tokenA);
+  await db.query("INSERT INTO aw_pro_lab.claims(token_hash,listing_id,expected_email,role,expires_at) VALUES($1,$2,'carol@example.test','owner',now()-interval '1 second')",[createHash('sha256').update(expired).digest('hex'),C]);
+  await assert.rejects(lab.acceptClaim(user('carol'),expired),/not_found/);
+  await assert.rejects(lab.acceptClaim(user('alice',false),tokenA),/not_found/);
+  await assert.rejects(lab.acceptClaim(user('mallory'),tokenA),/not_found/);
+  assert.deepEqual(await lab.acceptClaim(user('alice'),tokenA),{listingId:A});
+  await assert.rejects(lab.acceptClaim(user('alice'),tokenA),/not_found/);
+  assert.deepEqual(await lab.acceptClaim(user('bob'),tokenB),{listingId:B});
+  assert.equal((await lab.readDraft(user('alice'),A)).draft.name,'Institut A');
+  assert.equal((await lab.readDraft(user('bob'),B)).draft.name,'Institut B');
+  await assert.rejects(lab.readDraft(user('alice'),B),/not_found/);
+  await assert.rejects(lab.editDraft(user('alice'),B,0,draft('intrusion')),/not_found/);
+  const edited=await lab.editDraft(user('alice'),A,0,draft('Institut A modifié'));
+  assert.equal(edited.version,1);
+  assert.equal((await lab.readPublished(A)).fields.name,'Institut A');
+  await assert.rejects(lab.editDraft(user('alice'),A,0,draft('obsolete')),/conflict/);
+  await assert.rejects(lab.editDraft(user('alice'),A,1,{...draft('oops'),unknown:'private'}),/invalid/);
+  await assert.rejects(lab.publishReviewed(user('alice'),A,1),/not_found/);
+  await assert.rejects(lab.publishReviewed(reviewer,A,2),/conflict/);
+  assert.deepEqual(await lab.publishReviewed(reviewer,A,1),{listingId:A,version:1});
+  const publicRow=await lab.readPublished(A);
+  assert.equal(publicRow.fields.name,'Institut A modifié');assert.equal(publicRow.fields.quota,undefined);assert.equal(publicRow.fields.members,undefined);
+  assert.equal((await lab.readPublished(B)).fields.name,'Institut B');
+  await assert.rejects(lab.publishReviewed(reviewer,A,1),/conflict/);
+  const off=createInstituteWorkspaceHandlers({origin,enabled:false});
+  assert.equal((await off.GET(req('GET'),A)).status,503);
+  const handlers=createInstituteWorkspaceHandlers({origin,enabled:true,repository:lab,resolveSession:async()=>user('alice')});
+  const own=await handlers.GET(req('GET'),A);assert.equal(own.status,200);assert.ok(own.headers.get('Cache-Control')?.includes('no-store'));
+  assert.equal((await handlers.GET(req('GET'),B)).status,404);
+  assert.equal((await handlers.PATCH(req('PATCH',{draft:draft('intrusion'),version:1},'https://evil.example.test'),A)).status,404);
+  assert.equal((await handlers.PATCH(req('PATCH',{draft:draft('x'),version:1,subject:'bob'}),A)).status,400);
+  assert.equal((await handlers.PATCH(req('PATCH',{draft:draft('Second edit'),version:1}),A)).status,200);
+  await lab.revoke(reviewer,A,'alice');
+  assert.equal((await handlers.GET(req('GET'),A)).status,404);
+  assert.equal((await handlers.PATCH(req('PATCH',{draft:draft('revoked'),version:2}),A)).status,404);
+  assert.equal((await lab.readPublished(A)).fields.name,'Institut A modifié');
+  assert.equal((await lab.readDraft(user('bob'),B)).draft.name,'Institut B');
+  const audit=(await db.query("SELECT action FROM aw_pro_lab.audit WHERE listing_id=$1 ORDER BY id",[A])).rows.map(x=>x.action);
+  assert.deepEqual(audit,['claim','edit','publish','edit','revoke']);
+ }finally{await db.close();}
+});

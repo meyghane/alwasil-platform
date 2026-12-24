@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-no-emdash.mjs && next build",
+    "build": "node scripts/check-no-emdash.mjs && node --import tsx --test scripts/institute-workspace-persistence.test.ts && next build",
     "start": "next start",
     "lint": "next lint",
     "import": "npx tsx scripts/import.ts",
