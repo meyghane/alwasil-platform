@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createPrayerClient,prayerUrl,parisPlace,franceConfig,civilDay,dayAfter,nextPrayer,reviewedMosqueDraft,localTime} from '../src/lib/aladhan-client';
 const keys=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'];
 function raw(day:string,hijri='01-09-1448',timezone='Europe/Paris',lat=48.8566,lon=2.3522){
- return {date:{gregorian:{date:day.split('-').reverse().join('-')},hijri:{date:hijri,method:'UAQ'}},meta:{timezone,latitude:lat,longitude:lon,method:{id:12,params:{Fajr:12,Isha:12}}},timings:Object.fromEntries(keys.map((k,i)=>[k,day+'T'+String(6+i*2).padStart(2,'0')+':00:00+01:00']))};
+ return {date:{gregorian:{date:day.split('-').reverse().join('-')},hijri:{date:hijri,method:'UAQ'}},meta:{timezone,latitude:lat,longitude:lon,school:'STANDARD',latitudeAdjustmentMethod:'ANGLE_BASED',method:{id:12,params:{Fajr:12,Isha:12}}},timings:Object.fromEntries(keys.map((k,i)=>[k,day+'T'+String(6+i*2).padStart(2,'0')+':00:00+01:00']))};
 }
 const json=(data:unknown)=>Response.json({code:200,data});
 test('explicit method, timezone, school, angles, calendar and tuning, no user location',()=>{
@@ -20,7 +21,7 @@ test('cache coalesces identical day requests; change day or settings changes key
  const client=createPrayerClient(async url=>{calls++;return json(raw(url.pathname.split('/').at(-1)!.split('-').reverse().join('-')))});
  await Promise.all([client.daily(parisPlace,franceConfig,'2027-01-15'),client.daily(parisPlace,franceConfig,'2027-01-15')]);assert.equal(calls,1);
  await client.daily(parisPlace,franceConfig,'2027-01-16');assert.equal(calls,2);
- await client.daily(parisPlace,{...franceConfig,school:1},'2027-01-16');assert.equal(calls,3);
+ await client.daily(parisPlace,{...franceConfig,tune:[1,0,0,0,0,0,0,0,0]},'2027-01-16');assert.equal(calls,3);
 });
 test('mismatched date/timezone/calendar rejected, retry after outage, unavailable not a fabrication',async()=>{
  let calls=0;
@@ -52,4 +53,17 @@ test('Paris date midnight, summer time, true next Fajr after Isha, source and mo
  const existing=[{name:'Fajr',adhan:'05:59',iqama:'06:15'},{name:'Jumua',adhan:'13:00',iqama:'13:30'}];
  const updated=reviewedMosqueDraft(mosque,today,existing);assert.equal(updated[0].adhan,'06:00');assert.equal(updated[0].iqama,'06:15');assert.deepEqual(updated[1],existing[1]);
  assert.throws(()=>reviewedMosqueDraft({...mosque,latitude:47},today,existing));
+});
+
+test('observed official AlAdhan responses validate Paris and calendars, Oslo timestamp anomaly fails closed',async()=>{
+ const fixtures=JSON.parse(readFileSync(new URL('./fixtures/aladhan-observed-2026-12-24.json',import.meta.url),'utf8'));
+ const lookup=(name:string)=>createPrayerClient(async()=>json(fixtures.find((f:{name:string})=>f.name===name).data));
+ const winter=await lookup('paris-winter').daily(parisPlace,franceConfig,'2027-01-15');
+ assert.equal(localTime(winter.times.Fajr,winter.timezone),'07:24');assert.equal(localTime(winter.times.Maghrib,winter.timezone),'17:21');
+ const summer=await lookup('paris-summer').daily(parisPlace,franceConfig,'2027-07-15');
+ assert.equal(localTime(summer.times.Isha,summer.timezone),'23:25');
+ assert.equal((await lookup('february').monthly(parisPlace,franceConfig,2027,2)).length,28);
+ const ramadan=await lookup('ramadan').ramadan(parisPlace,franceConfig,1448);
+ assert.equal(ramadan.length,29);assert.equal(ramadan[0].date,'2027-02-08');assert.equal(ramadan.at(-1)?.date,'2027-03-08');
+ await assert.rejects(lookup('oslo-summer').daily({latitude:59.9139,longitude:10.7522,timezone:'Europe/Oslo',label:'Oslo fixture',kind:'public-city'},{...franceConfig,method:3},'2027-07-15'),/invalid prayer ordering/);
 });

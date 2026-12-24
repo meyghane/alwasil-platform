@@ -30,7 +30,7 @@ type ApiRow={date?:{gregorian?:{date?:string};hijri?:{date?:string;method?:strin
 function normalize(row:ApiRow,place:PublicPlace,config:PrayerConfig):PrayerDay{
  const date=row.date?.gregorian?.date?.split('-').reverse().join('-')??'';
  const hijri=row.date?.hijri?.date??'',meta=row.meta;
- if(!validDate(date)||!/^\d{2}-\d{2}-\d{4}$/.test(hijri)||meta?.timezone!==place.timezone||meta?.method?.id!==config.method||
+ if(!validDate(date)||!/^\d{2}-\d{2}-\d{4}$/.test(hijri)||meta?.timezone!==place.timezone||meta?.method?.id!==config.method||meta.school!==(config.school===0?'STANDARD':'HANAFI')||meta.latitudeAdjustmentMethod!==({1:'MIDDLE_OF_THE_NIGHT',2:'ONE_SEVENTH',3:'ANGLE_BASED'} as const)[config.highLatitude]||
     typeof meta.latitude!=='number'||Math.abs(meta.latitude-place.latitude)>0.001||typeof meta.longitude!=='number'||Math.abs(meta.longitude-place.longitude)>0.001)throw Error('unexpected timing metadata');
  // Calendar methods are separate; an API reporting a different method must not
  // label a prediction as the requested calendar.
