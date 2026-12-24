@@ -84,10 +84,11 @@ export class InstituteWorkspaceLab {
    return {listingId:entry.listing_id};
   });
  }
- private async authorize(tx:QueryPort,id:string,subject:string,lock=false){
+ private async authorize(tx:QueryPort,id:string,subject:string,lock=false,ownerOnly=false){
   const ws=(await tx.query<Row>(`SELECT w.* FROM aw_pro_lab.workspaces w
     JOIN aw_pro_lab.memberships m ON w.listing_id=m.listing_id
     WHERE w.listing_id=$1 AND w.lifecycle='active' AND m.subject=$2 AND m.role IN ('owner','editor') AND m.verified_at IS NOT NULL AND m.revoked_at IS NULL
+    ${ownerOnly?"AND m.role='owner'":""}
     ${lock?'FOR UPDATE OF w,m':''}`,[id,subject])).rows[0];
   if(!ws)throw new WorkspaceAccessError('not_found');return ws;
  }
@@ -120,6 +121,65 @@ export class InstituteWorkspaceLab {
    await tx.query("INSERT INTO aw_pro_lab.audit(listing_id,subject,action,draft_version) VALUES($1,$2,'publish',$3)",[id,actor.subject,expectedDraftVersion]);
    return {listingId:id,version:expectedDraftVersion};
   });
+ }
+ async readQuota(session:VerifiedServerSession|null,listingId:string,offerId:string){
+  const actor=sessionOnly(session),id=safeId(listingId);
+  if(!/^[a-zA-Z0-9_-]{1,80}$/.test(offerId))throw new WorkspaceAccessError('not_found');
+  return this.db.transaction(async tx=>{
+   await this.authorize(tx,id,actor.subject,true);
+   const row=(await tx.query<{quota:number;revision:number}>('SELECT quota,revision FROM aw_pro_lab.offers WHERE listing_id=$1 AND offer_id=$2 FOR UPDATE',[id,offerId])).rows[0];
+   if(!row)throw new WorkspaceAccessError('not_found');
+   const allocated=await this.allocated(tx,id,offerId);
+   return {listingId:id,offerId,quota:row.quota,revision:row.revision,allocated,available:Math.max(0,row.quota-allocated)};
+  });
+ }
+ private async allocated(tx:QueryPort,id:string,offerId:string){
+  const row=(await tx.query<{total:number}>(`SELECT count(*)::integer AS total FROM aw_pro_lab.seat_holds
+    WHERE listing_id=$1 AND offer_id=$2 AND (status='confirmed' OR (status='pending' AND (expires_at IS NULL OR expires_at>now())))`,[id,offerId])).rows[0];
+  return row.total;
+ }
+ async setQuota(session:VerifiedServerSession|null,listingId:string,offerId:string,expectedRevision:number,quota:number){
+  const actor=sessionOnly(session),id=safeId(listingId);
+  if(!/^[a-zA-Z0-9_-]{1,80}$/.test(offerId))throw new WorkspaceAccessError('not_found');
+  if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0||!Number.isSafeInteger(quota)||quota<0||quota>1000)throw new WorkspaceAccessError('invalid');
+  return this.db.transaction(async tx=>{
+   await this.authorize(tx,id,actor.subject,true,true);
+   const row=(await tx.query<{quota:number;revision:number}>('SELECT quota,revision FROM aw_pro_lab.offers WHERE listing_id=$1 AND offer_id=$2 FOR UPDATE',[id,offerId])).rows[0];
+   if(!row)throw new WorkspaceAccessError('not_found');
+   if(row.revision!==expectedRevision)throw new WorkspaceAccessError('conflict');
+   const allocated=await this.allocated(tx,id,offerId);
+   if(quota<allocated)throw new WorkspaceAccessError('conflict');
+   const changed=(await tx.query<{quota:number;revision:number}>('UPDATE aw_pro_lab.offers SET quota=$3,revision=revision+1 WHERE listing_id=$1 AND offer_id=$2 AND revision=$4 RETURNING quota,revision',[id,offerId,quota,expectedRevision])).rows[0];
+   if(!changed)throw new WorkspaceAccessError('conflict');
+   await tx.query(`INSERT INTO aw_pro_lab.quota_audit(listing_id,offer_id,subject,previous_quota,new_quota,revision) VALUES($1,$2,$3,$4,$5,$6)`,[id,offerId,actor.subject,row.quota,quota,changed.revision]);
+   return {listingId:id,offerId,quota:changed.quota,revision:changed.revision,allocated,available:changed.quota-allocated};
+  });
+ }
+ // Public capability is based on reviewed active offer, not a private draft.
+ // No real Stripe account is connected here; the isolated fixture represents
+ // a server-verified state and cannot be changed through any client route.
+ async publicOfferCapability(listingId:string,offerId:string){
+  const id=safeId(listingId);
+  if(!/^[a-zA-Z0-9_-]{1,80}$/.test(offerId))throw new WorkspaceAccessError('not_found');
+  return this.db.transaction(async tx=>{
+   const row=(await tx.query<{payment_kind:string;contact_allowed:boolean;quota:number;connected:boolean|null;details_submitted:boolean|null;charges_enabled:boolean|null;payouts_enabled:boolean|null;verified_at:Date|null;contact:string|null}>(`SELECT p.payment_kind,p.contact_allowed,o.quota,s.connected,s.details_submitted,s.charges_enabled,s.payouts_enabled,s.verified_at,c.published->>'contact' AS contact
+     FROM aw_pro_lab.public_offer_settings p JOIN aw_pro_lab.offers o USING(listing_id,offer_id)
+     JOIN aw_pro_lab.workspaces w USING(listing_id) JOIN aw_pro_lab.catalog c USING(listing_id)
+     LEFT JOIN aw_pro_lab.stripe_capability s USING(listing_id)
+     WHERE p.listing_id=$1 AND p.offer_id=$2 AND p.active AND w.lifecycle='active' FOR UPDATE OF o`,[id,offerId])).rows[0];
+   if(!row)return {paid:false,freeTrial:false,contact:false};
+   const available=row.quota>await this.allocated(tx,id,offerId);
+   const verified=row.verified_at!=null&&Number.isFinite(new Date(row.verified_at).getTime());
+   return {paid:available&&row.payment_kind==='paid'&&verified&&row.connected===true&&row.details_submitted===true&&row.charges_enabled===true&&row.payouts_enabled===true,
+    freeTrial:available&&row.payment_kind==='free-trial',
+    contact:row.contact_allowed&&Boolean(row.contact?.trim())};
+  });
+ }
+ // Checkout callers must call this server-side; when booking is implemented
+ // they must recheck inside the same offer-lock transaction as seat allocation.
+ async assertPaidOfferAvailable(listingId:string,offerId:string){
+  const capability=await this.publicOfferCapability(listingId,offerId);
+  if(!capability.paid)throw new WorkspaceAccessError('unavailable');
  }
  async readPublished(listingId:string){
   const id=safeId(listingId);
