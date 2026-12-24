@@ -1,5 +1,8 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { requestCalendarDownload } from './calendarDownload';
+import { eventCalendar } from './calendarExport';
+import { upcomingDates, fixtures, registrations, DEMO_REFERENCE, dateStatusLabels, formatDemoDate } from './nextDates';
 import styles from './space.module.css';
 import EventCard from '@/components/home/EventCard';
 import HomeNearbyMap, { type MapPin } from './HomeNearbyMap';
@@ -8,9 +11,9 @@ type Item = { id: string; type: string; group: string; title: string; place: str
 const sample: Item[] = [
   { id: 'course-a', type: 'instituts', group: 'Instituts', title: 'Initiation au tajwid', place: 'En ligne', detail: 'Cours individuel · exemple' },
   { id: 'course-b', type: 'instituts', group: 'Instituts', title: 'Arabe pour débutants', place: 'En ligne', detail: 'Cours collectif · exemple' },
-  { id: 'event-a', type: 'events', group: 'Événements', title: 'Atelier de calligraphie', place: 'Paris', detail: 'Samedi · 14 h · exemple' },
-  { id: 'event-b', type: 'events', group: 'Événements', title: 'Rencontre et découverte', place: 'Orly', detail: 'Dimanche · 15 h · exemple' },
-  { id: 'event-c', type: 'events', group: 'Événements', title: 'Cercle de lecture', place: 'Paris', detail: 'Dimanche · 11 h · exemple' },
+  { id: 'event-a', type: 'events', group: 'Événements', title: 'Atelier de calligraphie', place: 'Paris', detail: 'Samedi 26 décembre · 14 h · exemple' },
+  { id: 'event-b', type: 'events', group: 'Événements', title: 'Rencontre et découverte', place: 'Orly', detail: 'Dimanche 27 décembre · 15 h · exemple' },
+  { id: 'event-c', type: 'events', group: 'Événements', title: 'Cercle de lecture', place: 'Paris', detail: 'Dimanche 27 décembre · 11 h · exemple' },
   { id: 'fund-a', type: 'funds', group: 'Cagnottes', title: 'Kits solidaires', place: 'En ligne', detail: 'Collecte fictive · aucun paiement' },
   { id: 'aid-a', type: 'aid', group: 'Maraudes', title: 'Distribution de repas', place: 'Paris', detail: 'Samedi · exemple' },
   { id: 'local-a', type: 'local', group: 'Activités et piscines', title: 'Séance de natation', place: 'Orly', detail: 'Créneau fictif' },
@@ -18,8 +21,8 @@ const sample: Item[] = [
   { id: 'pilgrimage-a', type: 'pilgrimage', group: 'Hajj et Omra', title: 'Séjour Omra', place: 'À confirmer', detail: 'Fiche fictive' },
 ];
 const upcomingDays = [
-  { title: 'Samedi 19 décembre', ids: ['event-a'] },
-  { title: 'Dimanche 20 décembre', ids: ['event-c','event-b'] },
+  { title: 'Samedi 26 décembre', ids: ['event-a'] },
+  { title: 'Dimanche 27 décembre', ids: ['event-c','event-b'] },
 ];
 const eventPoints: Record<string,{lat:number;lng:number}> = {
   'event-a': {lat:48.864,lng:2.370},
@@ -45,6 +48,11 @@ const groupsOrder=['Instituts','Événements','Cagnottes','Maraudes','Activités
 
 export default function SpacePreview() {
   const [view,setView]=useState('home');
+  const [selectedDate,setSelectedDate]=useState<string|null>(null);
+  const [calendarMessage,setCalendarMessage]=useState('');
+  const detailHeading=useRef<HTMLHeadingElement>(null);
+  const detailTrigger=useRef<HTMLButtonElement|null>(null);
+  useEffect(()=>{ if(selectedDate) detailHeading.current?.focus(); },[selectedDate]);
   const [menu,setMenu]=useState(false);
   const [favs,setFavs]=useState(['course-a','event-a','event-b','event-c','fund-a','aid-a','pilgrimage-a']);
   const [city,setCity]=useState('Toutes les villes');
@@ -52,7 +60,7 @@ export default function SpacePreview() {
   const [note,setNote]=useState('');
   const [date,setDate]=useState('');
   const [done,setDone]=useState(false);
-  function open(next: string) { setView(next); setMenu(false); }
+  function open(next: string) { setView(next); setMenu(false); setSelectedDate(null); setCalendarMessage(''); }
   function toggle(id: string) { setFavs(previous=>previous.includes(id)?previous.filter(item=>item!==id):[...previous,id]); }
   function card(item: Item) { const saved=favs.includes(item.id); return <article className={styles.card} key={item.id}>
     <p className={styles.tag}>{item.group}</p><h3>{item.title}</h3><p>{item.place}</p><p>{item.detail}</p>
@@ -82,6 +90,23 @@ export default function SpacePreview() {
       <div className={styles.mediaBody}><h3>{item.title}</h3><p>{item.detail}</p></div>
     </article>;
   }
+  const nextDates=upcomingDates(fixtures,favs,registrations,DEMO_REFERENCE);
+  const dateDetail=nextDates.find(item=>item.id===selectedDate);
+  function downloadCalendar() {
+    if (!dateDetail) return;
+    const requested=requestCalendarDownload(dateDetail,new Date().toISOString().replace(/\.\d{3}Z$/,'Z'),{
+      createUrl: blob=>URL.createObjectURL(blob),
+      revokeUrl: url=>URL.revokeObjectURL(url),
+      request: (url,filename)=>{
+        const link=document.createElement('a');
+        link.href=url; link.download=filename;
+        document.body.appendChild(link);
+        try { link.click(); } finally { link.remove(); }
+      },
+      later: callback=>{window.setTimeout(callback,1000);},
+    });
+    setCalendarMessage(requested?'Téléchargement du fichier de démonstration demandé. Ouvre-le dans ton calendrier si tu le souhaites.':'Le fichier agenda n’a pas pu être préparé. Réessaie.');
+  }
   const favoriteView=view==='all'||Boolean(allowed[view]);
   const saved=sample.filter(item=>favs.includes(item.id)&&(view==='all'||allowed[view]?.includes(item.type)));
   const catalog=sample.filter(item=>item.type===view&&(view!=='events'||city==='Toutes les villes'||item.place===city));
@@ -107,6 +132,25 @@ export default function SpacePreview() {
       <p className={styles.notice}>Aperçu avec des exemples fictifs. Aucun compte, paiement ou sauvegarde.</p>
       <section className={styles.content} aria-label={name[view]}>
         {view==='home'&&<div className={styles.overview}>
+          <section aria-labelledby="next-dates-heading">
+            <h2 id="next-dates-heading"><mark>Mes prochaines dates</mark></h2>
+            <p>Exemples fictifs au 22 décembre 2026. Aucune réservation réelle.</p>
+            {nextDates.length===0?<p>Tu n’as aucune date à venir.</p>:<div style={{display:'grid',gap:'.6rem'}}>
+              {nextDates.map(item=><article key={item.id} className={styles.card}>
+                <p className={styles.tag}>{dateStatusLabels[item.state]}</p>
+                <h3>{item.title}</h3>
+                <p><time dateTime={item.startsAt}>{formatDemoDate(item.startsAt)}</time> · {item.place}</p>
+                <button type="button" aria-expanded={selectedDate===item.id} aria-controls={selectedDate===item.id?'next-date-detail':undefined} onClick={event=>{detailTrigger.current=event.currentTarget;setCalendarMessage('');setSelectedDate(prev=>prev===item.id?null:item.id);}}>Voir les détails de {item.title}</button>
+              </article>)}
+            </div>}
+            {dateDetail&&<article id="next-date-detail" className={styles.card} aria-labelledby="next-date-title">
+              <h3 id="next-date-title" ref={detailHeading} tabIndex={-1}>{dateDetail.title}</h3><p>{dateStatusLabels[dateDetail.state]}</p>
+              <p>{formatDemoDate(dateDetail.startsAt)} à {formatDemoDate(dateDetail.endsAt)} · {dateDetail.place}</p>
+              {eventCalendar(dateDetail,DEMO_REFERENCE)&&<button type="button" onClick={downloadCalendar}>Télécharger dans mon agenda (.ics, démo)</button>}
+              {calendarMessage&&<p role="status">{calendarMessage}</p>}
+              <button type="button" onClick={()=>{setSelectedDate(null);setCalendarMessage('');detailTrigger.current?.focus();}}>Fermer le détail</button>
+            </article>}
+          </section>
           {[
             { id:'events', title:'Agenda des événements musulmans', kicker:'NOTRE AGENDA', lead:'Les événements à venir.', description:'Retrouve les rencontres et ateliers que tu as enregistrés.', types:['events'], label:'Voir tous mes événements favoris', target:'fav-events' },
             { id:'solidarity', title:'Solidarité', kicker:'MES FAVORIS SOLIDAIRES', lead:'Agir et s’entraider.', description:'Retrouve les maraudes et cagnottes que tu as mises de côté.', types:['aid','funds'], label:'Voir tous mes favoris solidaires', target:'fav-solidarity' },
@@ -161,3 +205,4 @@ export default function SpacePreview() {
     </div>
   </main>;
 }
+
