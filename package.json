@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/stripe-sandbox-one-shot.mjs && node scripts/check-no-emdash.mjs && npm run test:events-schema && next build",
+    "build": "node scripts/check-no-emdash.mjs && npm run test:events-schema && next build",
     "test:events-schema": "node --import tsx --test scripts/test-public-event-schema.mjs",
     "start": "next start",
     "lint": "next lint",
