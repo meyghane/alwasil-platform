@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import NewsletterPreview from '@/components/NewsletterPreview';
 import InstitutePlanner from './InstitutePlanner';
 import InstituteGrades from './InstituteGrades';
 import InstituteAttendance from './InstituteAttendance';
@@ -19,7 +20,7 @@ const groups = [
     { title:'Pédagogie', links:[['configuration','Configuration pédagogique']] },
     { title:'Dossiers élèves', links:[['eleves','Élèves et paiements'],['suivi','Suivi individuel'],['presences','Feuille de présence'],['inscriptions','Inscriptions']] },
     { title:'Vie de l’institut', links:[['evenements','Événements']] },
-    { title:'Administration', links:[['tresorerie','Trésorerie'],['parametres','Paramètres'],['equipe','Équipe']] },
+    { title:'Administration', links:[['tresorerie','Trésorerie'],['parametres','Paramètres'],['newsletter','Newsletter'],['equipe','Équipe']] },
 ] as const;
 type Params=Promise<{rubrique?:string|string[];cours?:string|string[]}>;
 function path(tab?:string){return '/al-wasil-pro-institut'+(tab?'?rubrique='+tab:'');}
@@ -66,6 +67,7 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
         </>}
         {tab==='evenements'&&<InstituteEvents/>}
         {tab==='parametres'&&<InstituteStripeSettings/>}
+        {tab==='newsletter'&&<NewsletterPreview audience="pro" organizationLabel="institut" />}
         {tab==='planning'&&<InstitutePlanner initialCourse={typeof params.cours==='string'?params.cours:undefined}/>}
         {tab==='eleves'&&<InstituteStudents/>}
         {tab==='suivi'&&<InstituteGrades/>}

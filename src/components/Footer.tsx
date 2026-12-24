@@ -1,5 +1,6 @@
 import { ADVERTISER_PAGE_PUBLIC } from '@/lib/public-features';
 import Link from 'next/link';
+import NewsletterPreview from './NewsletterPreview';
 import { CookiePreferencesButton } from './CookieConsent';
 import { ArrowUpRight, BookOpen, CalendarDays, HeartHandshake, Users } from 'lucide-react';
 
@@ -54,6 +55,7 @@ export default function Footer() {
             </nav>
           ))}
         </div>
+        <NewsletterPreview />
         <div style={{ borderTop: '1px solid #deded9', paddingTop: 20, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px 28px', fontSize: 11, color: '#505050' }}>
           <p>© {new Date().getFullYear()} Al-Wasil. Tous droits réservés.</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px' }}>
