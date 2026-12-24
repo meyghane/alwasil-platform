@@ -8,6 +8,8 @@ export default function LiveReadingDemo(){
  const [mode,setMode]=useState<'quran'|'khutba'>('quran');
  const [view,setView]=useState<'tv'|'mobile'>('tv');
  const [tracker,setTracker]=useState(initialTracker);
+ const [localTest,setLocalTest]=useState('Non exécuté');
+ async function testLocal(){setLocalTest('Test de logique en cours…');try{const adapter=await import('./TilawaAdapter');const result=adapter.simulateTilawaGate();setLocalTest(result.locked&&result.silenceCleared?'Test fictif réussi : position contrôlée puis retirée au silence. Aucun modèle réel chargé.':'Test fictif non réussi.');}catch{setLocalTest('Adaptateur indisponible.');}}
  const [manual,setManual]=useState(demoOrder[0]);
  const verifiedVerse:VerifiedVerse|null=null; // Provider deliberately not mounted in the preview.
  const display=resolveDisplay(tracker,verifiedVerse,Date.now());
@@ -30,7 +32,7 @@ export default function LiveReadingDemo(){
   <p className="translation-space">{display?display.translation:"Traduction identifiée non disponible · Quran Foundation, accès et droits à vérifier"}</p>{display&&<p>Référence {display.key} · {display.translationName} · {display.provider}</p>}
   <p>Silence ou incertitude : affichage suspendu. Aucun verset prédit.</p>
  </section>
- <section className="controls-group"><h2>Démonstration de suivi, sans verset</h2><p>Les phrases ci-dessous sont des exemples ordinaires, pas du Coran. Deux observations concordantes sont nécessaires. Les exemples ambigus ne s’affichent pas.</p>
+ <section className="controls-group"><h2>Reconnaissance locale expérimentale (Tilawa)</h2><p>Le moteur est à vérifier et ses fichiers à héberger localement. Pas de SDK réel chargé, de télémétrie ni de micro. Le contrôle ci-dessous utilise des événements fictifs, sans son.</p><div className="live-controls"><button type="button" onClick={()=>void testLocal()}>Tester le suivi Tilawa (sans micro)</button><button type="button" disabled>Activer le micro (indisponible)</button></div><p role="status">{localTest}</p></section><section className="controls-group"><h2>Démonstration de suivi, sans verset</h2><p>Les phrases ci-dessous sont des exemples ordinaires, pas du Coran. Deux observations concordantes sont nécessaires. Les exemples ambigus ne s’affichent pas.</p>
  <div className="live-controls"><button type="button" onClick={()=>simulate(demoItems[0].text)}>Exemple A</button><button type="button" onClick={()=>simulate(demoItems[1].text)}>Exemple B</button><button type="button" onClick={()=>simulate(demoItems[2].text)}>Ambigu</button><button type="button" onClick={()=>simulate('phrase sans correspondance')}>Non reconnu</button><button type="button" onClick={()=>simulate('')}>Silence</button><button type="button" onClick={()=>setTracker(initialTracker)}>Réinitialiser</button></div>
  <p className="live-status" role="status">{status}</p>
  <p className="example">{result?'Exemple fictif affiché : '+result.text:'Aucun exemple affiché'}</p>
