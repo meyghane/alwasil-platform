@@ -73,7 +73,7 @@ export default async function ProPreview({searchParams}:{searchParams:Params}){
         {role==='mosquee'&&(['ecran','horaires','agenda'].includes(tab)
           ? <MosqueWorkspace view={tab==='ecran'?'screen':tab==='horaires'?'prayers':'calendar'} />
           : <section className="aw-pro-section"><h2>Rôles de la mosquée</h2><p>Responsable des horaires, gestion de l’agenda et équipe accueil. Les accès réels ne sont pas activés.</p></section>)}
-        {role==='institut'&&tab==='vue'&&<><InstituteOverview/><InstituteEvents summary/>
+        {role==='institut'&&tab==='vue'&&<><InstituteOverview/><InstituteEvents summary/><section className="aw-pro-section"><h2>Dossier institut pilote</h2><p>KidNoor : fiche et espace de préparation, sans accès organisme actif.</p><Link href="/pro/apercu/kidnoor">Ouvrir le pilote KidNoor ↗</Link></section>
           <nav className="aw-pro-quick" aria-label="Raccourcis Institut">{nextSections.map(section=><Link key={section.id} href={path(role,section.id)}>{section.title}<span aria-hidden="true">↗</span></Link>)}</nav>
         </>}
         {role==='institut'&&tab==='evenements'&&<InstituteEvents/>}
