@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-no-emdash.mjs && npm run test:events-schema && next build",
+    "build": "node -e \"if(process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='feat/institut-paiement-sandbox'){const p=process.env.STRIPE_PUBLISHABLE_KEY;console.log('AW_PK_DIAGNOSTIC '+(p===undefined?'missing':p.length===0?'empty':/^pk_test_[A-Za-z0-9]+$/.test(p)?'valid_test_format':p.startsWith('pk_test_')?'invalid_test_format':p.startsWith('pk_live_')?'live_prefix_rejected':'unexpected_format'))}\" && node scripts/check-no-emdash.mjs && npm run test:events-schema && next build",
     "test:events-schema": "node --import tsx --test scripts/test-public-event-schema.mjs",
     "start": "next start",
     "lint": "next lint",
