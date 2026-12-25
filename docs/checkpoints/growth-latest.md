@@ -1,4 +1,4 @@
-Latest: docs/checkpoints/growth-2026-12-24-0037.md
+Latest: docs/checkpoints/growth-2026-12-25-0837.md
 GROW-QUALITY-20261219-01 | events / quality | publié vérifié (20 décembre, contrôle direct fiche et agenda) | receipt 6ddb8cda103edfc51a976a39124ad1c149c31858
 Handoff refactor/catalog-neon-independence: docs/editorial-lots/2026-12-19-1440-clamart-quality.md, existing ID 2d3bd761-a8e3-4cae-988f-2eea4a72b054, urgent guarded data-only correction before 21 December. Massy 29 December and 19 December evening require private dedup; ELA and Massy stage no reinsertion. Previous receipt docs/checkpoints/growth-2026-12-18-1033.md retained.
 
@@ -15,3 +15,5 @@ GROW-QUALITY-20261222-BAGNOLET24 | events / quality / SEO | lot transmis, non pu
 
 
 GROW-QUALITY-20261222-BAGNOLET24 | correction publique vérifiée, clos éditorial | 24 décembre 00:37 Paris | reçu docs/checkpoints/growth-2026-12-24-0037.md | commit 3f0fbc663cc68e3a00409a41e00715423f5261b9 | SEO Event distinct ouvert, handoff refactor/catalog-neon-independence. Villepinte clos selon supervision du 23. Curseur suivant : veille indépendante.
+
+GROW-SEO-20261225-LADIESLIGHT | dates existantes vérifiées, clos éditorial | reçu docs/checkpoints/growth-2026-12-25-0837.md | commit 293ec54a3a615cd25d646cdebb76e367644d69fb | UUID 8c96667e-59ed-424f-92b3-e4f0a11b6631 | SEO en ligne à qualifier, handoff refactor/catalog-neon-independence ; aucune republication. Curseur veille indépendante.
