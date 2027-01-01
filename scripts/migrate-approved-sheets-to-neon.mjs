@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '../src/lib/catalog-mutation.ts';
 import { db } from '../src/db/index.ts';
 import { items } from '../src/db/schema.ts';
 import { inArray } from 'drizzle-orm';
@@ -68,3 +69,5 @@ for (const candidate of candidates) {
   inserted += 1;
 }
 console.log(`Importées dans Neon : ${inserted}`);
+
+if(inserted) console.log(JSON.stringify(await afterCatalogueMutation()));

@@ -12,7 +12,10 @@
     "import": "npx tsx scripts/import.ts",
     "publish:prod": "bash scripts/publish-production.sh",
     "test": "node --import tsx --test scripts/*.test.ts",
-    "audit:hajj": "node --import tsx scripts/audit-hajj-offers.mjs"
+    "audit:hajj": "node --import tsx scripts/audit-hajj-offers.mjs",
+    "catalog:sync": "tsx scripts/sync-catalog-snapshots.ts",
+    "catalog:sync:request": "node scripts/request-catalog-sync.mjs",
+    "test:catalog": "tsx --test scripts/catalog-mutation.test.ts scripts/catalog-source-revision.test.ts scripts/catalogue-e2e.test.ts scripts/sync-catalog-snapshots.test.ts && node --test scripts/public-catalog-publisher.test.mjs scripts/public-catalog-github-transport.test.mjs scripts/request-catalog-sync.test.mjs"
   },
   "keywords": [],
   "author": "",

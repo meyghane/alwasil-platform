@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '@/lib/catalog-mutation';
 import { db } from '@/db';
 import { items } from '@/db/schema';
 import { duplicateReasons, type Candidate, normalizeUrl } from '@/lib/data-quality';
@@ -81,7 +82,8 @@ export async function ingestManualSubmission(input: {
       updatedAt: new Date(),
       metadata: { ...previousMetadata, raw: mergedRaw, lastEnrichedAt: new Date().toISOString(), enrichmentSource: input.source },
     }).where(inArray(items.id, [duplicate.id]));
-    return { duplicate: true as const, id: duplicate.id, enriched: true as const };
+    const sync = await afterCatalogueMutation();
+    return { duplicate: true as const, id: duplicate.id, enriched: true as const, ...sync };
   }
 
   const [inserted] = await db.insert(items).values({
@@ -91,5 +93,6 @@ export async function ingestManualSubmission(input: {
     tags, isSpam: raw.is_spam === true,
     metadata: { subType: effectiveMapping.subType, raw: { ...raw, type: effectiveMapping.subType }, submittedBy: input.actor, submittedAt: new Date().toISOString(), requiresEnrichment: input.source === 'quick_add' || input.source.startsWith('telegram:') && raw.requires_enrichment === true },
   }).returning({ id: items.id });
-  return { duplicate: false as const, id: inserted.id };
+  const sync = await afterCatalogueMutation();
+  return { duplicate: false as const, id: inserted.id, ...sync };
 }

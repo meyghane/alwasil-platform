@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '@/lib/catalog-mutation';
 // GET /api/auto/cleanup
 // Marque comme expirés les événements approuvés dont la date est passée.
 // Appelé par Vercel Cron chaque nuit à 3h (voir vercel.json).
@@ -32,5 +33,6 @@ export async function GET(req: NextRequest) {
     revalidatePath('/');
   }
 
-  return NextResponse.json({ ok: true, today: now.toISOString().split('T')[0], expired: expired.length, retention });
+  const sync = expired.length ? await afterCatalogueMutation() : undefined;
+  return NextResponse.json({ ok: true, today: now.toISOString().split('T')[0], expired: expired.length, retention, ...sync });
 }

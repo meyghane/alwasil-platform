@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '../src/lib/catalog-mutation.ts';
 import { db } from '../src/db/index.ts';
 import { items } from '../src/db/schema.ts';
 import { inArray } from 'drizzle-orm';
@@ -40,3 +41,5 @@ for (const row of batch) {
   await sendReview(created);
 }
 console.log(JSON.stringify({ batch: 'mosquees-001', inserted, duplicates, total: batch.length }));
+
+if(inserted) console.log(JSON.stringify(await afterCatalogueMutation()));

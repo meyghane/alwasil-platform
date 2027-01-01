@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '../catalog-mutation';
 import { neon } from '@neondatabase/serverless';
 import { createHash } from 'node:crypto';
 import { fetchOfficialPage } from './security';
@@ -18,6 +19,7 @@ export async function reviewAgentFreshness(timeoutMs = 20000): Promise<string[]>
     await sql`UPDATE items SET metadata=metadata || jsonb_build_object('freshnessProposal',${JSON.stringify({...proposal,checkedAt:new Date().toISOString()})}::jsonb),next_review_at=now()+interval '7 days' WHERE id=${row.id}::uuid`;
     if (proposal.action!=='none') actions.push(`${record.title} : ${proposal.reason}`);
   }
+  if(rows.length) await afterCatalogueMutation();
   return actions;
 }
 

@@ -112,3 +112,11 @@ test('sécurité : adresses internes et permissions admin', () => {
   assert.equal(publicAddress('8.8.8.8'),true);
   assert.equal(adminActionAllowed(false,'archive'),false); assert.equal(adminActionAllowed(true,'delete'),false); assert.equal(adminActionAllowed(true,'archive'),true);
 });
+
+test('catalogue async sync pending keeps committed eligible listing and never rolls it back', async () => {
+  let rolledBack=false;
+  const report=await runAgents(ports({verifyPublic:async()=> 'pending',rollback:async()=>{rolledBack=true;}}),now,'test-run',0);
+  assert.equal(report.published,0); assert.equal(report.syncPending,1); assert.equal(rolledBack,false);
+  assert.match(formatAgentReport(report),/synchronisation en attente : 1/);
+  assert.doesNotMatch(formatAgentReport(report),/ALERTE ROUGE/);
+});

@@ -34,7 +34,7 @@ CREATE INDEX IF NOT EXISTS catalog_item_changes_revision ON public.catalog_item_
 CREATE OR REPLACE FUNCTION public.capture_catalog_item_change()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,public
-AS $
+AS $$
 DECLARE next_revision bigint;
 BEGIN
  UPDATE public.catalog_source_revision SET revision=revision+1,changed_at=clock_timestamp()
@@ -52,7 +52,7 @@ BEGIN
  END IF;
  RETURN NULL;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.capture_catalog_item_change() FROM PUBLIC;
 DROP TRIGGER IF EXISTS catalog_items_revision ON public.items;
 DROP TRIGGER IF EXISTS catalog_items_insert ON public.items;

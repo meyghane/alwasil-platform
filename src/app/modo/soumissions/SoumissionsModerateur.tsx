@@ -44,12 +44,14 @@ export default function SoumissionsModerateur({ session }: { session: UserSessio
 
  async function updateStatus(id: string, status: string) {
  setProc(id);
- await fetch('/api/admin/soumissions', {
+ const response=await fetch('/api/admin/soumissions', {
  method: 'PATCH',
  headers: { 'Content-Type': 'application/json' },
  body: JSON.stringify({ id, status }),
  });
- setItems(prev => prev.map(i => i.id === id ? { ...i, status } : i));
+ const result=await response.json();
+ if (!response.ok || result.sync==='pending') window.alert(result.error || result.message || 'Synchronisation en attente.');
+ if(response.ok)setItems(prev => prev.map(i => i.id === id ? { ...i, status } : i));
  setProc(null);
  }
 

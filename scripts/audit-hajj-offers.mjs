@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '../src/lib/catalog-mutation.ts';
 import { db } from '../src/db/index.ts';
 import { items } from '../src/db/schema.ts';
 import { eq } from 'drizzle-orm';
@@ -17,3 +18,5 @@ if (archive) {
   }
 }
 console.log(JSON.stringify({ total: report.length, eligible: report.filter((item) => item.eligible).length, incomplete: incomplete.length, archived: archive ? incomplete.filter((item) => item.status === 'approved').length : 0, offers: report }, null, 2));
+
+if(archive && incomplete.some(item=>item.status==='approved')) console.log(JSON.stringify(await afterCatalogueMutation()));

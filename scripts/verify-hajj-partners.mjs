@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '../src/lib/catalog-mutation.ts';
 import { neon } from '@neondatabase/serverless';
 const contacts=[
   {name:'Al Mourafiq',email:'contact@almourafiq.com',phone:'+33 6 68 58 73 14',website:'https://www.almourafiq.com/',source:'https://www.almourafiq.com/'},
@@ -34,6 +35,6 @@ try {
       ) INSERT INTO agent_item_history(item_id,action,actor,before_snapshot,after_snapshot,reasons)
         SELECT changed.id,'archive','audit:hajj-official-contacts',to_jsonb(prior),to_jsonb(changed),'["offer_terms_unconfirmed"]'::jsonb FROM changed JOIN prior USING(id)`;
     }
-    console.log(JSON.stringify({completed:true,publication:false,personalDataDeleted:false}));
+    console.log(JSON.stringify({completed:true,publication:false,personalDataDeleted:false,...await afterCatalogueMutation()}));
   }
 } catch {console.error('Vérification des contacts ou écriture échouée ; aucune publication autorisée.');process.exitCode=1;}
