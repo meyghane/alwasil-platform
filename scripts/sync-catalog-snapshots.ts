@@ -15,13 +15,33 @@ const date=(v:unknown)=>typeof v==='string'&&Number.isFinite(Date.parse(v))?new 
 function sourceRow(r:ItemJSON):SourceRow {
  return {id:String(r.id),category:r.category as SourceRow['category'],status:r.status as SourceRow['status'],isSpam:r.is_spam===true,title:String(r.title??''),description:r.description as string|null,city:r.city as string|null,department:r.department as string|null,sourceUrl:r.source_url as string|null,dateStart:date(r.date_start),dateEnd:date(r.date_end),updatedAt:date(r.updated_at)!,lastVerifiedAt:date(r.last_verified_at),metadata:r.metadata as SourceRow['metadata']};
 }
+export function mergeChangedRows(baseline:ItemJSON[],changes:{item_id:unknown,row:unknown}[]){
+ if(changes.some(r=>r.item_id===null))throw Error('Full refresh required');
+ const rows=new Map(baseline.map(r=>[String(r.id),r]));
+ for(const change of changes){if(change.row)rows.set(String(change.item_id),change.row as ItemJSON);else rows.delete(String(change.item_id));}
+ return [...rows.values()].sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+}
 export function neonSource(url:string){
  const sql=neon(url);
  return {
   async revision(){const [r]=await sql`select revision::text as revision from public.catalog_source_revision where singleton=true`;if(!r?.revision)throw Error('Missing source revision');return String(r.revision);},
-  async batch():Promise<SourceBatch>{
+  async batch(since?:string,baseline?:ItemJSON[]):Promise<SourceBatch>{
+   if(since&&baseline&&/^\d+$/.test(since)) {
+    const [rev,changes,verified]=await sql.transaction([
+     sql`select revision::text as revision from public.catalog_source_revision where singleton=true`,
+     sql`with changed as (select distinct item_id from public.catalog_item_changes where revision>${since}::bigint)
+      select changed.item_id, to_jsonb(i) as row from changed left join public.items i on i.id=changed.item_id`,
+     sql`select id,status,email,source_url as "sourceUrl",verified_at as "verifiedAt" from public.partners where status='verified' order by id`
+    ],{isolationLevel:'RepeatableRead',readOnly:true});
+    const revision=String(rev[0]?.revision??'');
+    if(!/^\d+$/.test(revision)||BigInt(revision)<BigInt(since))throw Error('Invalid delta source revision');
+    // A TRUNCATE marker deliberately forces a new full consistent export.
+    if(!changes.some(r=>r.item_id===null)){
+     return {revision,rows:mergeChangedRows(baseline,changes as {item_id:unknown,row:unknown}[]),partners:verified.map(r=>({...r,verifiedAt:date(r.verifiedAt)} as PartnerRow))};
+    }
+   }
    // Neon HTTP transaction supports a single consistent repeatable-read snapshot.
-   // Full all-status item read happens only on source revision change or repair.
+   // Full all-status item read happens only on bootstrap, truncate, or repair.
    const [rev,rows,verified]=await sql.transaction([
     sql`select revision::text as revision from public.catalog_source_revision where singleton=true`,
     sql`select to_jsonb(i) as row from public.items i order by id`,
@@ -48,6 +68,11 @@ export function localPrivateStore(path:string){
     const p=join(dir,head.file);if(sha(await readFile(p))!==head.sha256)throw Error('Private snapshot checksum mismatch');
     return head as Head;
    }catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT'&&(e as NodeJS.ErrnoException).path===manifest)return null;throw e;}
+  },
+  async rows(){
+   const h=await this.getHead();if(!h)return null;
+   const db=new DatabaseSync(join(dir,'catalog-'+h.revision+'-'+h.sha256+'.sqlite'),{readOnly:true});
+   try {return {revision:h.revision,rows:db.prepare('SELECT payload FROM items ORDER BY id').all().map(row=>JSON.parse(String(row.payload)) as ItemJSON)};}finally{db.close();}
   },
   async encryptedArchive(key:Buffer):Promise<Archive>{
    if(key.length!==32)throw Error('Recovery encryption key must be 32 bytes');
@@ -118,7 +143,7 @@ export function localPrivateStore(path:string){
  };
 }
 
-export async function syncCatalogue(source:{revision:()=>Promise<string>,batch:()=>Promise<SourceBatch>},privateStore:ReturnType<typeof localPrivateStore>,publicStore:Transport,minimumItems:number,recoveryKey?:Buffer){
+export async function syncCatalogue(source:{revision:()=>Promise<string>,batch:(since?:string,baseline?:ItemJSON[])=>Promise<SourceBatch>},privateStore:ReturnType<typeof localPrivateStore>,publicStore:Transport,minimumItems:number,recoveryKey?:Buffer){
  const [revision,internal,external]=await Promise.all([source.revision(),privateStore.getHead(),publicStore.getHead()]);
  if(recoveryKey&&external?.revision===revision){
   const archive=await publicStore.getRecovery?.();
@@ -127,7 +152,13 @@ export async function syncCatalogue(source:{revision:()=>Promise<string>,batch:(
   return {status:'unchanged',revision};
  }
  if(internal?.revision===revision&&external?.revision===revision)return {status:'unchanged',revision};
- const batch=await source.batch();
+ if(recoveryKey&&external&&(!internal||BigInt(internal.revision)<BigInt(external.revision))){
+  const archive=await publicStore.getRecovery?.();
+  if(!archive||archive.revision!==external.revision)throw Error('Missing matching baseline recovery');
+  await privateStore.restoreEncrypted(archive,recoveryKey);
+ }
+ const baseline=await privateStore.rows();
+ const batch=await source.batch(baseline?.revision,baseline?.rows);
  if(BigInt(batch.revision)<BigInt(revision))throw Error('Source revision moved backward');
  if(batch.rows.length<minimumItems)throw Error('Source count below minimum');
  if(external&&BigInt(external.revision)>BigInt(batch.revision))throw Error('Public snapshot newer than source');

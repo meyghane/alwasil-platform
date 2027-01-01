@@ -4,7 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {buildCatalogProjection,RAW_KEYS,type SourceRow} from '../src/lib/catalog-source-projections';
-import {localPrivateStore,syncCatalogue} from './sync-catalog-snapshots';
+import {localPrivateStore,syncCatalogue,mergeChangedRows} from './sync-catalog-snapshots';
 import {validateCandidate} from './public-catalog-publisher.mjs';
 
 const id='11111111-1111-4111-8111-111111111111';
@@ -81,4 +81,10 @@ test('encrypted recovery is restorable, authenticated, and never needs Neon for 
   assert.equal((await syncCatalogue(source,b,store,1,key)).status,'unchanged');
   assert.equal(batchCount,0);
  }finally{await rm(sourceDir,{recursive:true,force:true});await rm(restoreDir,{recursive:true,force:true});}
+});
+
+test('incremental journal replaces updates, inserts new rows, deletes tombstones without full read',()=>{
+ const rows=mergeChangedRows([{id:'a',title:'old'},{id:'b',title:'withdraw'}],[{item_id:'a',row:{id:'a',title:'new'}},{item_id:'b',row:null},{item_id:'c',row:{id:'c',title:'new'}}]);
+ assert.deepEqual(rows,[{id:'a',title:'new'},{id:'c',title:'new'}]);
+ assert.throws(()=>mergeChangedRows(rows,[{item_id:null,row:null}]),/Full refresh/);
 });

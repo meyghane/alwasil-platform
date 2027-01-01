@@ -72,3 +72,42 @@ Consumer algorithm:
   withdrawal across every path, and observe transfer usage before downgrading.
 - No production writes, changes of subscription, or deployment were done by this
   candidate. Node tests use synthetic records only.
+
+## Implementation update (candidate)
+- `src/lib/catalog-source-projections.ts` builds the v2 projection from a single
+  row set and public allowlists. It does not import a live database connection.
+- `scripts/sync-catalog-snapshots.ts` first compares the tiny revision, then
+  imports full all-status rows only at bootstrap or truncation. Subsequent
+  revisions read only journal-changed IDs/rows plus verified partner fields.
+  The private SQLite baseline is restored from encrypted recovery when a clean
+  runner starts, without reading Neon. The journal must never be pruned without
+  a durable retention floor and explicit full-refresh fallback.
+- `scripts/public-catalog-github-transport.mjs` refuses any non-private repo,
+  stores immutable snapshot and AES-256-GCM encrypted recovery in one Git tree,
+  verifies by commit SHA, then advances the ref without force. This CAS prevents
+  older/concurrent writers from replacing a newer head. Reader token is scoped
+  contents:read; writer token contents:write; encryption key stored separately
+  (no key in Git or public environment). The private repo should be dedicated
+  with no other data or collaborators; no provisioning was done.
+- `docs/catalog-snapshot-sync-workflow.yml` is a workflow candidate, not active:
+  move to `.github/workflows/catalog-snapshot-sync.yml` after all configuration
+  and security gates. It supports explicit dispatch, repository_dispatch and
+  two-hour reconciliation. Set required secrets and public minimum count before
+  enabling; public source repository workflow must never expose unencrypted
+  data in logs/artifacts. Only ephemeral 0700 directories, no artifact uploads.
+- `scripts/request-catalog-sync.mjs <expected committed revision>` is the
+  concrete post-write dispatch/acknowledgment helper. All publishers must call
+  it after committing the change (or invoke the runner directly). It waits for
+  both verified durable heads; nonzero exit means committed write, **sync
+  pending**, so retry synchronization, not the original insert. A restricted
+  Actions:write token on source repository dispatches only approved workflow.
+  Database triggers catch direct SQL changes, with scheduled reconciliation as
+  a fallback. Existing call sites are not yet wired to this helper.
+- A candidate withdrawal still needs bounded cache invalidation / current-head
+  gating at the reader. A private Git repo reader holding a dedicated token
+  can fetch historical encrypted archives but cannot decrypt them without
+  separate key. Revoke tokens promptly on exposure.
+- Real local snapshot test (agent integration) initially gave 835 eligible public
+  items, 751 details and 505 Apprentissage raw rows; partner verification requires
+  actual verified partner fixture to assert Hajj offers. No live source writes
+  or subscription change were performed.
