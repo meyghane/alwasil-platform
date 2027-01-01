@@ -15,7 +15,7 @@
     "audit:hajj": "node --import tsx scripts/audit-hajj-offers.mjs",
     "catalog:sync": "tsx scripts/sync-catalog-snapshots.ts",
     "catalog:sync:request": "node scripts/request-catalog-sync.mjs",
-    "test:catalog": "tsx --test scripts/catalog-mutation.test.ts scripts/catalog-source-revision.test.ts scripts/catalogue-e2e.test.ts scripts/catalogue-d1-e2e.test.ts scripts/sync-catalog-snapshots.test.ts && node --test scripts/public-catalog-publisher.test.mjs scripts/public-catalog-github-transport.test.mjs scripts/request-catalog-sync.test.mjs scripts/public-catalog-d1-transport.test.mjs"
+    "test:catalog": "tsx --test scripts/catalog-mutation.test.ts scripts/catalog-source-revision.test.ts scripts/catalogue-e2e.test.ts scripts/catalogue-d1-e2e.test.ts scripts/public-catalog-fetch.test.ts scripts/sync-catalog-snapshots.test.ts && node --test scripts/public-catalog-publisher.test.mjs scripts/public-catalog-github-transport.test.mjs scripts/request-catalog-sync.test.mjs scripts/public-catalog-d1-transport.test.mjs"
   },
   "keywords": [],
   "author": "",

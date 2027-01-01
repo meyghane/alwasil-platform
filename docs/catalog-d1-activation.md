@@ -12,7 +12,7 @@ Reader URL: https://<read-worker>.alwasil-secours.workers.dev/ ; GET head.json +
 Writer URL: https://<publish-worker>.alwasil-secours.workers.dev/ ; GET head.json,recovery.json, PUT/GET stage, POST commit/prune.
 Both require independent >=32-character random bearer values, not Cloudflare account tokens.
 Keep private DB separate; no private recovery read binding in public reader.
-Source runner in Mac isolated candidate selects CATALOG_STORAGE_PROVIDER=d1 and uses CATALOG_D1_PUBLISH_BASE_URL/CATALOG_D1_WRITE_TOKEN; public reader existing PUBLIC_CATALOG_BASE_URL/PUBLIC_CATALOG_READ_TOKEN.
+Source runner in Mac isolated candidate selects CATALOG_STORAGE_PROVIDER=d1 and uses CATALOG_D1_PUBLISH_BASE_URL/CATALOG_D1_WRITE_TOKEN; public reader existing CATALOG_READ_BASE_URL/CATALOG_READ_TOKEN.
 Vercel secured sync endpoint POST /api/cron/catalog-sync accepts independent CATALOG_SYNC_TRIGGER_TOKEN. Set CATALOG_SYNC_ENDPOINT to its verified HTTPS URL, CATALOG_SYNC_DATABASE_URL dedicated least-privilege read-only role, CATALOG_RECOVERY_KEY_HEX 64 hex, CATALOG_MIN_PUBLIC_ITEMS threshold. No GitHub PAT needed; publisher Worker cron 2h makes POST as fallback. Vercel Node24 / node:sqlite / runtime maxDuration test required.
 Important: Workers Free 100k requests/day and 10 ms CPU/request, D1 500MB per database; actual synthetic preview CPU/time and throughput test mandatory before production. Snapshots chunked 128KiB; retention trims noncurrent chunks >48h and refuses staged commits >24h. Keep latest full local backup independently.
 No user data, URLs containing credentials or secrets included.
