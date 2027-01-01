@@ -28,3 +28,10 @@ test('all public catalogue entry points have no runtime import path into Neon',(
  };
  roots.forEach(root=>traverse(resolve(root),[]));
 });
+test('a withdrawn item cannot remain in any page group or map',()=>{
+ const fixture=catalog();fixture.rawByKey['event:event'].push({id:'removed'} as never);
+ assert.throws(()=>validatePublicCatalog(fixture,head));
+ assert.throws(()=>validatePublicCatalog({...catalog(),homeMapPins:[{itemId:'removed'}]},head));
+ assert.throws(()=>validatePublicCatalog({...catalog(),nearbyByCategory:{event:{removed:{lat:48,lng:2}}}},head));
+ assert.throws(()=>validatePublicCatalog({...catalog(),hajjPackages:[{id:'removed'}]},head));
+});

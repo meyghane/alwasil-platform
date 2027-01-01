@@ -26,5 +26,14 @@ export function validatePublicCatalog(value:unknown, head:Head): PublicCatalogSn
  const publicItems=value.publicItemsById as Record<string,unknown>;
  for(const [id,item] of Object.entries(publicItems)) if(!record(item)||item.id!==id||typeof item.title!=='string'||typeof item.categoryPath!=='string'||!/^\/(events|education|lieux-priere|librairies|solidarity|piscines|hajj|justice|sante)$/.test(item.categoryPath)) throw new Error('Invalid public item');
  for(const [id,detail] of Object.entries(value.detailsById)) if(!record(detail)||detail.id!==id||typeof detail.title!=='string'||typeof detail.path!=='string'||!detail.path.startsWith('/fiches/'+id+'/')||!Object.hasOwn(publicItems,id)) throw new Error('Invalid public detail');
+ for(const rows of Object.values(groups)) for(const row of rows as Record<string,unknown>[]) {
+  if(typeof row.id!=='string'||!Object.hasOwn(publicItems,row.id))throw new Error('Public row absent from current item index');
+ }
+ for(const offer of value.hajjPackages) if(!record(offer)||typeof offer.id!=='string'||!Object.hasOwn(publicItems,offer.id))throw new Error('Public offer absent from current item index');
+ for(const pin of value.homeMapPins) if(!record(pin)||typeof pin.itemId!=='string'||!Object.hasOwn(publicItems,pin.itemId))throw new Error('Public map pin absent from current item index');
+ for(const points of Object.values(value.nearbyByCategory)) {
+  if(!record(points))throw new Error('Invalid public nearby map');
+  for(const [id,p] of Object.entries(points))if(!Object.hasOwn(publicItems,id)||!record(p)||typeof p.lat!=='number'||typeof p.lng!=='number'||!Number.isFinite(p.lat)||!Number.isFinite(p.lng)||Math.abs(p.lat)>90||Math.abs(p.lng)>180)throw new Error('Invalid public nearby point');
+ }
  return value as unknown as PublicCatalogSnapshot;
 }
