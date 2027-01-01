@@ -1,9 +1,7 @@
 import Link from 'next/link';
-import { emergencyEducationCards } from '@/lib/emergency-rubric-cards';
-import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
-import { getNearbyLocations } from '@/lib/public-nearby';
-import { getPublicLearningSessions, getPublicListingLinks } from '@/lib/public-listing-details';
-import { getInstituts } from '@/lib/db-queries';
+import { getNearbyLocations } from '@/lib/public-catalog-map';
+import { getPublicLearningSessions, getPublicListingLinks } from '@/lib/public-catalog-details';
+import { getInstituts } from '@/lib/public-catalog-queries';
 import { parisDay } from '../events/agendaDates';
 import LearningSessions from '@/components/LearningSessions';
 import EducationClient from './EducationClient';
@@ -40,19 +38,9 @@ export default async function EducationPage({ searchParams }: { searchParams: Pr
     </>;
   }
   const initialDepartment = params.format === 'en-ligne' ? '00' : 'Tout';
-  try {
-    const [instituts, listingLinks] = await Promise.all([getInstituts(true), getPublicListingLinks('institute')]);
-    const locations = await getNearbyLocations('institute', instituts.map(item => item.id));
-    return <><EducationClient key={initialDepartment} initialDepartment={initialDepartment} instituts={instituts} locations={locations} listingLinks={listingLinks} /><EducationQuestions /></>;
-  } catch (error) {
-    if (!isCatalogQuotaError(error)) throw error;
-    const { instituts, listingLinks } = emergencyEducationCards();
-    return <>
-      <p role="status" style={{ maxWidth: '75rem', margin: '1rem auto', padding: '.6rem 1rem', color: '#57534e' }}>Affichage temporaire : seules les fiches rétablies sont visibles. Certaines recherches et certains filtres peuvent donner des résultats incomplets.</p>
-      <EducationClient initialDepartment={initialDepartment} instituts={instituts} locations={{}} listingLinks={listingLinks} />
-      <EducationQuestions />
-    </>;
-  }
+  const [instituts, listingLinks] = await Promise.all([getInstituts(true), getPublicListingLinks('institute')]);
+  const locations = await getNearbyLocations('institute', instituts.map(item => item.id));
+  return <><EducationClient key={initialDepartment} initialDepartment={initialDepartment} instituts={instituts} locations={locations} listingLinks={listingLinks} /><EducationQuestions /></>;
 }
 
 function EducationQuestions() {

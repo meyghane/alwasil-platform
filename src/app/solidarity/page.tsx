@@ -1,14 +1,12 @@
-import { emergencySolidarityCards } from '@/lib/emergency-rubric-cards';
-import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
-import { getNearbyLocations } from '@/lib/public-nearby';
-import { getPublicListingLinks } from '@/lib/public-listing-details';
+import { getNearbyLocations } from '@/lib/public-catalog-map';
+import { getPublicListingLinks } from '@/lib/public-catalog-details';
 import {
   getCagnottes,
   getInitiatives,
   getVisiteMalades,
   getVoyagesHumanitaires,
   getAssociations,
-} from '@/lib/db-queries';
+} from '@/lib/public-catalog-queries';
 import SolidarityClient from './SolidarityClient';
 import type { Metadata } from 'next';
 
@@ -23,10 +21,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function SolidarityPage() {
-  try { return await liveSolidarity(); } catch (error) {
-    if (!isCatalogQuotaError(error)) throw error;
-    return <SolidarityClient {...emergencySolidarityCards()} voyagesHumanitaires={[]} locations={{}} partialCatalogue />;
-  }
+  return liveSolidarity();
 }
 
 async function liveSolidarity() {

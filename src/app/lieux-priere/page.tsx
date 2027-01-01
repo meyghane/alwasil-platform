@@ -1,11 +1,9 @@
-import EmergencyCatalog from '@/components/EmergencyCatalog';
-import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
 import PageHeader from '@/components/PageHeader';
 import Link from 'next/link';
 import LieuxPriereMap from '@/components/LieuxPriereMap';
-import { getNearbyLocations } from '@/lib/public-nearby';
+import { getNearbyLocations } from '@/lib/public-catalog-map';
 import { getPublicMosques } from '@/lib/public-places';
-import { getPublicListingLinks } from '@/lib/public-listing-details';
+import { getPublicListingLinks } from '@/lib/public-catalog-details';
 
 // Mosque records change through Neon between deployments. Keep the page on the
 // server request path so it cannot remain frozen at the last build snapshot.
@@ -19,10 +17,7 @@ export const metadata = {
 };
 
 export default async function LieuxPrierePage() {
-  try { return await livePage(); } catch (error) {
-    if (!isCatalogQuotaError(error)) throw error;
-    return <EmergencyCatalog category="mosque" />;
-  }
+  return livePage();
 }
 async function livePage() {
   const [lieux, listingLinks] = await Promise.all([getPublicMosques(true), getPublicListingLinks('institute')]);

@@ -1,8 +1,6 @@
-import { emergencyAgendaCards } from '@/lib/emergency-rubric-cards';
-import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
-import { getNearbyLocations } from '@/lib/public-nearby';
-import { getEvents } from '@/lib/db-queries';
-import { getPublicListingLinks } from '@/lib/public-listing-details';
+import { getNearbyLocations } from '@/lib/public-catalog-map';
+import { getEvents } from '@/lib/public-catalog-queries';
+import { getPublicListingLinks } from '@/lib/public-catalog-details';
 import EventsClient from './EventsClient';
 import { parisDay } from './agendaDates';
 import type { Metadata } from 'next';
@@ -19,14 +17,10 @@ export const metadata: Metadata = {
 };
 
 // Refresh directly published events without waiting for another collector run.
-export const revalidate = 300;
+export const revalidate = 0;
 
 export default async function EventsPage() {
-  try { return await liveEvents(); } catch (error) {
-    if (!isCatalogQuotaError(error)) throw error;
-    const { events, detailLinks } = emergencyAgendaCards();
-    return <><p role="status" style={{ maxWidth: '75rem', margin: '1rem auto', padding: '.6rem 1rem', color: '#57534e' }}>Affichage temporaire : seules les fiches rétablies sont visibles. Certaines recherches et certains filtres peuvent donner des résultats incomplets.</p><EventsClient events={events} detailLinks={detailLinks} locations={{}} initialDay={parisDay(new Date())} /></>;
-  }
+  return liveEvents();
 }
 
 async function liveEvents() {

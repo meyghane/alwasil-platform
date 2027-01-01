@@ -2,7 +2,7 @@ import {
   getPsyProfiles,
   getHijamaProfiles,
   getMedicalProfiles,
-} from '@/lib/db-queries';
+} from '@/lib/public-catalog-queries';
 import SanteClient from './SanteClient';
 import type { Metadata } from 'next';
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   openGraph: { title: 'Santé et accompagnement | Al-Wasil', description: 'Recherchez des professionnels par spécialité, département et format.', url: 'https://al-wasil.fr/sante', type: 'website' },
 };
 
-export const revalidate = 3600;
+export const revalidate = 0;
 
 export default async function SantePage() {
   const [psyProfiles, hijamaProfiles, medicalProfiles] = await Promise.all([

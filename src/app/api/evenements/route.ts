@@ -1,8 +1,8 @@
 import { NextRequest } from 'next/server';
-import { getEvents } from '@/lib/db-queries';
+import { getEvents } from '@/lib/public-catalog-queries';
 import { toLegacyEvent } from '@/lib/public-api-adapters';
 
-export const revalidate = 3600;
+export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
   const dept = req.nextUrl.searchParams.get('dept');
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
       .filter(event => !category || category === 'all' || event.category === category)
       .sort((a, b) => a.date.localeCompare(b.date))
       .map(toLegacyEvent);
-    return Response.json({ count: data.length, data });
+    return Response.json({ count: data.length, data }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return Response.json({ error: 'Erreur chargement événements' }, { status: 503 });
   }

@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validHead,validatePublicCatalog,type Head} from '../src/lib/public-catalog-contract';
+const hash='a'.repeat(64);
+const head:Head={version:2,sha256:hash,publishedAt:'2027-01-01T10:00:00Z',revision:'r1',path:'snapshots/'+hash+'.json',byteLength:100};
+const groups=['event:event','institute:institut','library:librairie','pool:piscine','health:psy','health:hijama','health:medical','health:roqya','justice:legal_resource','solidarity:cagnotte','solidarity:initiative','solidarity:visite_malade','solidarity:voyage_humanitaire','solidarity:association','hajj:agence'];
+const catalog=()=>({version:2,publishedAt:head.publishedAt,revision:head.revision,rawByKey:Object.fromEntries(groups.map(key=>[key,[]])),hajjPackages:[],detailsById:{},publicItemsById:{},homeMapPins:[],nearbyByCategory:{}});
+test('head must address the exact immutable digest',()=>{assert.equal(validHead(head),true);assert.equal(validHead({...head,path:'../head.json'}),false);assert.equal(validHead({...head,byteLength:999999999}),false)});
+test('complete projections can have genuine empty categories',()=>{assert.equal(validatePublicCatalog(catalog(),head).revision,'r1')});
+test('reject stale, partial, or job projections',()=>{assert.throws(()=>validatePublicCatalog({...catalog(),revision:'r0'},head));const partial=catalog();delete partial.rawByKey['event:event'];assert.throws(()=>validatePublicCatalog(partial,head));assert.throws(()=>validatePublicCatalog({...catalog(),rawByKey:{...catalog().rawByKey,'job:job_offer':[]}},head))});
+test('reject removed or fabricated detail links',()=>{assert.throws(()=>validatePublicCatalog({...catalog(),detailsById:{id:{id:'id',title:'title',path:'/fiches/id/title'}}},head))});

@@ -1,4 +1,4 @@
-import { getRaw } from '@/lib/db-queries';
+import { getRaw } from '@/lib/public-catalog-queries';
 import type { Mosquee, PiscineSheet } from '@/lib/sheets';
 const list = (value: unknown): string[] => Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 const text = (value: unknown) => typeof value === 'string' ? value : '';

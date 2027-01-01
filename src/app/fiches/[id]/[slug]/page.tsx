@@ -6,7 +6,7 @@ import { BookOpen, CalendarDays, ExternalLink, HeartHandshake, Landmark, MapPin 
 import styles from './listing.module.css';
 import { listingLinkOpensInNewTab } from '@/lib/listing-link-behavior';
 import { eventPresentation, eventStructuredData } from '@/lib/public-event-schema';
-import { getPublicListingDetail, getPublicLearningSessions } from '@/lib/public-listing-details';
+import { getPublicListingDetail, getPublicLearningSessions } from '@/lib/public-catalog-details';
 
 import LearningSessions from '@/components/LearningSessions';
 import { parisDay } from '@/app/events/agendaDates';
