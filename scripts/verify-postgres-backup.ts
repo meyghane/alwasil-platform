@@ -4,7 +4,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-const [dump,expected]=process.argv.slice(2);if(!dump||!expected||!/^[a-f0-9]{64}$/i.test(expected))throw Error('Usage: tsx scripts/verify-postgres-backup.ts <private dump path> <expected SHA256>');
+const [dump,expected]=process.argv.slice(2);const verifyJournal=process.argv.includes('--verify-journal');if(!dump||!expected||!/^[a-f0-9]{64}$/i.test(expected))throw Error('Usage: tsx scripts/verify-postgres-backup.ts <private dump path> <expected SHA256>');
 const pgRestore=process.env.PG_RESTORE_BIN || 'pg_restore';
 const actual=createHash('sha256').update(readFileSync(dump)).digest('hex');
 if(actual!==expected.toLowerCase())throw Error('Dump SHA mismatch');
@@ -39,6 +39,22 @@ try{
   db.query("SELECT count(*)::int count FROM pg_constraint WHERE connamespace='public'::regnamespace"),
   db.query("SELECT table_schema,count(*)::int count FROM information_schema.tables WHERE table_schema IN ('public','drizzle','neon_auth') AND table_type='BASE TABLE' GROUP BY table_schema ORDER BY table_schema")
  ]);
- console.log(JSON.stringify({ok:true,sha256:actual,tables,publicTables,rows,schemas:schemas.rows,itemStatuses:counts.rows,publicConstraints:constraints.rows[0]?.count}));
+ let journalVerified=false;
+ if(verifyJournal){
+  stage='journal-migration-on-restored-copy';
+  await db.exec(readFileSync(new URL('../docs/catalog-source-revision.sql',import.meta.url),'utf8'));
+  const r=async()=>Number((await db.query('SELECT revision FROM public.catalog_source_revision WHERE singleton=true')).rows[0].revision);
+  const original=await r();
+  await db.exec('BEGIN');
+  try {
+   // All changes are rolled back; the only database is an in-memory clone.
+   await db.exec("UPDATE public.items SET updated_at=updated_at WHERE id=(SELECT id FROM public.items LIMIT 1)");
+   if(await r()!==original+1)throw Error('Missing update revision');
+   if(Number((await db.query('SELECT count(*)::int count FROM public.catalog_item_changes WHERE revision=$1',[original+1])).rows[0].count)!==1)throw Error('Missing changed item');
+  } finally {await db.exec('ROLLBACK');}
+  if(await r()!==original)throw Error('Revision did not roll back');
+  journalVerified=true;
+ }
+ console.log(JSON.stringify({ok:true,sha256:actual,tables,publicTables,rows,schemas:schemas.rows,itemStatuses:counts.rows,publicConstraints:constraints.rows[0]?.count,journalVerified}));
 }catch(e){console.error(JSON.stringify({ok:false,stage,code:(e as {code?:string})?.code||'unknown'}));process.exitCode=1;}finally{await db.close();}
 
