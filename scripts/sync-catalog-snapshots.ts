@@ -5,6 +5,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {buildCatalogProjection,type SourceRow,type PartnerRow} from '../src/lib/catalog-source-projections';
 import {neon} from '@neondatabase/serverless';
 import {createGithubTransport} from './public-catalog-github-transport.mjs';
+import {createD1Transport} from './public-catalog-d1-transport.mjs';
 
 type ItemJSON = Record<string,unknown>;
 type SourceBatch={revision:string,rows:ItemJSON[],partners:PartnerRow[]};
@@ -177,14 +178,24 @@ export async function syncCatalogue(source:{revision:()=>Promise<string>,batch:(
  return {status:'synchronized',revision:batch.revision};
 }
 
-if(process.argv[1]?.endsWith('sync-catalog-snapshots.ts')){
- const env=process.env;
- if(!env.DATABASE_URL||!env.CATALOG_PRIVATE_DIRECTORY||!env.CATALOG_GITHUB_REPOSITORY||!env.CATALOG_GITHUB_WRITE_TOKEN||!env.CATALOG_MIN_PUBLIC_ITEMS||!env.CATALOG_RECOVERY_KEY_HEX)throw Error('Missing sync configuration');
+export async function runConfiguredCatalogueSync(env: NodeJS.ProcessEnv, privateDirectory?:string) {
+ const databaseUrl=env.CATALOG_SYNC_DATABASE_URL || env.DATABASE_URL;
+ const directory=privateDirectory || env.CATALOG_PRIVATE_DIRECTORY;
+ if(!databaseUrl||!directory||!env.CATALOG_MIN_PUBLIC_ITEMS||!env.CATALOG_RECOVERY_KEY_HEX)throw Error('Missing sync configuration');
  const min=Number(env.CATALOG_MIN_PUBLIC_ITEMS);
  if(!Number.isSafeInteger(min)||min<1)throw Error('Invalid public count threshold');
  if(!/^[a-fA-F0-9]{64}$/.test(env.CATALOG_RECOVERY_KEY_HEX))throw Error('Invalid recovery encryption key');
- const source=neonSource(env.DATABASE_URL);
- const privateStore=localPrivateStore(env.CATALOG_PRIVATE_DIRECTORY);
- const publicStore=createGithubTransport({repository:env.CATALOG_GITHUB_REPOSITORY,token:env.CATALOG_GITHUB_WRITE_TOKEN});
- syncCatalogue(source,privateStore,publicStore,min,Buffer.from(env.CATALOG_RECOVERY_KEY_HEX,'hex')).then(result=>{console.log(JSON.stringify(result));if(result.status==='pending-new-revision')process.exitCode=2;}).catch(error=>{console.error('Catalogue synchronization pending:',error instanceof Error?error.message:'unknown error');process.exitCode=1;});
+ let publicStore:Transport;
+ if(env.CATALOG_STORAGE_PROVIDER==='d1'){
+  if(!env.CATALOG_D1_PUBLISH_BASE_URL||!env.CATALOG_D1_WRITE_TOKEN)throw Error('Missing D1 transport configuration');
+  publicStore=createD1Transport({baseUrl:env.CATALOG_D1_PUBLISH_BASE_URL,token:env.CATALOG_D1_WRITE_TOKEN}) as unknown as Transport;
+ }else{
+  if(env.CATALOG_STORAGE_PROVIDER&&env.CATALOG_STORAGE_PROVIDER!=='github')throw Error('Unknown storage provider');
+  if(!env.CATALOG_GITHUB_REPOSITORY||!env.CATALOG_GITHUB_WRITE_TOKEN)throw Error('Missing GitHub transport configuration');
+  publicStore=createGithubTransport({repository:env.CATALOG_GITHUB_REPOSITORY,token:env.CATALOG_GITHUB_WRITE_TOKEN}) as unknown as Transport;
+ }
+ return syncCatalogue(neonSource(databaseUrl),localPrivateStore(directory),publicStore,min,Buffer.from(env.CATALOG_RECOVERY_KEY_HEX,'hex'));
+}
+if(process.argv[1]?.endsWith('sync-catalog-snapshots.ts')){
+ runConfiguredCatalogueSync(process.env).then(result=>{console.log(JSON.stringify(result));if(result.status==='pending-new-revision')process.exitCode=2;}).catch(error=>{console.error('Catalogue synchronization pending:',error instanceof Error?error.message:'unknown error');process.exitCode=1;});
 }
