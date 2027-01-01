@@ -5,6 +5,7 @@ import Footer from '@/components/Footer';
 import ChatBotWrapper from '@/components/ChatBotWrapper';
 import CookieConsent from '@/components/CookieConsent';
 import AlWasilAnalytics from '@/components/AlWasilAnalytics';
+import { isolatedCataloguePreview } from '@/lib/catalog-preview-policy';
 
 const BASE_URL = 'https://al-wasil.fr';
 
@@ -61,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
  <Footer />
  <ChatBotWrapper />
  <CookieConsent />
- <AlWasilAnalytics />
+ {!isolatedCataloguePreview() && <AlWasilAnalytics />}
  </body>
  </html>
  );
