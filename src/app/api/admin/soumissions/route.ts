@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '@/lib/catalog-mutation';
 // GET /api/admin/soumissions → liste toutes les soumissions depuis Apps Script
 // PATCH /api/admin/soumissions → met à jour le status d'une soumission
 
@@ -175,7 +176,8 @@ export async function PATCH(req: NextRequest) {
    revalidatePath('/hajj');
    revalidatePath('/events');
    await db.insert(moderationLog).values({ itemId: id, action: 'edited', previousStatus: current.status, newStatus: current.status, actor: (await isAdminLoggedIn()) ? 'admin:site' : 'moderator:site' });
-   return NextResponse.json({ ok: true, needsMoreDetails: metadata.requiresEnrichment === true, missing: enrichmentMissing });
+   const sync = await afterCatalogueMutation();
+   return NextResponse.json({ ok: true, needsMoreDetails: metadata.requiresEnrichment === true, missing: enrichmentMissing, ...sync }, { status: sync.sync === 'synchronized' ? 200 : 202 });
  }
 
  if (!id || !status) {
@@ -206,7 +208,7 @@ export async function PATCH(req: NextRequest) {
      neonItem[0].metadata = nextMetadata;
      neonItem[0].title = finalTitle;
      neonItem[0].description = finalDescription;
-     if (!complete) return NextResponse.json({ error: `Enrichissement effectué, validation suspendue. Données manquantes : ${researched.missing.join(', ') || 'informations vérifiables'}.`, missing: researched.missing }, { status: 422 });
+     if (!complete) { await afterCatalogueMutation(); return NextResponse.json({ error: `Enrichissement effectué, validation suspendue. Données manquantes : ${researched.missing.join(', ') || 'informations vérifiables'}.`, missing: researched.missing }, { status: 422 }); }
    }
  }
  if (status === 'en ligne' && neonItem[0].metadata?.requiresEnrichment === true) return NextResponse.json({ error: 'Enrichissement indisponible : la fiche reste à revérifier, sans publication.', missing: ['enrichissement web vérifiable'] }, { status: 422 });
@@ -232,7 +234,8 @@ export async function PATCH(req: NextRequest) {
    : category === 'hajj' ? '/hajj' : '/';
  revalidatePath(publicPage);
  if (category === 'institute') { revalidatePath('/api/mosques'); revalidatePath('/lieux-priere'); }
- return NextResponse.json({ ok: true, id, status, source: 'neon' });
+ const sync = await afterCatalogueMutation();
+ return NextResponse.json({ ok: true, id, status, source: 'neon', ...sync }, { status: sync.sync === 'synchronized' ? 200 : 202 });
  }
 
  return NextResponse.json({ error: 'Fiche absente de Neon. Importer en attente avant modération.' }, { status: 422 });

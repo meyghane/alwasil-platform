@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getHajjPackages } from '@/lib/db-queries';
+import { getHajjPackages } from '@/lib/public-catalog-queries';
 import { MapPin } from 'lucide-react';
 import styles from '../../../fiches/[id]/[slug]/listing.module.css';
 

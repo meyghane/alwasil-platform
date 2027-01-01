@@ -12,7 +12,7 @@ export default function AgentsConsole() {
   useEffect(() => { load().catch(() => setError('Impossible de charger le journal.')); }, []);
   async function act(body: Record<string,unknown>) {
     setBusy(true); setError('');
-    try { const response = await fetch('/api/admin/agents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const result = await response.json(); if (!response.ok) throw new Error(result.error); await load(); }
+    try { const response = await fetch('/api/admin/agents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const result = await response.json(); if (!response.ok) throw new Error(result.error); if(result.sync === 'pending') setError(result.message || 'Synchronisation en attente.'); await load(); }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Action échouée'); } finally { setBusy(false); }
   }
   return <main style={{ padding: 'clamp(1rem,3vw,2rem)', color: '#080808', background: '#fff' }}>

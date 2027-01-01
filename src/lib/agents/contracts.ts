@@ -63,7 +63,7 @@ export type DiscoveryCursor = { start: number; next: number; completedSlots: num
 export type RunReport = {
   id: string; startedAt: string; zones: string[]; categories: string[]; sources: string[];
   added: number; rejectionReasons: string[]; found: number; published: number; corrected: number;
-  duplicates: number; rejected: number; archived: number; deferred: number; errors: string[];
+  duplicates: number; rejected: number; archived: number; deferred: number; syncPending?: number; errors: string[];
   quotaReached: boolean; uncovered: string[]; actions: string[];
   metrics: RunMetrics; cursor: DiscoveryCursor;
 };

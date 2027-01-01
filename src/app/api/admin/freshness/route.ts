@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '@/lib/catalog-mutation';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from '@/db'; import { items } from '@/db/schema'; import { isAdminLoggedIn } from '@/lib/admin-auth';
@@ -25,5 +26,6 @@ export async function PATCH(req: NextRequest) {
   const quality = (metadata.quality ?? {}) as Record<string, unknown>;
   await db.update(items).set({ metadata: { ...metadata, quality: { ...quality, duplicates: [], duplicateResolution: 'dismissed', resolvedAt: now.toISOString() } }, updatedAt: now }).where(eq(items.id, body.id));
  }
- return NextResponse.json({ ok: true, id: body.id, action: body.action });
+ const sync = await afterCatalogueMutation();
+ return NextResponse.json({ ok: true, id: body.id, action: body.action, ...sync }, { status: sync.sync === 'synchronized' ? 200 : 202 });
 }

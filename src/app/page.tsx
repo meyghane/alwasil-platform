@@ -1,7 +1,7 @@
 import BeforeAfter from '@/components/home/BeforeAfter';
 import { ADVERTISER_PAGE_PUBLIC } from '@/lib/public-features';
 import HomeNearbyMap from '@/components/home/HomeNearbyMap';
-import { getHomeMapPins } from '@/lib/public-home-map';
+import { getHomeMapPins } from '@/lib/public-catalog-map';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
@@ -13,10 +13,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { Institut } from '@/data/institutes';
 import type { Event } from '@/data/events';
-import { getInstituts, getEvents } from '@/lib/db-queries';
-import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
-import { emergencyAgendaCards } from '@/lib/emergency-rubric-cards';
-import { emergencyHomeMapPins } from '@/lib/emergency-home-map';
+import { getInstituts, getEvents } from '@/lib/public-catalog-queries';
 import { HOME_THEME as V } from '@/lib/home-theme';
 import RubriqueCard from '@/components/home/RubriqueCard';
 import EditorialHero from '@/components/home/EditorialHero';
@@ -68,7 +65,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 300;
+export const revalidate = 0;
 
 // ── Types ─────────────────────────────────────────────────────────
 type Section = {
@@ -154,15 +151,10 @@ function buildUpcomingEvents(events: Event[], detailLinks: Record<string, string
 
 // ── Page ──────────────────────────────────────────────────────────
 export default async function Home() {
-  const catalogue = await Promise.all([getInstituts(true), getEvents(true)]).catch((error: unknown) => {
-    if (!isCatalogQuotaError(error)) throw error;
-    return null;
-  });
-  const nearbyPins = catalogue ? await getHomeMapPins() : emergencyHomeMapPins();
-  const STATS = catalogue ? buildStats(catalogue[1], catalogue[0]) : [];
-  const fallbackAgenda = catalogue ? null : emergencyAgendaCards();
-  const UPCOMING_EVENTS = catalogue ? buildUpcomingEvents(catalogue[1])
-    : fallbackAgenda ? buildUpcomingEvents(fallbackAgenda.events, fallbackAgenda.detailLinks) : [];
+  const catalogue = await Promise.all([getInstituts(true), getEvents(true)]);
+  const nearbyPins = await getHomeMapPins();
+  const STATS = buildStats(catalogue[1], catalogue[0]);
+  const UPCOMING_EVENTS = buildUpcomingEvents(catalogue[1]);
 
   return (
     <div style={{ fontFamily: "'Poppins', sans-serif", backgroundColor: '#fff', color: V.dark }}>

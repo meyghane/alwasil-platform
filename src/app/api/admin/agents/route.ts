@@ -1,10 +1,10 @@
+import { afterCatalogueMutation } from '@/lib/catalog-mutation';
 import { neon } from '@neondatabase/serverless';
 import { revalidatePath } from 'next/cache';
 import { isAdminLoggedIn } from '@/lib/admin-auth';
 import { adminActionAllowed } from '@/lib/agents/security';
 import { assessRecord, correctiveState, mergeComplementary, duplicateEvidence } from '@/lib/agents/policy';
 import { AUTO_CATEGORIES, type RecordData, type Source } from '@/lib/agents/contracts';
-import { rollbackInvisible } from '@/lib/agents/store';
 
 const refresh = () => { for (const path of ['/', '/education', '/lieux-priere', '/api/mosques', '/events', '/solidarity', '/piscines', '/librairies']) revalidatePath(path); };
 export async function GET() {
@@ -67,7 +67,9 @@ export async function POST(request: Request) {
         FROM prior WHERE items.id=prior.id AND (SELECT count(*) FROM prior)=2 RETURNING items.*
       ) INSERT INTO agent_item_history(item_id,action,actor,before_snapshot,after_snapshot)
         SELECT changed.id,'merge','admin',to_jsonb(prior),to_jsonb(changed) FROM changed JOIN prior USING(id) RETURNING item_id`;
-      refresh(); return Response.json({ ok: changed.length === 2 }, { status: changed.length === 2 ? 200 : 409 });
+      refresh(); if (changed.length !== 2) return Response.json({ ok: false }, { status: 409 });
+      const sync = await afterCatalogueMutation();
+      return Response.json({ ok: true, ...sync }, { status: sync.sync === 'synchronized' ? 200 : 202 });
     }
     if (action === 'rollback') {
       const [history] = await sql`SELECT before_snapshot FROM agent_item_history WHERE item_id=${id}::uuid AND rollback_until>=now() ORDER BY created_at DESC LIMIT 1`;
@@ -85,17 +87,8 @@ export async function POST(request: Request) {
     ) INSERT INTO agent_item_history(item_id,action,actor,before_snapshot,after_snapshot)
       SELECT changed.id,${action},'admin',to_jsonb(prior),to_jsonb(changed) FROM changed JOIN prior USING(id) RETURNING item_id`;
     refresh(); revalidatePath(`/api/public/items/${id}`);
-    if (changed.length && status === 'approved') {
-      let visible = false;
-      try {
-        const response = await fetch(`https://al-wasil.fr/api/public/items/${id}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-        visible = response.ok && (await response.json()).id === id;
-      } catch { /* A failed check is never a publication confirmation. */ }
-      if (!visible) {
-        await rollbackInvisible(id); refresh(); revalidatePath(`/api/public/items/${id}`);
-        return Response.json({ ok: false, status: 'pending', error: 'Publication échouée : visibilité non confirmée. Fiche remise en attente.' }, { status: 502 });
-      }
-    }
-    return Response.json({ ok: changed.length === 1, status }, { status: changed.length ? 200 : 409 });
+    if (!changed.length) return Response.json({ ok: false, status }, { status: 409 });
+    const sync = await afterCatalogueMutation();
+    return Response.json({ ok: true, status, ...sync }, { status: sync.sync === 'synchronized' ? 200 : 202 });
   } catch { return Response.json({ error: 'Action impossible. Vérifier les données et le journal.' }, { status: 503 }); }
 }

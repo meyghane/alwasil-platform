@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '../../src/lib/catalog-mutation';
 // Migration one-off : src/data/*.ts (codé en dur) → table `items` Postgres (Neon).
 // Usage : node --env-file=.env.local node_modules/.bin/tsx scripts/db/migrate-static-data.ts
 import { db } from '../../src/db';
@@ -120,6 +121,7 @@ async function migrate() {
   }
 
   console.log(`\nTOTAL: ${total} items migrés vers Postgres`);
+  if(total) console.log(JSON.stringify(await afterCatalogueMutation()));
 }
 
 migrate()

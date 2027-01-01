@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight, HeartHandshake } from 'lucide-react';
-import { getVoyagesHumanitaires } from '@/lib/db-queries';
+import { getVoyagesHumanitaires } from '@/lib/public-catalog-queries';
 
 export default async function SolidarityPreview() {
   const voyages = await getVoyagesHumanitaires();

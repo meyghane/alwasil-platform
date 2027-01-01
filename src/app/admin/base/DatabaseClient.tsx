@@ -15,7 +15,8 @@ export default function DatabaseClient() {
   useEffect(() => { load(); }, [status]);
   async function action(id: string, actionName: 'archive' | 'delete' | 'restore' | 'reverify') {
     if (actionName === 'delete' && !window.confirm('Supprimer définitivement cette fiche ?')) return;
-    await fetch('/api/admin/database', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, action: actionName }) });
+    const response=await fetch('/api/admin/database', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, action: actionName }) });
+    const result=await response.json(); if(!response.ok || result.sync==='pending') window.alert(result.error || result.message || 'Synchronisation en attente.');
     await load();
   }
   async function edit(item: Item) {
@@ -23,7 +24,8 @@ export default function DatabaseClient() {
     const city = window.prompt('Ville', item.city || '') ?? '';
     const description = window.prompt('Description', item.description || '') ?? '';
     const sourceUrl = window.prompt('Lien source HTTPS', item.sourceUrl || '') ?? '';
-    await fetch('/api/admin/database', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: item.id, action: 'edit', edits: { title, city, description, sourceUrl } }) });
+    const response=await fetch('/api/admin/database', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: item.id, action: 'edit', edits: { title, city, description, sourceUrl } }) });
+    const result=await response.json(); if(!response.ok || result.sync==='pending') window.alert(result.error || result.message || 'Synchronisation en attente.');
     await load();
   }
   return <div>

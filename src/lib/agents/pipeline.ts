@@ -9,7 +9,7 @@ export type AgentPorts = {
   sources(): Promise<Source[]>;
   fetch(url: string): Promise<string>;
   save(record: RecordData, assessment: ReturnType<typeof assessRecord>): Promise<{ id: string; duplicate: boolean; published: boolean; updated?: boolean; blocked?: string }>;
-  verifyPublic(id: string): Promise<boolean>;
+  verifyPublic(id: string): Promise<boolean | 'pending'>;
   rollback(id: string): Promise<void>;
   finish(report: RunReport): Promise<void>;
   sourceChecked?(id: string, errorCode: string | null): Promise<void>;
@@ -175,7 +175,7 @@ export async function runAgents(ports: AgentPorts, now = new Date(), runId: stri
     }
     report.uncovered.push('Hajj/Omra, cagnottes, santé et justice ne sont ajoutées que lorsque leurs champs de preuve et de qualité propres à la catégorie sont vérifiés ; aucun emploi n’est recherché.');
     if (report.published === 0) {
-      report.actions.push('Aucune nouvelle fiche publique vérifiée pendant ce passage.');
+      report.actions.push(report.syncPending ? 'Fiches enregistrées, synchronisation en attente.' : 'Aucune nouvelle fiche publique vérifiée pendant ce passage.');
       report.actions.push(`Diagnostic : ${report.sources.length} source(s) exécutée(s), ${report.found} fiche(s) trouvée(s), ${report.duplicates} doublon(s), ${report.rejected} rejet(s), ${report.deferred} fiche(s) différée(s).`);
     }
   } catch { report.errors.push('Passage interrompu : registre ou journal des sources indisponible.'); }
@@ -259,9 +259,10 @@ async function processPage(source: Source, html: string, now: Date, deadline: nu
     if (saved.updated) report.corrected++;
     else report.added++;
     if (!saved.published) { report.deferred++; continue; }
-    let visible = false;
+    let visible: boolean | 'pending' = false;
     try { visible = await ports.verifyPublic(saved.id); } catch { /* Unconfirmed remains unconfirmed. */ }
-    if (visible) { report.published++; report.metrics.visiblePublications++; }
+    if (visible === 'pending') { report.deferred++; report.syncPending = (report.syncPending ?? 0) + 1; report.actions.push('Fiche enregistrée, synchronisation du catalogue en attente.'); }
+    else if (visible) { report.published++; report.metrics.visiblePublications++; }
     else { await ports.rollback(saved.id); report.deferred++; report.errors.push('Publication non visible : remise en attente.'); }
   }
 }

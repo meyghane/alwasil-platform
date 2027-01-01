@@ -1,10 +1,11 @@
+import { afterCatalogueMutation } from '@/lib/catalog-mutation';
 import { NextRequest, NextResponse } from 'next/server';
 import { analyzeGemini } from '@/lib/gemini-client';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { db } from '@/db';
 import { items, moderationLog } from '@/db/schema';
 import { and, desc, eq, inArray } from 'drizzle-orm';
-import { publicationIssues, confirmPublicPublication } from '@/lib/publication';
+import { publicationIssues } from '@/lib/publication';
 import { telegramStore, unsentReviewIds } from '@/lib/telegram-delivery';
 import { ingestManualSubmission } from '@/lib/submission-ingest';
 import { prepareTelegramSubmission } from '@/lib/telegram-ingest';
@@ -132,24 +133,12 @@ async function handleCallback(query: TelegramCallback, allowedUser: string): Pro
   if (candidate.category === 'institute') { revalidatePath('/api/mosques'); revalidatePath('/lieux-priere'); }
   if (candidate.category === 'hajj') revalidatePath(`/hajj/offres/${id}`);
   revalidatePath(`/api/public/items/${id}`);
-  if (approving && !await confirmPublicPublication(id, async itemId => {
-    const response = await fetch(`https://al-wasil.fr/api/public/items/${encodeURIComponent(itemId)}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-    if (!response.ok) return false;
-    const visible = await response.json() as { id?: string };
-    return visible.id === itemId;
-  })) {
-    const reverted = await db.update(items).set({ status: 'pending', updatedAt: new Date() }).where(and(eq(items.id, id), eq(items.status, 'approved'))).returning({ id: items.id });
-    if (reverted.length) await db.insert(moderationLog).values({ itemId: id, action: 'edited', previousStatus: 'approved', newStatus: 'pending', actor: 'telegram:publication_failed' });
-    revalidatePath('/');
-    if (candidate.category === 'institute') { revalidatePath('/api/mosques'); revalidatePath('/lieux-priere'); }
-    revalidatePath(CATEGORY_PATH[candidate.category] || '/');
-    revalidatePath(`/api/public/items/${id}`);
-    await answerReviewCallback(query.id, 'Publication échouée : visibilité non confirmée. Fiche remise en attente ; vérifier dans /admin/soumissions.').catch(() => {});
-    return NextResponse.json({ ok: false, publicationFailed: true });
-  }
-  await answerReviewCallback(query.id, approving ? 'Fiche publiée.' : 'Fiche refusée.').catch(() => {});
+  const sync = await afterCatalogueMutation();
+  await answerReviewCallback(query.id, sync.sync === 'synchronized'
+    ? (approving ? 'Fiche publiée.' : 'Fiche refusée.')
+    : 'Action enregistrée, synchronisation en attente.').catch(() => {});
   if (query.message?.message_id) await closeReviewButtons(originChat, query.message.message_id).catch(() => {});
-  return NextResponse.json({ ok: true, id, status: approving ? 'approved' : 'rejected' });
+  return NextResponse.json({ ok: true, id, status: approving ? 'approved' : 'rejected', ...sync });
 }
 
 async function handleUpdate(req: NextRequest) {

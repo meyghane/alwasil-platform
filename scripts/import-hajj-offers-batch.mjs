@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '../src/lib/catalog-mutation.ts';
 import { db } from '../src/db/index.ts';
 import { items } from '../src/db/schema.ts';
 import { inArray } from 'drizzle-orm';
@@ -95,3 +96,5 @@ for (const offer of batch) {
 }
 
 console.log(JSON.stringify({ batch: 'hajj-omra-001', inserted, duplicates, total: batch.length }));
+
+if(inserted) console.log(JSON.stringify(await afterCatalogueMutation()));

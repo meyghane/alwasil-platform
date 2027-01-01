@@ -1,12 +1,12 @@
 import { ADVERTISER_PAGE_PUBLIC } from '@/lib/public-features';
 import { MetadataRoute } from 'next';
-import { getHajjPackages } from '@/lib/db-queries';
-import { getPublicListingSitemapEntries } from '@/lib/public-listing-details';
+import { getHajjPackages } from '@/lib/public-catalog-queries';
+import { getPublicListingSitemapEntries } from '@/lib/public-catalog-details';
 import { travelStays, travelPath } from '@/data/travel-stays';
 import { articles } from '@/data/blog-articles';
 import { agendaIssuePath, agendaPath, weeklyAgendas } from '@/data/weekly-agenda';
 
-export const revalidate = 300;
+export const revalidate = 0;
 
 const BASE_URL = 'https://al-wasil.fr';
 

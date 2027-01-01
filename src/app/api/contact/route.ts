@@ -5,7 +5,7 @@ import { db } from '@/db';
 import { automationErrors, formSubmissions, leadEvents, leads, reports } from '@/db/schema';
 import { and, eq, gt } from 'drizzle-orm';
 import { OMRA_PROJECT_TYPE, validateContactFields } from '@/lib/contact-validation';
-import { getHajjPackages } from '@/lib/db-queries';
+import { getHajjPackages } from '@/lib/public-catalog-queries';
 import { deliverRecordedEmail } from '@/lib/email-delivery';
 
 const FORM_TYPES = new Set(['initiative', 'evenement', 'cagnotte', 'librairie', 'revendiquer-librairie', 'piscine', 'correction', 'question-juridique', 'hajj-devis', 'avis', 'mosquee', 'suggestion', 'annonceur', 'general', 'profil-sante', OMRA_PROJECT_TYPE]);

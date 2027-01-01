@@ -1,4 +1,4 @@
-import { getLegalResources } from '@/lib/db-queries';
+import { getLegalResources } from '@/lib/public-catalog-queries';
 
 export const dynamic = 'force-dynamic';
 export async function GET() {

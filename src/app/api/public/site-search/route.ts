@@ -1,11 +1,11 @@
-import { unstable_cache } from 'next/cache';
 import { travelStays, travelPath, isTravelUpcoming } from '@/data/travel-stays';
 import { articles } from '@/data/blog-articles';
-import { getEmergencyListingSearchEntries, getPublicListingSearchEntries } from '@/lib/public-listing-details';
+import { getPublicListingSearchEntries } from '@/lib/public-catalog-details';
 import { shortPublicDashes } from '@/lib/typography';
 import type { SearchEntry } from '@/lib/site-search';
 
-const load = unstable_cache(getPublicListingSearchEntries, ['aw-public-search-v2'], { revalidate: 300 });
+const load = getPublicListingSearchEntries;
+export const dynamic = 'force-dynamic';
 const sections: SearchEntry[] = [
   ['/events', 'Événements'], ['/solidarity', 'Solidarité et cagnottes'], ['/education', 'Apprentissage : cours et instituts'],
   ['/lieux-priere', 'Mosquées et lieux de prière'], ['/librairies', 'Librairies'], ['/piscines', 'Piscines : tenues et créneaux'],
@@ -23,10 +23,10 @@ function displayEntries(entries: SearchEntry[]) {
 export async function GET() {
   try {
     return Response.json({ entries: displayEntries([...await load(), ...editorial]), partial: false }, {
-      headers: { 'Cache-Control': 'public, max-age=60, s-maxage=120' },
+      headers: { 'Cache-Control': 'no-store' },
     });
   } catch {
-    return Response.json({ entries: displayEntries([...getEmergencyListingSearchEntries(), ...editorial]), partial: true }, {
+    return Response.json({ entries: displayEntries(editorial), partial: true }, { status: 503,
       headers: { 'Cache-Control': 'no-store' },
     });
   }

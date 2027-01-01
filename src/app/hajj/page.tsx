@@ -1,4 +1,4 @@
-import { getHajjPackages } from '@/lib/db-queries';
+import { getHajjPackages } from '@/lib/public-catalog-queries';
 import { toPublicOmraOffer } from '@/lib/public-omra-offer';
 import HajjClient from './HajjClient';
 import OmraDepartures from './OmraDepartures';

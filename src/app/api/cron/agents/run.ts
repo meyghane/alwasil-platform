@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache';
+import { afterCatalogueMutation } from '@/lib/catalog-mutation';
 import { runAgents } from '@/lib/agents/pipeline';
 import { boundedAgentDb, registeredSources, saveAgentRecord, rollbackInvisible, saveAgentReport, claimRun, recordSourceCheck, existingRun, lastDiscoveryCursor, rememberQualifiedSource } from '@/lib/agents/store';
 import { fetchOfficialPage } from '@/lib/agents/security';
@@ -26,34 +26,15 @@ export async function handleAgents(request: Request, phase: 'morning' | 'midday'
       return Response.json({ ok: status !== 'running', alreadyRun: true, status }, { status: status === 'running' ? 409 : 200 });
     }
     const cursor = await lastDiscoveryCursor(workDb());
-    const publicChanges = new Set<string>();
-    const report = await runAgents({
+        const report = await runAgents({
       sources: () => registeredSources(workDb()),
       fetch: url => fetchOfficialPage(url, Math.min(5000, Math.max(1, workDeadline - Date.now() - 1000))),
       save: (record, assessment) => saveAgentRecord(record, assessment, workDb()),
       sourceChecked: (sourceId, code) => recordSourceCheck(sourceId, code, boundedAgentDb(reportDeadline)),
       rememberSource: (source, department) => rememberQualifiedSource(source, department, workDb()),
-      async verifyPublic(itemId) {
-        const deadline = Math.min(reportDeadline - 4000, Date.now() + 6500);
-        const read = (url: string) => fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())) });
-        for (const path of ['/', '/education', '/events', '/solidarity', '/librairies', '/piscines', '/lieux-priere', '/hajj', '/sante', '/justice', '/api/justice', '/api/mosques', `/api/public/items/${itemId}`]) revalidatePath(path);
-        const response = await read(`https://al-wasil.fr/api/public/items/${itemId}`);
-        if (!response.ok) return false;
-        const visibleItem = await response.json() as { id?: string; categoryPath?: string };
-        if (visibleItem.id !== itemId || !visibleItem.categoryPath) return false;
-        if (visibleItem.categoryPath === '/justice') {
-          const listing = await read('https://al-wasil.fr/api/justice');
-          if (!listing.ok) return false;
-          const resources = await listing.json() as Array<{ id?: string }>;
-          if (!Array.isArray(resources) || !resources.some(resource => resource.id === itemId)) return false;
-        }
-        const page = await read(`https://al-wasil.fr${visibleItem.categoryPath}`);
-        if (!page.ok) return false;
-        const rendered = await page.text();
-        const displayed = rendered.includes(`data-item-id="${itemId}"`) || rendered.includes(`data-item-id='${itemId}'`);
-        if (displayed && /^\/[a-z-]+$/.test(visibleItem.categoryPath)) publicChanges.add(visibleItem.categoryPath);
-        return displayed;
-      },
+      // The write is committed, but the independent snapshot may not yet be
+      // published. Never roll back valid data only because the worker is pending.
+      verifyPublic: async () => 'pending',
       rollback: itemId => rollbackInvisible(itemId, boundedAgentDb(reportDeadline)),
       finish: report => saveAgentReport(report, boundedAgentDb(reportDeadline + 3000)),
     }, now, id, cursor, { slots: 1, deadline: workDeadline, allowGrounding: !manual });
@@ -65,6 +46,8 @@ export async function handleAgents(request: Request, phase: 'morning' | 'midday'
         await saveAgentReport(report, boundedAgentDb(now.getTime() + 38000));
       } catch { /* Leave the already-saved report intact. */ }
     }
+    const sync = report.metrics.writes ? await afterCatalogueMutation() : undefined;
+    if (sync) { report.actions.push(sync.message); await saveAgentReport(report, boundedAgentDb(reportDeadline + 3000)).catch(() => {}); }
     // Report verified public changes only. A dry run is not an alert.
     const recipient = report.published > 0 ? moderationChatId() : null;
     if (recipient) {
@@ -72,7 +55,6 @@ export async function handleAgents(request: Request, phase: 'morning' | 'midday'
       const message = [
         `Al-Wasil · Mise à jour du ${date.split('-').reverse().join('/')}`,
         count === 1 ? '1 fiche ajoutée ou actualisée, vérifiée sur le site.' : `${count} fiches ajoutées ou actualisées, vérifiées sur le site.`,
-        ...Array.from(publicChanges, path => `https://al-wasil.fr${path}`),
       ].join('\n');
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -83,6 +65,6 @@ export async function handleAgents(request: Request, phase: 'morning' | 'midday'
       } catch { /* Telegram does not determine persistence of the collector. */ }
       finally { clearTimeout(timer); }
     }
-    return Response.json({ ok: !report.errors.length, report });
+    return Response.json({ ok: !report.errors.length, report, ...sync });
   } catch { return Response.json({ error: 'Veille indisponible. Vérifier le journal administrateur.' }, { status: 503 }); }
 }

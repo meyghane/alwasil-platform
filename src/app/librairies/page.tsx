@@ -1,8 +1,6 @@
 import Link from 'next/link';
-import EmergencyCatalog from '@/components/EmergencyCatalog';
-import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
-import { getLibrairies } from '@/lib/db-queries';
-import { getPublicListingLinks } from '@/lib/public-listing-details';
+import { getLibrairies } from '@/lib/public-catalog-queries';
+import { getPublicListingLinks } from '@/lib/public-catalog-details';
 import LibrairiesClient from './LibrairiesClient';
 import type { Metadata } from 'next';
 
@@ -18,11 +16,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function LibrairiesPage() {
-  let directory;
-  try { directory = await livePage(); } catch (error) {
-    if (!isCatalogQuotaError(error)) throw error;
-    directory = <EmergencyCatalog category="library" />;
-  }
+  const directory = await livePage();
   return <>{directory}
     <section className="container" aria-labelledby="library-local-guide" style={{ maxWidth: '75rem', padding: '0 1rem 2.5rem' }}>
       <h2 id="library-local-guide">Trouver des livres sur l’islam à Mantes-la-Jolie</h2>

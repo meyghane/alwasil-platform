@@ -2,9 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken } from '@/lib/admin-auth';
 import { verifyUserToken } from '@/lib/user-auth';
 import { privateResponse } from '@/lib/private-response';
+import { isolatedCataloguePreview, isolatedPreviewAllowed } from '@/lib/catalog-preview-policy';
 
 export async function middleware(request: NextRequest) {
  const { pathname } = request.nextUrl;
+ if (isolatedCataloguePreview()) {
+  if (!isolatedPreviewAllowed(pathname, request.method)) return privateResponse(NextResponse.json({ error: 'Aperçu de catalogue en lecture seule' }, { status: 403 }));
+  return privateResponse(NextResponse.next());
+ }
+ const originallyPrivate = pathname === '/admin' || pathname.startsWith('/admin/') || pathname === '/modo' || pathname.startsWith('/modo/') || pathname === '/api/admin' || pathname.startsWith('/api/admin/') || pathname === '/api/auth' || pathname.startsWith('/api/auth/');
+ if (!originallyPrivate) return NextResponse.next();
  const adminPage = pathname === '/admin' || pathname.startsWith('/admin/');
  if (adminPage && pathname.replace(/\/$/, '') !== '/admin/login') {
   const adminToken = request.cookies.get('aw_admin')?.value;
@@ -17,5 +24,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
- matcher: ['/admin/:path*', '/api/admin/:path*', '/modo/:path*', '/api/auth/:path*'],
+ matcher: ['/admin/:path*', '/modo/:path*', '/api/:path*'],
 };

@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '@/lib/catalog-mutation';
 import { NextRequest, NextResponse } from 'next/server';
 import { desc, eq } from 'drizzle-orm';
 import { db } from '@/db';
@@ -25,5 +26,6 @@ export async function PATCH(req: NextRequest) {
   if (!current || current.status === entry.previousStatus) return NextResponse.json({ error: 'La fiche est déjà dans son ancien statut.' }, { status: 409 });
   await db.update(items).set({ status: entry.previousStatus as 'pending' | 'approved' | 'rejected' | 'expired', updatedAt: new Date() }).where(eq(items.id, entry.itemId));
   await db.insert(moderationLog).values({ itemId: entry.itemId, action: 'edited', previousStatus: current.status, newStatus: entry.previousStatus, actor: 'admin:annulation' });
-  return NextResponse.json({ ok: true });
+  const sync = await afterCatalogueMutation();
+  return NextResponse.json({ ok: true, ...sync }, { status: sync.sync === 'synchronized' ? 200 : 202 });
 }

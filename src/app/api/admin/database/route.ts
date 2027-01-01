@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '@/lib/catalog-mutation';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, desc, eq, ilike, or } from 'drizzle-orm';
 import { db } from '@/db';
@@ -62,6 +63,7 @@ export async function PATCH(req: NextRequest) {
       revalidatePath('/');
       revalidatePath(paths[item.category] || '/');
     }
-    return NextResponse.json({ ok: true });
+    const sync = await afterCatalogueMutation();
+    return NextResponse.json({ ok: true, ...sync }, { status: sync.sync === 'synchronized' ? 200 : 202 });
   } catch { return NextResponse.json({ error: 'Action impossible' }, { status: 500 }); }
 }

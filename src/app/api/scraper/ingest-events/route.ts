@@ -1,3 +1,4 @@
+import { afterCatalogueMutation } from '@/lib/catalog-mutation';
 // POST /api/scraper/ingest-events
 // Appelé par la routine Claude cloud quotidienne (recherche web d'événements).
 // Auth : header X-Scraper-Secret. Écrit en base + log de conso + email digest.
@@ -163,5 +164,6 @@ export async function POST(req: NextRequest) {
 
   await sendDigest(inserted);
 
-  return NextResponse.json({ ok: true, found: events.length, inserted: inserted.length });
+  const sync = inserted.length ? await afterCatalogueMutation() : undefined;
+  return NextResponse.json({ ok: true, found: events.length, inserted: inserted.length, ...sync });
 }

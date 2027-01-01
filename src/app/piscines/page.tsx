@@ -1,8 +1,6 @@
 import HijabiFriendlyNav from '@/components/HijabiFriendlyNav';
 import PageHeader from '@/components/PageHeader';
-import EmergencyCatalog from '@/components/EmergencyCatalog';
-import { isCatalogQuotaError } from '@/lib/emergency-catalog-dec14';
-import { getNearbyLocations } from '@/lib/public-nearby';
+import { getNearbyLocations } from '@/lib/public-catalog-map';
 import { getPublicPools } from '@/lib/public-places';
 import PiscinesClient from './PiscinesClient';
 import type { Metadata } from 'next';
@@ -15,14 +13,10 @@ export const metadata: Metadata = {
 };
 
 // Listings are maintained in Neon independently from site builds.
-export const revalidate = 300;
+export const revalidate = 0;
 
 export default async function PiscinesPage() {
-  let content;
-  try { content = await livePage(); } catch (error) {
-    if (!isCatalogQuotaError(error)) throw error;
-    content = <EmergencyCatalog category="pool" nested />;
-  }
+  const content = await livePage();
   return <><PageHeader title="Hijabi friendly" eyebrow="Espace" description="Les piscines qui acceptent les maillots couvrants et les créneaux réservés aux femmes lorsqu’ils sont confirmés." /><HijabiFriendlyNav active="piscines" />{content}</>;
 }
 async function livePage() {

@@ -83,6 +83,7 @@ export default function SoumissionsClient() {
      if (!res.ok) { alert(result.error || 'Correction impossible.'); return; }
      setEditing(null);
      await load();
+     if (result.sync === 'pending') alert(result.message || 'Modification enregistrée, synchronisation en attente.');
      if (result.needsMoreDetails) alert('Fiche enregistrée, mais les informations nécessaires à la publication sont encore incomplètes.');
    } finally { setActionLoading(null); }
  }
@@ -102,7 +103,9 @@ export default function SoumissionsClient() {
  headers: { 'Content-Type': 'application/json' },
  body: JSON.stringify({ id, status, verifiedCampaign }),
  });
- if (!res.ok) { const data = await res.json(); alert(data.error || 'Impossible de modifier cette fiche.'); return; }
+ const data = await res.json();
+ if (!res.ok) { alert(data.error || 'Impossible de modifier cette fiche.'); return; }
+ if (data.sync === 'pending') alert(data.message || 'Modification enregistrée, synchronisation en attente.');
  await load();
  } finally {
  setActionLoading(null);
