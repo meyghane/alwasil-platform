@@ -52,6 +52,7 @@ function httpsUrl(value: unknown): string | undefined {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username || url.password || !url.hostname.includes('.') ||
       /(^|\.)(example\.(com|net|org)|example|test|localhost|invalid)$/.test(url.hostname)) return;
+    if ([...url.searchParams.keys()].some(k=>/token|secret|password|signature|api.?key|access.?key/i.test(k))) return;
     return url.href;
   } catch { return; }
 }
@@ -275,7 +276,7 @@ function hajjPackages(rows: Record<string, unknown>[], verifiedPartners: Partner
       const rawDuration = Number(raw.duration ?? raw.duree_jours);
       const includes = Array.isArray(raw.includes) ? raw.includes.map(String) : Array.isArray(raw.inclusions) ? raw.inclusions.map(String) : Array.isArray(raw.inclus) ? raw.inclus.map(String) : ['Voir les conditions auprès de l’agence'];
       const excludes = Array.isArray(raw.excludes) ? raw.excludes.map(String) : Array.isArray(raw.exclusions) ? raw.exclusions.map(String) : Array.isArray(raw.exclus) ? raw.exclus.map(String) : [];
-      const externalReviews = Array.isArray(raw.externalReviews) ? raw.externalReviews.filter((review): review is Record<string, unknown> => Boolean(review && typeof review === 'object')).map(review => ({ source: String(review.source || review.url || 'Source externe'), rating: Number.isFinite(Number(review.rating)) ? Number(review.rating) : undefined, reviewCount: Number.isFinite(Number(review.reviewCount)) ? Number(review.reviewCount) : undefined, summary: typeof review.summary === 'string' ? review.summary : undefined, collectedAt: String(review.collectedAt || review.collected_at || '') })).filter(review => review.collectedAt) : undefined;
+      const externalReviews = Array.isArray(raw.externalReviews) ? raw.externalReviews.filter((review): review is Record<string, unknown> => Boolean(review && typeof review === 'object')).map(review => ({ source: cleanUrl(String(review.source || review.url || 'Source externe')) ?? 'Source externe', rating: Number.isFinite(Number(review.rating)) ? Number(review.rating) : undefined, reviewCount: Number.isFinite(Number(review.reviewCount)) ? Number(review.reviewCount) : undefined, summary: typeof review.summary === 'string' ? review.summary : undefined, collectedAt: String(review.collectedAt || review.collected_at || '') })).filter(review => review.collectedAt) : undefined;
       return {
         id: String(raw.id || `db-hajj-${index}-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 50)}`),
         // Ne jamais afficher un faux identifiant d'agence. Le nom reste une
@@ -303,7 +304,7 @@ function hajjPackages(rows: Record<string, unknown>[], verifiedPartners: Partner
         featured: raw.featured === true,
         hotelMakkah: typeof raw.hotelMakkah === 'string' ? raw.hotelMakkah : typeof raw.hotel_makkah === 'string' ? raw.hotel_makkah : undefined,
         hotelMadinah: typeof raw.hotelMadinah === 'string' ? raw.hotelMadinah : typeof raw.hotel_madinah === 'string' ? raw.hotel_madinah : undefined,
-        sourceUrl: typeof raw.sourceUrl === 'string' ? raw.sourceUrl : typeof raw.url_source === 'string' ? raw.url_source : typeof raw.website === 'string' ? raw.website : undefined,
+        sourceUrl: httpsUrl(raw.sourceUrl) ?? httpsUrl(raw.url_source) ?? httpsUrl(raw.website),
         airline: typeof raw.airline === 'string' ? raw.airline : typeof raw.compagnie === 'string' ? raw.compagnie : undefined,
         requiredDocuments: Array.isArray(raw.requiredDocuments) ? raw.requiredDocuments.map(String) : Array.isArray(raw.required_documents) ? raw.required_documents.map(String) : Array.isArray(raw.documentsRequis) ? raw.documentsRequis.map(String) : Array.isArray(raw.documents_requis) ? raw.documents_requis.map(String) : undefined,
         lastVerifiedAt: typeof raw.lastVerifiedAt === 'string' ? raw.lastVerifiedAt : typeof raw.derniere_verification === 'string' ? raw.derniere_verification : undefined,
@@ -348,7 +349,7 @@ function publicValue(key:string, value:unknown): unknown {
  if(key==='creneaux') return Array.isArray(value)?value.flatMap(entry=>{const x=record(entry);return typeof x.jour==='string'&&typeof x.horaire==='string'?[{jour:x.jour,horaire:x.horaire}]:[]}):undefined;
  if(key==='courseCard') {
   const c=record(value); const result:Record<string,unknown>={};
-  for(const name of ['title','name','programme','program','description','duration','schedule','price','tarif','level','niveau','audience','format','startDate','registrationUrl','courseUrl','courses','details','levels','prices','modalities']) {
+  for(const name of ['title','name','subject','programme','program','description','duration','schedule','price','tarif','level','niveau','audience','format','startDate','registrationUrl','courseUrl','courses','details','levels','prices','modalities']) {
    const v=c[name]; if(Array.isArray(v))result[name]=v.map(scalar).filter(x=>x!==undefined);
    else {const x=scalar(v);if(x!==undefined)result[name]=x;}
   }

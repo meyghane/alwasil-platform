@@ -29,7 +29,7 @@ export function createGithubTransport({repository,branch='main',token,fetcher=fe
   return h;
  }
  async function blob(bytes){const r=await call('/git/blobs','POST',{encoding:'base64',content:bytes.toString('base64')});if(!hex.test(r.sha))throw Error('Invalid blob response');return r.sha;}
- return {async publish(candidate,{expectedHeadSha=null,minimumItems=1}) {
+ return {async publish(candidate,{expectedHeadSha=null,minimumItems=1,privateArchive}) {
   validateCandidate(candidate,{minimumItems}); await assertPrivate();
   const baseRef=await readRef(); const old=await current(baseRef);
   if((old?.sha256??null)!==expectedHeadSha)throw Error('Head changed, retry fresh source');
@@ -38,13 +38,31 @@ export function createGithubTransport({repository,branch='main',token,fetcher=fe
   if(old&&BigInt(candidate.revision)<=BigInt(old.revision))throw Error('Stale/conflicting revision');
   const head={version:2,sha256,publishedAt:candidate.publishedAt,revision:candidate.revision,path:'snapshots/'+sha256+'.json',byteLength:bytes.length};
   const snapshotBlob=await blob(bytes),headBlob=await blob(encode(head));
-  const tree=await call('/git/trees','POST',{base_tree:baseRef.tree,tree:[{path:head.path,mode:'100644',type:'blob',sha:snapshotBlob},{path:'head.json',mode:'100644',type:'blob',sha:headBlob}]});
+  const entries=[{path:head.path,mode:'100644',type:'blob',sha:snapshotBlob},{path:'head.json',mode:'100644',type:'blob',sha:headBlob}];
+  if(privateArchive) {
+   if(privateArchive.revision!==candidate.revision || !Buffer.isBuffer(privateArchive.bytes) || digest(privateArchive.bytes)!==privateArchive.sha256)throw Error('Private recovery archive does not match public revision');
+   const recoveryPath='recovery/'+candidate.revision+'.enc';
+   const recovery={revision:candidate.revision,sha256:privateArchive.sha256,path:recoveryPath,byteLength:privateArchive.bytes.length};
+   entries.push({path:recoveryPath,mode:'100644',type:'blob',sha:await blob(privateArchive.bytes)},{path:'recovery/head.json',mode:'100644',type:'blob',sha:await blob(encode(recovery))});
+  }
+  const tree=await call('/git/trees','POST',{base_tree:baseRef.tree,tree:entries});
   const commit=await call('/git/commits','POST',{message:'Publish catalogue revision '+candidate.revision,tree:tree.sha,parents:[baseRef.commit]});
   // Verify new commit by SHA before changing the branch. If another writer
   // won the race, non-force update rejects non-fast-forward commit.
   const readback=await current({commit:commit.sha});
   if(!readback||readback.sha256!==sha256)throw Error('New commit readback integrity failure');
+  if(privateArchive) {
+   const verified=await readFileAt('recovery/'+candidate.revision+'.enc',commit.sha);
+   if(digest(verified)!==privateArchive.sha256)throw Error('Private archive readback integrity failure');
+  }
   await call('/git/refs/heads/'+branch,'PATCH',{sha:commit.sha,force:false});
   return head;
- },async getHead(){await assertPrivate();return current(await readRef());}};
+ },async getHead(){await assertPrivate();return current(await readRef());},async getRecovery(){
+  await assertPrivate();const ref=await readRef();const head=await current(ref);if(!head)return null;
+  let m;try{m=JSON.parse(await readFileAt('recovery/head.json',ref.commit));}catch(e){if(e.status===404)return null;throw e;}
+  if(m.revision!==head.revision||m.path!=='recovery/'+m.revision+'.enc'||!/^([a-f0-9]{64})$/.test(m.sha256))throw Error('Invalid recovery manifest');
+  const bytes=await readFileAt(m.path,ref.commit);
+  if(bytes.length!==m.byteLength||digest(bytes)!==m.sha256)throw Error('Recovery archive integrity failure');
+  return {...m,bytes};
+ }};
 }
